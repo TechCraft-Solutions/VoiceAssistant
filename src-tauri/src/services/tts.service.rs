@@ -6,7 +6,9 @@ use crate::models::{
 };
 
 /* sys lib */
+use rodio::{Decoder, OutputStream, Sink, Source};
 use serde_json::Value;
+use std::io::Cursor;
 
 /* services */
 use crate::services::{
@@ -22,6 +24,24 @@ pub struct TtsService {
 }
 
 impl TtsService {
+  async fn play_audio(&self, data: Vec<u8>) {
+    tokio::task::spawn_blocking(move || {
+      if let Ok((_stream, stream_handle)) = OutputStream::try_default() {
+        if let Ok(sink) = Sink::try_new(&stream_handle) {
+          if let Ok(source) = Decoder::new(Cursor::new(data)) {
+            sink.append(source);
+            sink.sleep_until_end();
+          } else {
+            eprintln!("Failed to decode audio data as supported format");
+          }
+        } else {
+          eprintln!("Failed to create audio sink");
+        }
+      } else {
+        eprintln!("Failed to get default audio output stream");
+      }
+    });
+  }
   #[allow(non_snake_case)]
   pub fn new(config: TtsConfig) -> Self {
     let characterAiService = if let Some(charAiConfig) = config.characterAiConfig.clone() {
@@ -56,10 +76,13 @@ impl TtsService {
       TtsProvider::CharacterAi => {
         if let Some(service) = &self.characterAiService {
           match service.textToSpeech(text).await {
-            Ok(audioData) => Response::success(
-              format!("Successfully generated {} bytes of audio.", audioData.len()),
-              Value::Null,
-            ),
+            Ok(audioData) => {
+              self.play_audio(audioData.clone()).await;
+              Response::success(
+                format!("Successfully played {} bytes of audio.", audioData.len()),
+                Value::Null,
+              )
+            }
             Err(e) => Response::error(format!(
               "Failed to generate speech with Character AI: {}",
               e
@@ -72,10 +95,13 @@ impl TtsService {
       TtsProvider::Google => {
         if let Some(service) = &self.googleTtsService {
           match service.textToSpeech(text).await {
-            Ok(audioData) => Response::success(
-              format!("Successfully generated {} bytes of audio.", audioData.len()),
-              Value::Null,
-            ),
+            Ok(audioData) => {
+              self.play_audio(audioData.clone()).await;
+              Response::success(
+                format!("Successfully played {} bytes of audio.", audioData.len()),
+                Value::Null,
+              )
+            }
             Err(e) => Response::error(format!("Failed to generate speech with Google: {}", e)),
           }
         } else {
