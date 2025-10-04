@@ -82,14 +82,13 @@ pub fn run() {
       let settingsService = Arc::new(Mutex::new(SettingsService::new(
         configManager.clone(),
         voiceServiceArc.clone(),
-        ttsService.clone(),
       )));
 
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
         settingsService.clone(),
       )));
 
-      let app_state = AppState {
+      let appState = AppState {
         settings,
         configManager,
         settingsController,
@@ -99,7 +98,7 @@ pub fn run() {
         settingsService,
       };
 
-      app.manage(app_state);
+      app.manage(appState);
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![

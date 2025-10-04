@@ -8,13 +8,12 @@ use crate::helpers::config_manager::ConfigManager;
 use crate::models::{response::Response, settings::SettingsModel};
 
 /* services */
-use crate::services::{tts::TtsService, voice::VoiceService};
+use crate::services::voice::VoiceService;
 
 #[allow(non_snake_case)]
 pub struct SettingsService {
   configManager: Arc<std::sync::Mutex<ConfigManager>>,
   voiceService: Arc<std::sync::Mutex<VoiceService>>,
-  ttsService: Arc<tokio::sync::Mutex<TtsService>>,
 }
 
 impl SettingsService {
@@ -22,12 +21,10 @@ impl SettingsService {
   pub fn new(
     configManager: Arc<std::sync::Mutex<ConfigManager>>,
     voiceService: Arc<std::sync::Mutex<VoiceService>>,
-    ttsService: Arc<tokio::sync::Mutex<TtsService>>,
   ) -> Self {
     Self {
       configManager,
       voiceService,
-      ttsService,
     }
   }
 
