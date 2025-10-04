@@ -1,0 +1,30 @@
+<div class="listening-button-container">
+  @if (!(isListening$ | async)) {
+    <div class="weak-pulse"></div>
+  }
+
+  @if (isListening$ | async) {
+    <div class="ripples">
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+    </div>
+  }
+
+  <button
+    (click)="toggleListening()"
+    class="listening-button glass shadow-lg"
+    [ngClass]="{
+      'bg-gradient-to-br from-blue-900 to-indigo-900 hover:from-blue-800 hover:to-indigo-800 idle':
+        !(isListening$ | async),
+      'bg-gradient-to-br from-red-700 to-red-900 hover:from-red-600 hover:to-red-800 listening':
+        isListening$ | async,
+    }"
+  >
+    @if (isListening$ | async) {
+      <mat-icon class="!w-12 !h-12 !text-5xl" fontIcon="stop" />
+    } @else {
+      <mat-icon class="!w-12 !h-12 !text-5xl" fontIcon="mic" />
+    }
+  </button>
+</div>

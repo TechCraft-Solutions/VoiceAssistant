@@ -1,0 +1,12 @@
+#[path = "character_ai_tts.service.rs"]
+pub mod character_ai_tts;
+#[path = "command-executor.service.rs"]
+pub mod command_executor;
+#[path = "google_tts.service.rs"]
+pub mod google_tts;
+#[path = "local_tts.service.rs"]
+pub mod local_tts;
+#[path = "tts.service.rs"]
+pub mod tts;
+#[path = "voice-recognizer.service.rs"]
+pub mod voice_recognizer;

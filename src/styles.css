@@ -1,0 +1,273 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Base theme variables */
+:root {
+  --color-bg-primary: #f0f2f5; /* Light background */
+  --color-text-primary: #333333; /* Dark text */
+  --color-glass-bg: rgba(255, 255, 255, 0.1);
+  --color-glass-border: rgba(255, 255, 255, 0.2);
+  --color-glass-shadow: rgba(0, 0, 0, 0.1);
+  --glass-blur-amount: 10px;
+
+  /* Material Field and Tab Colors - Light Theme */
+  --color-mat-field-bg: #ffffff;
+  --color-mat-field-text: #333333;
+  --color-mat-tab-header-bg: #f0f2f5;
+  --color-mat-tab-label-text: #666666;
+  --color-mat-tab-label-active-text: #3f51b5; /* Indigo */
+  --color-mat-tab-indicator: #3f51b5; /* Indigo */
+}
+
+/* Dark theme variables */
+.dark {
+  --color-bg-primary: #121212; /* Material Dark background */
+  --color-text-primary: #ffffff; /* Light text */
+  --color-glass-bg: rgba(0, 0, 0, 0.2);
+  --color-glass-border: rgba(255, 255, 255, 0.1);
+  --color-glass-shadow: rgba(0, 0, 0, 0.3);
+
+  /* Material Field and Tab Colors - Dark Theme */
+  --color-mat-field-bg: #2a2a3e;
+  --color-mat-field-text: #e0e0e0;
+  --color-mat-tab-header-bg: #1a1a2e;
+  --color-mat-tab-label-text: #cccccc;
+  --color-mat-tab-label-active-text: #a7c0ff; /* Brighter Blue */
+  --color-mat-tab-indicator: #7986cb; /* Lighter Indigo */
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+.glass {
+  background: var(--color-glass-bg);
+  backdrop-filter: blur(var(--glass-blur-amount));
+  border: 1px solid var(--color-glass-border);
+  border-radius: 16px;
+  box-shadow: 0 4px 30px var(--color-glass-shadow);
+}
+
+.bottom-nav {
+  @apply fixed inset-x-0 bottom-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 py-2 z-50 shadow-lg flex justify-around;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 1s ease-out;
+}
+.animate-slide-up {
+  animation: slide-up 1s ease-out;
+}
+.animate-scale-in {
+  animation: scale-in 1s ease-out 0.5s both;
+}
+
+.delay-200 {
+  animation-delay: 0.2s;
+}
+.delay-500 {
+  animation-delay: 0.5s;
+}
+.delay-1000 {
+  animation-delay: 1s;
+}
+
+/* Angular Material Overrides with Beautiful Design */
+
+/* Form Fields - Enhanced with Tailwind-like styles */
+.mdc-text-field--filled:not(.mdc-text-field--disabled) .mdc-text-field__ripple::before,
+.mdc-text-field--filled:not(.mdc-text-field--disabled) .mdc-text-field__ripple::after {
+  background-color: var(--color-mat-field-bg) !important;
+}
+
+.mdc-text-field--filled .mdc-text-field__input {
+  caret-color: var(--color-mat-field-text);
+}
+
+.mdc-text-field--filled:not(.mdc-text-field--disabled):hover .mdc-text-field__ripple::before {
+  @apply opacity-10 dark:opacity-30;
+  background-color: rgba(59, 130, 246, 0.1) !important; /* blue-500/10 */
+}
+
+.mdc-text-field--filled.mdc-text-field--focused .mdc-text-field__ripple::before,
+.mdc-text-field--filled.mdc-text-field--focused .mdc-text-field__ripple::after {
+  background-color: rgba(59, 130, 246, 0.1) !important; /* blue-500/10 */
+}
+
+.mdc-text-field--filled .mdc-line-ripple::after {
+  background-color: rgb(59, 130, 246) !important; /* blue-500 */
+}
+
+.mdc-text-field--filled .mdc-text-field--filled ~ .mdc-text-field__icon {
+  color: var(--color-mat-field-text) !important;
+}
+
+/* Select Fields */
+.mdc-select--filled:not(.mdc-select--disabled) .mdc-select__ripple::before,
+.mdc-select--filled:not(.mdc-select--disabled) .mdc-select__ripple::after {
+  background-color: var(--color-mat-field-bg) !important;
+}
+
+.mdc-select--filled:not(.mdc-select--disabled):hover .mdc-select__ripple::before {
+  @apply opacity-10 dark:opacity-30;
+  background-color: rgb(59, 130, 246) !important;
+}
+
+.mdc-select--filled.mdc-select--focused .mdc-select__ripple::before,
+.mdc-select--filled.mdc-select--focused .mdc-select__ripple::after {
+  background-color: rgb(59, 130, 246) !important;
+}
+
+.mdc-select--filled .mdc-line-ripple::after {
+  background-color: rgb(59, 130, 246) !important;
+}
+
+.mdc-select--filled .mdc-select__dropdown-icon {
+  color: var(--color-mat-field-text) !important;
+}
+
+/* Select Menu Dropdown */
+.mat-mdc-select-panel {
+  @apply bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg;
+  background-color: var(--color-mat-field-bg) !important;
+}
+
+.mdc-list-item {
+  @apply text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors;
+}
+
+.mdc-list-item--selected,
+.mdc-list-item:focus {
+  @apply bg-blue-100 dark:bg-blue-900 text-blue-900 dark:text-blue-100;
+}
+
+/* Labels */
+mat-label,
+.mdc-floating-label,
+.mdc-select__selected-text {
+  color: var(--color-mat-field-text) !important;
+}
+
+.mdc-floating-label--float-based,
+.mdc-floating-label--shake {
+  color: var(--color-mat-field-text) !important;
+}
+
+mat-label.mdc-floating-label--float-above {
+  color: rgba(59, 130, 246, 0.9) !important; /* blue-500/90 for focused */
+}
+
+/* Outlined Style Override for Consistent Look */
+.mdc-notched-outline__leading::before,
+.mdc-notched-outline__notch::before,
+.mdc-notched-outline__trailing::before,
+.mdc-notched-outline__leading::after,
+.mdc-notched-outline__notch::after,
+.mdc-notched-outline__trailing::after {
+  border-color: var(--border-color) !important;
+}
+
+.mdc-notched-outline--notched .mdc-notched-outline__notch::before,
+.mdc-notched-outline--notched .mdc-notched-outline__notch::after {
+  border-top-color: rgb(59, 130, 246) !important;
+}
+
+/* Tabs - Enhanced */
+.mat-mdc-tab-header {
+  background-color: var(--color-mat-tab-header-bg) !important;
+  @apply rounded-t-lg shadow-sm;
+}
+
+.mat-mdc-tab {
+  @apply transition-all duration-200;
+}
+
+.mat-mdc-tab:hover {
+  @apply bg-gray-100 dark:bg-gray-700;
+}
+
+.mat-mdc-tab.mdc-tab--active {
+  @apply bg-white dark:bg-gray-900 shadow-md;
+}
+
+.mdc-tab__text-label {
+  @apply text-gray-600 dark:text-gray-400 font-medium transition-colors;
+}
+
+.mdc-tab--active .mdc-tab__text-label {
+  color: var(--color-mat-tab-label-active-text) !important;
+  @apply font-semibold;
+}
+
+.mdc-tab-indicator__content {
+  background-color: var(--color-mat-tab-indicator) !important;
+}
+
+/* Tab Content */
+.mat-mdc-tab-body-wrapper {
+  @apply bg-white dark:bg-gray-900 rounded-b-lg shadow-sm;
+}
+
+/* Buttons - Beautiful Material styled with Tailwind */
+.mat-mdc-raised-button {
+  @apply bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg transition-all duration-200 rounded-md font-medium;
+}
+
+.mat-mdc-button {
+  @apply bg-gray-600 hover:bg-gray-700 text-white shadow-sm hover:shadow-md transition-all duration-200 rounded-md font-medium;
+}
+
+/* Warn color button override */
+.mat-button.mat-warn,
+.mat-mdc-button.mat-warn {
+  @apply bg-red-600 hover:bg-red-700 text-white shadow-md hover:shadow-lg;
+}
+
+.mat-mdc-raised-button.mat-primary {
+  @apply bg-blue-600 hover:bg-blue-700 text-white shadow-md hover:shadow-lg;
+}
+
+mat-icon {
+  @apply !leading-none;
+}
