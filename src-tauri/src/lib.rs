@@ -1,6 +1,7 @@
 /* sys lib */
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
+use tokio::sync::Mutex as TokioMutex;
 
 /* imports */
 pub mod controllers;
@@ -9,60 +10,107 @@ pub mod models;
 pub mod routes;
 pub mod services;
 
+/* routes */
+use routes::{
+  command::{loadCommands, saveCommands},
+  settings::{loadSettings, saveSettings, updateSetting},
+  tts::speakText,
+  voice::{startVoiceRecognition, stopVoiceRecognition},
+};
+
 /* controllers */
-use crate::controllers::voice::VoiceController;
+use crate::controllers::{
+  command::CommandController, settings::SettingsController, tts::TtsController,
+  voice::VoiceController,
+};
 
 /* helpers */
-use crate::helpers::file::FileHelper;
+use crate::helpers::config_manager::ConfigManager;
 
 /* models */
-use crate::models::tts_config::TtsConfig;
-
-/* routes */
-use crate::routes::{
-  command_route::{loadCommands, saveCommands, setCommands},
-  tts_route::{loadTtsConfig, saveTtsConfig, speakText},
-  voice_route::{startVoiceRecognition, stopVoiceRecognition},
-};
+use crate::models::{settings::SettingsModel, tts_config::TtsConfig, voice_config::VoiceConfig};
 
 /* services */
 use crate::services::{
-  command_executor::CommandExecutor, tts::TtsService, voice_recognizer::VoiceRecognizer,
+  command::CommandService, settings::SettingsService, tts::TtsService, voice::VoiceService,
 };
+
+/* structs */
+#[allow(non_snake_case)]
+pub struct AppState {
+  pub settings: Arc<Mutex<SettingsModel>>,
+  pub configManager: Arc<Mutex<ConfigManager>>,
+  pub settingsController: Arc<TokioMutex<SettingsController>>,
+  pub voiceController: Arc<TokioMutex<VoiceController>>,
+  pub commandController: Arc<TokioMutex<CommandController>>,
+  pub ttsController: Arc<TokioMutex<TtsController>>,
+  pub settingsService: Arc<Mutex<SettingsService>>,
+}
 
 #[cfg_attr(mobile, tauri::mobileEntryPoint)]
 #[allow(non_snake_case)]
 pub fn run() {
-  let voskModelPath = "../vosk_model/vosk-model-small-en-us-0.15";
-
   tauri::Builder::default()
     .setup(move |app| {
       let appHandle = app.handle().clone();
-      let commandExecutor = Arc::new(Mutex::new(CommandExecutor::new(appHandle.clone())));
-      let voiceRecognizer =
-        VoiceRecognizer::new(voskModelPath, commandExecutor.clone(), appHandle.clone())
-          .expect("Failed to initialize VoiceRecognizer");
+      let voiceConfig = VoiceConfig::default();
 
-      let voiceController = Mutex::new(VoiceController::new(voiceRecognizer));
+      let commandService = Arc::new(Mutex::new(CommandService::new(appHandle.clone())));
+      let voiceService = VoiceService::new(&voiceConfig, commandService.clone(), appHandle.clone())
+        .expect("Failed to initialize VoiceService");
+      let voiceServiceArc = Arc::new(Mutex::new(voiceService));
 
-      let initialTtsConfig = FileHelper::loadTtsConfigFromFile(&appHandle.clone())
-        .unwrap_or_else(|_| TtsConfig::default());
-      let ttsService = Arc::new(Mutex::new(TtsService::new(initialTtsConfig)));
+      let ttsService = Arc::new(tokio::sync::Mutex::new(TtsService::new(
+        TtsConfig::default(),
+      )));
 
-      app.manage(voiceController);
-      app.manage(commandExecutor);
-      app.manage(ttsService);
+      let settings = Arc::new(Mutex::new(SettingsModel::default()));
+
+      let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
+        voiceServiceArc.clone(),
+      )));
+      let commandController = Arc::new(TokioMutex::new(CommandController::new(
+        commandService.clone(),
+      )));
+      let ttsController = Arc::new(TokioMutex::new(TtsController::new(ttsService.clone())));
+      let configManager = Arc::new(Mutex::new(ConfigManager::new(
+        appHandle.clone(),
+        voiceServiceArc.clone(),
+        ttsService.clone(),
+      )?));
+
+      let settingsService = Arc::new(Mutex::new(SettingsService::new(
+        configManager.clone(),
+        voiceServiceArc.clone(),
+        ttsService.clone(),
+      )));
+
+      let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
+        settingsService.clone(),
+      )));
+
+      let app_state = AppState {
+        settings,
+        configManager,
+        settingsController,
+        voiceController,
+        commandController,
+        ttsController,
+        settingsService,
+      };
+
+      app.manage(app_state);
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
       startVoiceRecognition,
       stopVoiceRecognition,
-      setCommands,
       saveCommands,
       loadCommands,
-      saveTtsConfig,
-      loadTtsConfig,
-      speakText
+      speakText,
+      loadSettings,
+      saveSettings,
+      updateSetting
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

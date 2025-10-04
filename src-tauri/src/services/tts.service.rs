@@ -1,5 +1,12 @@
 /* models */
-use crate::models::tts_config::{TtsConfig, TtsProvider};
+use crate::models::{
+  response::Response,
+  settings::SettingsModel,
+  tts_config::{TtsConfig, TtsProvider},
+};
+
+/* sys lib */
+use serde_json::Value;
 
 /* services */
 use crate::services::{
@@ -44,27 +51,48 @@ impl TtsService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn speak(&mut self, text: &str) -> Result<Vec<u8>, String> {
+  pub async fn speak(&mut self, text: &str) -> Response {
     match self.config.selectedProvider {
       TtsProvider::CharacterAi => {
         if let Some(service) = &self.characterAiService {
-          service.textToSpeech(text).await
+          match service.textToSpeech(text).await {
+            Ok(audioData) => Response::success(
+              format!("Successfully generated {} bytes of audio.", audioData.len()),
+              Value::Null,
+            ),
+            Err(e) => Response::error(format!(
+              "Failed to generate speech with Character AI: {}",
+              e
+            )),
+          }
         } else {
-          Err("Character AI TTS service not configured.".to_string())
+          Response::error("Character AI TTS service not configured.".to_string())
         }
       }
       TtsProvider::Google => {
         if let Some(service) = &self.googleTtsService {
-          service.textToSpeech(text).await
+          match service.textToSpeech(text).await {
+            Ok(audioData) => Response::success(
+              format!("Successfully generated {} bytes of audio.", audioData.len()),
+              Value::Null,
+            ),
+            Err(e) => Response::error(format!("Failed to generate speech with Google: {}", e)),
+          }
         } else {
-          Err("Google TTS service not configured.".to_string())
+          Response::error("Google TTS service not configured.".to_string())
         }
       }
       TtsProvider::Local => {
         if let Some(service) = &mut self.localTtsService {
-          service.textToSpeech(text).await.map(|_| Vec::new())
+          match service.textToSpeech(text).await {
+            Ok(_) => Response::success(
+              "Successfully generated audio locally.".to_string(),
+              Value::Null,
+            ),
+            Err(e) => Response::error(format!("Failed to generate speech locally: {}", e)),
+          }
         } else {
-          Err("Local TTS service not configured.".to_string())
+          Response::error("Local TTS service not configured.".to_string())
         }
       }
     }
@@ -88,5 +116,55 @@ impl TtsService {
     } else {
       None
     };
+  }
+
+  #[allow(non_snake_case)]
+  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+    let provider = match settings.selectedTTS.as_str() {
+      "Google TTS" => TtsProvider::Google,
+      "Local TTS" => TtsProvider::Local,
+      "Character AI" => TtsProvider::CharacterAi,
+      _ => TtsProvider::Google,
+    };
+    let google_config = if settings.googleTtsApiKey.is_empty() {
+      None
+    } else {
+      Some(
+        serde_json::from_value(serde_json::json!({
+          "apiKey": settings.googleTtsApiKey
+        }))
+        .unwrap(),
+      )
+    };
+    let local_config = if settings.localTtsAddress.is_empty() {
+      None
+    } else {
+      Some(
+        serde_json::from_value(serde_json::json!({
+          "serverAddress": settings.localTtsAddress
+        }))
+        .unwrap(),
+      )
+    };
+    let character_ai_config = if settings.characterAiTtsUserId.is_empty()
+      || settings.characterAiTtsCharacterId.is_empty()
+    {
+      None
+    } else {
+      Some(
+        serde_json::from_value(serde_json::json!({
+          "userId": settings.characterAiTtsUserId,
+          "characterId": settings.characterAiTtsCharacterId
+        }))
+        .unwrap(),
+      )
+    };
+    let new_config = TtsConfig {
+      selectedProvider: provider,
+      googleConfig: google_config,
+      localConfig: local_config,
+      characterAiConfig: character_ai_config,
+    };
+    self.updateConfig(new_config);
   }
 }

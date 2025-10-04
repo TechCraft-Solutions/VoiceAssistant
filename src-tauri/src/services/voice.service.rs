@@ -21,10 +21,14 @@ const CONFIRMATION_PHRASES: &[&str] = &[
 ];
 
 /* models */
-use crate::models::response::Response;
+use crate::models::{
+  response::Response,
+  settings::SettingsModel,
+  voice_config::{Language, VoiceConfig},
+};
 
 /* services */
-use crate::services::command_executor::CommandExecutor;
+use crate::services::command::CommandService;
 
 #[derive(Clone, Serialize)]
 #[allow(non_snake_case)]
@@ -34,30 +38,58 @@ struct Payload {
 }
 
 #[allow(non_snake_case)]
-pub struct VoiceRecognizer {
+pub struct VoiceService {
   #[allow(dead_code)]
-  model: Arc<Model>,
+  models: std::collections::HashMap<Language, Arc<Model>>,
+  active_model: Arc<Model>,
   recognizer: Arc<Mutex<Recognizer>>,
   audioInputDevice: cpal::Device,
   audioConfig: cpal::SupportedStreamConfig,
   stopTx: Arc<Mutex<Option<mpsc::Sender<()>>>>,
-  commandExecutor: Arc<Mutex<CommandExecutor>>,
+  commandService: Arc<Mutex<CommandService>>,
   appHandle: AppHandle,
 }
 
-impl VoiceRecognizer {
+impl VoiceService {
   #[allow(non_snake_case)]
   pub fn new(
-    modelPath: &str,
-    commandExecutor: Arc<Mutex<CommandExecutor>>,
+    voiceConfig: &VoiceConfig,
+    commandService: Arc<Mutex<CommandService>>,
     appHandle: AppHandle,
   ) -> Result<Self, String> {
-    let model = Model::new(modelPath)
-      .ok_or_else(|| format!("Failed to load Vosk model from: {}", modelPath))?;
-    let modelArc = Arc::new(model);
+    let mut models = std::collections::HashMap::new();
+    let active_language = &voiceConfig.selectedLanguage;
 
-    let recognizer = Recognizer::new(&modelArc, 16000.0)
-      .ok_or_else(|| format!("Failed to create Vosk recognizer with model: {}", modelPath))?;
+    if let Some(model) = Model::new(&voiceConfig.englishModelPath) {
+      models.insert(Language::English, Arc::new(model));
+    } else {
+      println!(
+        "Warning: Failed to load English model from: {}",
+        voiceConfig.englishModelPath
+      );
+    }
+
+    if let Some(model) = Model::new(&voiceConfig.russianModelPath) {
+      models.insert(Language::Russian, Arc::new(model));
+    } else {
+      println!(
+        "Warning: Failed to load Russian model from: {}",
+        voiceConfig.russianModelPath
+      );
+    }
+
+    if models.is_empty() {
+      return Err("No Vosk models could be loaded.".to_string());
+    }
+
+    let active_model = models
+      .get(active_language)
+      .or_else(|| models.values().next())
+      .unwrap()
+      .clone();
+
+    let recognizer = Recognizer::new(&active_model, 16000.0)
+      .ok_or_else(|| format!("Failed to create Vosk recognizer"))?;
     let recognizerArc = Arc::new(Mutex::new(recognizer));
 
     let host = cpal::default_host();
@@ -77,28 +109,43 @@ impl VoiceRecognizer {
       .ok_or_else(|| "No compatible audio config found (1 channel, f32, 16kHz)".to_string())?
       .with_sample_rate(cpal::SampleRate(16000));
 
-    Ok(VoiceRecognizer {
-      model: modelArc,
+    Ok(VoiceService {
+      models,
+      active_model,
       recognizer: recognizerArc,
       audioInputDevice,
       audioConfig,
-      commandExecutor,
+      commandService,
       appHandle,
       stopTx: Arc::new(Mutex::new(None)),
     })
   }
 
   #[allow(non_snake_case)]
-  pub fn startRecognition(&mut self) -> Result<Response, String> {
+  pub fn setLanguage(&mut self, language: Language) -> Result<(), String> {
+    if let Some(model) = self.models.get(&language) {
+      self.active_model = model.clone();
+      let new_recognizer = Recognizer::new(&self.active_model, 16000.0).ok_or_else(|| {
+        format!(
+          "Failed to create Vosk recognizer for language: {:?}",
+          language
+        )
+      })?;
+      *self.recognizer.lock().unwrap() = new_recognizer;
+      Ok(())
+    } else {
+      Err(format!("Model for language {:?} not available", language))
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub fn startRecognition(&mut self) -> crate::models::response::Response {
     if self.stopTx.lock().unwrap().is_some() {
-      return Ok(Response::info(
-        "Voice recognition already active.".to_string(),
-        Value::Null,
-      ));
+      return Response::info("Voice recognition already active.".to_string(), Value::Null);
     }
 
     let recognizerClone = self.recognizer.clone();
-    let commandExecutorClone = self.commandExecutor.clone();
+    let commandExecutorService = self.commandService.clone();
     let config = self.audioConfig.clone();
     let audioInputDevice = self.audioInputDevice.clone();
     let stopTxArc = self.stopTx.clone();
@@ -140,7 +187,7 @@ impl VoiceRecognizer {
                   let _ = stopTx.send(());
                 }
               } else {
-                let executor = commandExecutorClone.lock().unwrap();
+                let executor = commandExecutorService.lock().unwrap();
                 if let Some(command) = executor.executeCommand(&text) {
                   println!("Executed command: {}", command);
                   let randomIndex = thread_rng().gen_range(0..CONFIRMATION_PHRASES.len());
@@ -170,31 +217,32 @@ impl VoiceRecognizer {
       .emit("VoskStateChanged", Payload { isListening: true })
       .unwrap();
 
-    Ok(Response::success(
-      "Voice recognition started.".to_string(),
-      Value::Null,
-    ))
+    Response::success("Voice recognition started.".to_string(), Value::Null)
   }
 
   #[allow(non_snake_case)]
-  pub fn stopRecognition(&mut self) -> Result<Response, String> {
+  pub fn stopRecognition(&mut self) -> crate::models::response::Response {
     if let Some(stopTx) = self.stopTx.lock().unwrap().take() {
-      stopTx
-        .send(())
-        .map_err(|e| format!("Failed to send stop signal: {}", e))?;
+      if let Err(e) = stopTx.send(()) {
+        return Response::error(format!("Failed to send stop signal: {}", e));
+      }
       self
         .appHandle
         .emit("VoskStateChanged", Payload { isListening: false })
         .unwrap();
-      Ok(Response::success(
-        "Voice recognition stopped.".to_string(),
-        Value::Null,
-      ))
+      Response::success("Voice recognition stopped.".to_string(), Value::Null)
     } else {
-      Ok(Response::info(
-        "Voice recognition not active.".to_string(),
-        Value::Null,
-      ))
+      Response::info("Voice recognition not active.".to_string(), Value::Null)
     }
+  }
+
+  #[allow(non_snake_case)]
+  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+    let language = match settings.selectedVoiceLanguage.as_str() {
+      "English" => Language::English,
+      "Russian" => Language::Russian,
+      _ => Language::English,
+    };
+    let _ = self.setLanguage(language);
   }
 }

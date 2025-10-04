@@ -1,5 +1,5 @@
 /* sys lib */
-use serde_json::from_str;
+use serde_json::{from_str, to_value, Value};
 use std::process::Command as OsCommand;
 use std::sync::Mutex;
 use tauri::AppHandle;
@@ -8,18 +8,21 @@ use tauri::AppHandle;
 use crate::helpers::file::FileHelper;
 
 /* models */
-use crate::models::command::Command;
+use crate::models::{
+  command::Command,
+  response::{Response, Status},
+};
 
 #[allow(non_snake_case)]
-pub struct CommandExecutor {
+pub struct CommandService {
   commands: Mutex<Vec<Command>>,
   appHandle: AppHandle,
 }
 
-impl CommandExecutor {
+impl CommandService {
   #[allow(non_snake_case)]
   pub fn new(appHandle: AppHandle) -> Self {
-    let executor = CommandExecutor {
+    let executor = CommandService {
       commands: Mutex::new(Vec::new()),
       appHandle,
     };
@@ -49,6 +52,45 @@ impl CommandExecutor {
   pub fn setCommands(&self, newCommands: Vec<Command>) {
     let mut commands = self.commands.lock().unwrap();
     *commands = newCommands;
+  }
+
+  #[allow(non_snake_case)]
+  pub fn saveCommands(&self, app: AppHandle, commands: String) -> Response {
+    match FileHelper::saveCommandsToFile(&app, &commands) {
+      Ok(_) => {
+        self.reloadCommands();
+        Response::new(
+          Status::Success,
+          "Commands saved and reloaded successfully.".to_string(),
+          Value::Null,
+        )
+      }
+      Err(e) => Response::new(
+        Status::Error,
+        format!("Failed to save commands: {}", e),
+        Value::Null,
+      ),
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub fn loadCommands(&self, app: AppHandle) -> Response {
+    match FileHelper::loadCommandsFromFile(&app) {
+      Ok(commandsJson) => {
+        let commands: Vec<Command> = from_str(&commandsJson).unwrap_or_else(|_| vec![]);
+        self.setCommands(commands);
+        Response::new(
+          Status::Success,
+          "Commands loaded successfully.".to_string(),
+          to_value(commandsJson).unwrap(),
+        )
+      }
+      Err(e) => Response::new(
+        Status::Error,
+        format!("Failed to load commands: {}", e),
+        Value::Null,
+      ),
+    }
   }
 
   #[allow(non_snake_case)]

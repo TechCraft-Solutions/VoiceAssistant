@@ -10,8 +10,13 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatInputModule } from "@angular/material/input";
 import { MatIconModule } from "@angular/material/icon";
 
+/* models */
+import { Response } from "@models/response.model";
+
 /* services */
 import { ThemeService } from "@services/theme.service";
+import { VoiceService } from "@services/voice.service";
+import { SettingsService } from "@services/settings.service";
 
 @Component({
   selector: "app-settings",
@@ -46,11 +51,46 @@ export class Settings implements OnInit {
   characterAiTtsUserId: string = "";
   characterAiTtsCharacterId: string = "";
 
-  constructor(private themeService: ThemeService) {}
+  selectedVoiceLanguage: string = "English";
+
+  constructor(
+    private themeService: ThemeService,
+    private voiceService: VoiceService,
+    private settingsService: SettingsService
+  ) {}
 
   ngOnInit(): void {
     this.currentTheme = this.themeService.getCurrentTheme();
-    this.loadSettings();
+    this.loadSettingsFromBackend();
+  }
+
+  async loadSettingsFromBackend(): Promise<void> {
+    const settings = await this.settingsService.loadSettings();
+    this.currentTheme = settings.currentTheme;
+    this.selectedAI = settings.selectedAI;
+    this.selectedTTS = settings.selectedTTS;
+    this.googleGeminiApiKey = settings.googleGeminiApiKey;
+    this.lmStudioAddress = settings.lmStudioAddress;
+    this.ollamaAddress = settings.ollamaAddress;
+    this.googleTtsApiKey = settings.googleTtsApiKey;
+    this.localTtsAddress = settings.localTtsAddress;
+    this.characterAiTtsUserId = settings.characterAiTtsUserId;
+    this.characterAiTtsCharacterId = settings.characterAiTtsCharacterId;
+    this.selectedVoiceLanguage = settings.selectedVoiceLanguage;
+    this.updateIndices();
+  }
+
+  updateIndices(): void {
+    this.selectedAIIndex = this.availableAIs.indexOf(this.selectedAI);
+    if (this.selectedAIIndex === -1) {
+      this.selectedAIIndex = 0;
+      this.selectedAI = this.availableAIs[0];
+    }
+    this.selectedTTSIndex = this.availableTTSs.indexOf(this.selectedTTS);
+    if (this.selectedTTSIndex === -1) {
+      this.selectedTTSIndex = 0;
+      this.selectedTTS = this.availableTTSs[0];
+    }
   }
 
   toggleTheme(): void {
@@ -58,53 +98,40 @@ export class Settings implements OnInit {
     this.currentTheme = this.themeService.getCurrentTheme();
   }
 
-  loadSettings(): void {
-    this.selectedAI = localStorage.getItem("selectedAI") || this.availableAIs[0];
-    this.selectedAIIndex = this.availableAIs.indexOf(this.selectedAI);
-    if (this.selectedAIIndex === -1) {
-      this.selectedAIIndex = 0;
-      this.selectedAI = this.availableAIs[0];
-    }
-    this.selectedTTS = localStorage.getItem("selectedTTS") || this.availableTTSs[0];
-    this.selectedTTSIndex = this.availableTTSs.indexOf(this.selectedTTS);
-    if (this.selectedTTSIndex === -1) {
-      this.selectedTTSIndex = 0;
-      this.selectedTTS = this.availableTTSs[0];
-    }
-    this.googleGeminiApiKey = localStorage.getItem("googleGeminiApiKey") || "";
-    this.lmStudioAddress = localStorage.getItem("lmStudioAddress") || "";
-    this.ollamaAddress = localStorage.getItem("ollamaAddress") || "";
-    this.googleTtsApiKey = localStorage.getItem("googleTtsApiKey") || "";
-    this.localTtsAddress = localStorage.getItem("localTtsAddress") || "";
-    this.characterAiTtsUserId = localStorage.getItem("characterAiTtsUserId") || "";
-    this.characterAiTtsCharacterId = localStorage.getItem("characterAiTtsCharacterId") || "";
-  }
-
-  saveSettings(): void {
-    localStorage.setItem("selectedAI", this.selectedAI);
-    localStorage.setItem("selectedTTS", this.selectedTTS);
-    localStorage.setItem("googleGeminiApiKey", this.googleGeminiApiKey);
-    localStorage.setItem("lmStudioAddress", this.lmStudioAddress);
-    localStorage.setItem("ollamaAddress", this.ollamaAddress);
-    localStorage.setItem("googleTtsApiKey", this.googleTtsApiKey);
-    localStorage.setItem("localTtsAddress", this.localTtsAddress);
-    localStorage.setItem("characterAiTtsUserId", this.characterAiTtsUserId);
-    localStorage.setItem("characterAiTtsCharacterId", this.characterAiTtsCharacterId);
-  }
-
-  onAIChange(): void {
+  async onAIChange(): Promise<void> {
     this.selectedAI = this.availableAIs[this.selectedAIIndex];
-    this.saveSettings();
+    await this.sendSettingsToBackend();
     console.log("Selected AI:", this.selectedAI);
   }
 
-  onTTSChange(): void {
+  async onTTSChange(): Promise<void> {
     this.selectedTTS = this.availableTTSs[this.selectedTTSIndex];
-    this.saveSettings();
+    await this.sendSettingsToBackend();
     console.log("Selected TTS:", this.selectedTTS);
   }
 
-  onSettingChange(): void {
-    this.saveSettings();
+  async onVoiceLanguageChange(): Promise<void> {
+    await this.sendSettingsToBackend();
+    console.log("Voice language set to:", this.selectedVoiceLanguage);
+  }
+
+  async onSettingChange(): Promise<void> {
+    await this.sendSettingsToBackend();
+    console.log("Settings updated successfully");
+  }
+
+  async sendSettingsToBackend(): Promise<Response> {
+    return this.settingsService.saveSettings({
+      selectedAI: this.selectedAI,
+      selectedTTS: this.selectedTTS,
+      googleGeminiApiKey: this.googleGeminiApiKey,
+      lmStudioAddress: this.lmStudioAddress,
+      ollamaAddress: this.ollamaAddress,
+      googleTtsApiKey: this.googleTtsApiKey,
+      localTtsAddress: this.localTtsAddress,
+      characterAiTtsUserId: this.characterAiTtsUserId,
+      characterAiTtsCharacterId: this.characterAiTtsCharacterId,
+      selectedVoiceLanguage: this.selectedVoiceLanguage,
+    });
   }
 }

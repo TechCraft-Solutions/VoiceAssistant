@@ -107,6 +107,33 @@
   </div>
 
   <div
+    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
+  >
+    <div class="flex items-center space-x-3 mb-4">
+      <mat-icon fontIcon="mic" class="text-blue-500"></mat-icon>
+      <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Voice Recognition</h2>
+    </div>
+    <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
+      Configure settings for voice recognition
+    </p>
+
+    <div class="space-y-4">
+      <mat-form-field appearance="fill" class="w-full">
+        <mat-label>Language</mat-label>
+        <mat-select [(ngModel)]="selectedVoiceLanguage" (ngModelChange)="onVoiceLanguageChange()">
+          <mat-option value="English">English</mat-option>
+          <mat-option value="Russian">Russian</mat-option>
+        </mat-select>
+        <mat-icon matSuffix fontIcon="language"></mat-icon>
+      </mat-form-field>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        Select the language for voice recognition. Note: you need the corresponding Vosk model file
+        in the vosk_model directory.
+      </p>
+    </div>
+  </div>
+
+  <div
     class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-800"
   >
     <div class="flex items-center space-x-3 mb-4">

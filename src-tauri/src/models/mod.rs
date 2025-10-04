@@ -2,5 +2,9 @@
 pub mod command;
 #[path = "response.model.rs"]
 pub mod response;
+#[path = "settings.model.rs"]
+pub mod settings;
 #[path = "tts_config.model.rs"]
 pub mod tts_config;
+#[path = "voice_config.model.rs"]
+pub mod voice_config;

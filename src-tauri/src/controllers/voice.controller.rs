@@ -1,33 +1,29 @@
-/* models */
-use crate::models::response::Response;
+/* sys lib */
+use std::sync::{Arc, Mutex};
 
 /* services */
-use crate::services::voice_recognizer::VoiceRecognizer;
+use crate::services::voice::VoiceService;
 
+#[allow(non_snake_case)]
 pub struct VoiceController {
-  recognizer: VoiceRecognizer,
+  pub voiceService: Arc<Mutex<VoiceService>>,
 }
 
 impl VoiceController {
   #[allow(non_snake_case)]
-  pub fn new(recognizer: VoiceRecognizer) -> Self {
-    VoiceController { recognizer }
+  pub fn new(voiceService: Arc<Mutex<VoiceService>>) -> Self {
+    Self { voiceService }
   }
 
   #[allow(non_snake_case)]
-  pub fn startVoiceRecognition(&mut self) -> Response {
-    match self.recognizer.startRecognition() {
-      Ok(response) => response,
-      Err(e) => Response::error(format!("Failed to start voice recognition: {}", e)),
-    }
+  pub fn startVoiceRecognition(&self) -> crate::models::response::Response {
+    let mut recognizer = self.voiceService.lock().unwrap();
+    recognizer.startRecognition()
   }
 
   #[allow(non_snake_case)]
-  pub fn stopVoiceRecognition(&mut self) -> Response {
-    println!("Backend: stopVoiceRecognition method called.");
-    match self.recognizer.stopRecognition() {
-      Ok(response) => response,
-      Err(e) => Response::error(format!("Failed to stop voice recognition: {}", e)),
-    }
+  pub fn stopVoiceRecognition(&self) -> crate::models::response::Response {
+    let mut recognizer = self.voiceService.lock().unwrap();
+    recognizer.stopRecognition()
   }
 }

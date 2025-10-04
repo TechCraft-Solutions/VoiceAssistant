@@ -55,6 +55,11 @@ export class VoiceService {
     }
   }
 
+  async setVoiceLanguage(language: "English" | "Russian"): Promise<Response> {
+    // Language is set automatically when settings are saved
+    return { status: "success", message: "Language set via settings", data: "" };
+  }
+
   private async invokeSpeak(text: string): Promise<void> {
     try {
       await invoke("speakText", { text });

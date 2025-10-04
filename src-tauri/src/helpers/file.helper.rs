@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 /* models */
-use crate::models::tts_config::TtsConfig;
+use crate::models::settings::SettingsModel;
 
 pub struct FileHelper;
 
@@ -34,27 +34,27 @@ impl FileHelper {
   }
 
   #[allow(non_snake_case)]
-  pub fn saveTtsConfigToFile(app: &AppHandle, config: &TtsConfig) -> Result<(), io::Error> {
+  pub fn saveSettingsToFile(app: &AppHandle, settings: &SettingsModel) -> Result<(), io::Error> {
     let mut path = Self::getAppDir(app);
-    path.push("ttsConfig.json");
-    let jsonString = serde_json::to_string_pretty(config)?;
+    path.push("settings.json");
+    let json_string = serde_json::to_string_pretty(settings)?;
     let mut file = File::create(path)?;
-    file.write_all(jsonString.as_bytes())?;
+    file.write_all(json_string.as_bytes())?;
     Ok(())
   }
 
   #[allow(non_snake_case)]
-  pub fn loadTtsConfigFromFile(app: &AppHandle) -> Result<TtsConfig, io::Error> {
+  pub fn loadSettingsFromFile(app: &AppHandle) -> Result<SettingsModel, io::Error> {
     let mut path = Self::getAppDir(app);
-    path.push("ttsConfig.json");
+    path.push("settings.json");
     if !path.exists() {
-      return Ok(TtsConfig::default());
+      return Ok(SettingsModel::default());
     }
     let mut file = File::open(path)?;
     let mut contents = String::new();
     file.read_to_string(&mut contents)?;
-    let config: TtsConfig = serde_json::from_str(&contents)?;
-    Ok(config)
+    let settings: SettingsModel = serde_json::from_str(&contents)?;
+    Ok(settings)
   }
 
   #[allow(non_snake_case)]

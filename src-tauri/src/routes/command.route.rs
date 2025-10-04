@@ -1,42 +1,24 @@
 /* sys lib */
-use std::sync::{Arc, Mutex};
+use crate::AppState;
 use tauri::{AppHandle, State};
 
-/* controllers */
-use crate::controllers::command::CommandController;
-
 /* models */
-use crate::models::{command::Command, response::Response};
-
-/* services */
-use crate::services::command_executor::CommandExecutor;
+use crate::models::response::Response;
 
 #[tauri::command]
 #[allow(non_snake_case)]
-pub fn setCommands(
-  commandExecutor: State<Arc<Mutex<CommandExecutor>>>,
-  commands: Vec<Command>,
-) -> Response {
-  CommandController::setCommands(commandExecutor, commands)
-}
-
-#[tauri::command]
-#[allow(non_snake_case)]
-pub fn saveCommands(
+pub async fn saveCommands(
   app: AppHandle,
+  state: State<'_, AppState>,
   commands: String,
-  commandExecutor: State<Arc<Mutex<CommandExecutor>>>,
-) -> Response {
-  let executorArc = commandExecutor.inner().clone();
-  CommandController::saveCommands(app, commands, executorArc)
+) -> Result<Response, String> {
+  let controller = state.commandController.lock().await;
+  Ok(controller.saveCommands(app, commands))
 }
 
 #[tauri::command]
 #[allow(non_snake_case)]
-pub fn loadCommands(
-  app: AppHandle,
-  commandExecutor: State<Arc<Mutex<CommandExecutor>>>,
-) -> Response {
-  let executorArc = commandExecutor.inner().clone();
-  CommandController::loadCommands(app, executorArc)
+pub async fn loadCommands(app: AppHandle, state: State<'_, AppState>) -> Result<Response, String> {
+  let controller = state.commandController.lock().await;
+  Ok(controller.loadCommands(app))
 }

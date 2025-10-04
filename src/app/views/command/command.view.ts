@@ -58,7 +58,7 @@ export class CommandView implements OnInit {
       await this.commandService.addCommand(command);
     }
     this.closeCommandModal();
-    this.loadCommands();
+    await this.loadCommands();
   }
 
   editCommand(command: Command): void {
@@ -70,7 +70,7 @@ export class CommandView implements OnInit {
   async deleteCommand(id: string): Promise<void> {
     if (confirm("Are you sure you want to delete this command?")) {
       await this.commandService.deleteCommand(id);
-      this.loadCommands();
+      await this.loadCommands();
     }
   }
 

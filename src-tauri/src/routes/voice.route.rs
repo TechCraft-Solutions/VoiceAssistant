@@ -1,23 +1,20 @@
 /* sys lib */
-use std::sync::Mutex;
+use crate::AppState;
 use tauri::State;
 
 /* models */
 use crate::models::response::Response;
 
-/* controllers */
-use crate::controllers::voice::VoiceController;
-
 #[tauri::command]
 #[allow(non_snake_case)]
-pub fn startVoiceRecognition(voiceController: State<Mutex<VoiceController>>) -> Response {
-  let mut controller = voiceController.lock().unwrap();
-  controller.startVoiceRecognition()
+pub async fn startVoiceRecognition(state: State<'_, AppState>) -> Result<Response, String> {
+  let controller = state.voiceController.lock().await;
+  Ok(controller.startVoiceRecognition())
 }
 
 #[tauri::command]
 #[allow(non_snake_case)]
-pub fn stopVoiceRecognition(voiceController: State<Mutex<VoiceController>>) -> Response {
-  let mut controller = voiceController.lock().unwrap();
-  controller.stopVoiceRecognition()
+pub async fn stopVoiceRecognition(state: State<'_, AppState>) -> Result<Response, String> {
+  let controller = state.voiceController.lock().await;
+  Ok(controller.stopVoiceRecognition())
 }

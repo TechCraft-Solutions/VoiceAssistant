@@ -30,6 +30,9 @@ export class ThemeService {
       this.renderer.removeClass(document.documentElement, "dark");
     }
     localStorage.setItem("theme", theme);
+    import("@tauri-apps/api/core").then(({ invoke }) => {
+      invoke("updateSetting", { key: "current_theme", value: theme });
+    });
   }
 
   toggleTheme(): void {
