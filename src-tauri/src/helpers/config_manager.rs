@@ -1,6 +1,6 @@
 /* sys lib */
 use std::sync::{Arc, Mutex as StdMutex};
-use tauri::AppHandle;
+use tauri::{async_runtime, AppHandle};
 use tokio::sync::Mutex as TokioMutex;
 
 /* helpers */
@@ -65,7 +65,7 @@ impl ConfigManager {
     }
     {
       let ts = self.ttsService.clone();
-      tokio::spawn(async move {
+      async_runtime::spawn(async move {
         let mut ts = ts.lock().await;
         ts.setFromSettings(&settings);
       });
