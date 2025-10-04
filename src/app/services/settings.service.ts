@@ -25,7 +25,7 @@ export class SettingsService {
     }
   }
 
-  async saveSettings(settings: Omit<SettingsData, "currentTheme">): Promise<Response> {
+  async saveSettings(settings: SettingsData): Promise<Response> {
     try {
       const response: Response = await invoke("saveSettings", { settings });
       if (response.status === "success") {

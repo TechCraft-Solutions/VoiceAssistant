@@ -93,9 +93,10 @@ export class Settings implements OnInit {
     }
   }
 
-  toggleTheme(): void {
+  async toggleTheme(): Promise<void> {
     this.themeService.toggleTheme();
     this.currentTheme = this.themeService.getCurrentTheme();
+    await this.sendSettingsToBackend();
   }
 
   async onAIChange(): Promise<void> {
@@ -122,6 +123,7 @@ export class Settings implements OnInit {
 
   async sendSettingsToBackend(): Promise<Response> {
     return this.settingsService.saveSettings({
+      currentTheme: this.currentTheme,
       selectedAI: this.selectedAI,
       selectedTTS: this.selectedTTS,
       googleGeminiApiKey: this.googleGeminiApiKey,
