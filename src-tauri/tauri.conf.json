@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "voice-assistant",
-        "width": 200,
-        "height": 400
+        "width": 500,
+        "height": 800
       }
     ],
     "security": {
