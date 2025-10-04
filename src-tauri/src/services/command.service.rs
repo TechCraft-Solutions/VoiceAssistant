@@ -106,6 +106,11 @@ impl CommandService {
   }
 
   #[allow(non_snake_case)]
+  pub fn getCommands(&self) -> std::sync::MutexGuard<Vec<Command>> {
+    self.commands.lock().unwrap()
+  }
+
+  #[allow(non_snake_case)]
   fn executeByType(&self, command: &Command) -> Option<String> {
     match command.commandType.as_str() {
       "open" => self.executeOpen(command),
