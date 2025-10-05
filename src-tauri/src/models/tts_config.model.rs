@@ -17,7 +17,7 @@ pub struct GoogleTtsConfig {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[allow(non_snake_case)]
 pub struct LocalTtsConfig {
-  pub address: String,
+  pub modelPath: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -44,7 +44,7 @@ impl Default for TtsConfig {
         apiKey: String::new(),
       }),
       localConfig: Some(LocalTtsConfig {
-        address: "http://localhost:5002".to_string(),
+        modelPath: "/usr/share/piper-voices/en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx".to_string(),
       }),
       characterAiConfig: Some(CharacterAiConfig {
         userId: String::new(),
