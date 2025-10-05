@@ -56,15 +56,19 @@ pub fn run() {
       let voiceConfig = VoiceConfig::default();
 
       let commandService = Arc::new(Mutex::new(CommandService::new(appHandle.clone())));
-      let voiceService = VoiceService::new(&voiceConfig, commandService.clone(), appHandle.clone())
-        .expect("Failed to initialize VoiceService");
-      let voiceServiceArc = Arc::new(Mutex::new(voiceService));
-
-      let ttsService = Arc::new(tokio::sync::Mutex::new(TtsService::new(
-        TtsConfig::default(),
-      )));
-
       let settings = Arc::new(Mutex::new(SettingsModel::default()));
+
+      let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
+
+      let voiceService = VoiceService::new(
+        &voiceConfig,
+        commandService.clone(),
+        ttsService.clone(),
+        appHandle.clone(),
+        settings.clone(),
+      )
+      .expect("Failed to initialize VoiceService");
+      let voiceServiceArc = Arc::new(Mutex::new(voiceService));
 
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
         voiceServiceArc.clone(),

@@ -56,7 +56,6 @@ export class VoiceService {
   }
 
   async setVoiceLanguage(language: "English" | "Russian"): Promise<Response> {
-    // Language is set automatically when settings are saved
     return { status: "success", message: "Language set via settings", data: "" };
   }
 

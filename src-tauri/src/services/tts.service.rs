@@ -6,8 +6,10 @@ use crate::models::{
 };
 
 /* sys lib */
-use rodio::{Decoder, OutputStream, Sink, Source};
+use rodio::{Decoder, OutputStream, Sink};
 use serde_json::Value;
+use std::fs::File;
+use std::io::BufReader;
 use std::io::Cursor;
 
 /* services */
@@ -24,24 +26,6 @@ pub struct TtsService {
 }
 
 impl TtsService {
-  async fn play_audio(&self, data: Vec<u8>) {
-    tokio::task::spawn_blocking(move || {
-      if let Ok((_stream, stream_handle)) = OutputStream::try_default() {
-        if let Ok(sink) = Sink::try_new(&stream_handle) {
-          if let Ok(source) = Decoder::new(Cursor::new(data)) {
-            sink.append(source);
-            sink.sleep_until_end();
-          } else {
-            eprintln!("Failed to decode audio data as supported format");
-          }
-        } else {
-          eprintln!("Failed to create audio sink");
-        }
-      } else {
-        eprintln!("Failed to get default audio output stream");
-      }
-    });
-  }
   #[allow(non_snake_case)]
   pub fn new(config: TtsConfig) -> Self {
     let characterAiService = if let Some(charAiConfig) = config.characterAiConfig.clone() {
@@ -71,13 +55,62 @@ impl TtsService {
   }
 
   #[allow(non_snake_case)]
+  async fn playAudio(&self, data: Vec<u8>) {
+    tokio::task::spawn_blocking(move || {
+      if let Ok((_stream, streamHandle)) = OutputStream::try_default() {
+        if let Ok(sink) = Sink::try_new(&streamHandle) {
+          if let Ok(source) = Decoder::new(Cursor::new(data)) {
+            sink.append(source);
+            sink.sleep_until_end();
+          } else {
+            eprintln!("Failed to decode audio data as supported format");
+          }
+        } else {
+          eprintln!("Failed to create audio sink");
+        }
+      } else {
+        eprintln!("Failed to get default audio output stream");
+      }
+    });
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn playFile(&self, path: &str) {
+    let path = path.to_string();
+    tokio::task::spawn_blocking(move || {
+      if let Ok(file) = File::open(&path) {
+        if let Ok((_stream, streamHandle)) = OutputStream::try_default() {
+          if let Ok(sink) = Sink::try_new(&streamHandle) {
+            let bufReader = BufReader::new(file);
+            if let Ok(source) = Decoder::new(bufReader) {
+              sink.append(source);
+              sink.sleep_until_end();
+            } else {
+              eprintln!("Failed to decode audio file: {}", path);
+            }
+          } else {
+            eprintln!("Failed to create audio sink for file: {}", path);
+          }
+        } else {
+          eprintln!(
+            "Failed to get default audio output stream for file: {}",
+            path
+          );
+        }
+      } else {
+        eprintln!("Failed to open audio file: {}", path);
+      }
+    });
+  }
+
+  #[allow(non_snake_case)]
   pub async fn speak(&mut self, text: &str) -> Response {
     match self.config.selectedProvider {
       TtsProvider::CharacterAi => {
         if let Some(service) = &self.characterAiService {
           match service.textToSpeech(text).await {
             Ok(audioData) => {
-              self.play_audio(audioData.clone()).await;
+              self.playAudio(audioData.clone()).await;
               Response::success(
                 format!("Successfully played {} bytes of audio.", audioData.len()),
                 Value::Null,
@@ -96,7 +129,7 @@ impl TtsService {
         if let Some(service) = &self.googleTtsService {
           match service.textToSpeech(text).await {
             Ok(audioData) => {
-              self.play_audio(audioData.clone()).await;
+              self.playAudio(audioData.clone()).await;
               Response::success(
                 format!("Successfully played {} bytes of audio.", audioData.len()),
                 Value::Null,
@@ -111,10 +144,16 @@ impl TtsService {
       TtsProvider::Local => {
         if let Some(service) = &mut self.localTtsService {
           match service.textToSpeech(text).await {
-            Ok(_) => Response::success(
-              "Successfully generated audio locally.".to_string(),
-              Value::Null,
-            ),
+            Ok(audioData) => {
+              self.playAudio(audioData.clone()).await;
+              Response::success(
+                format!(
+                  "Successfully played {} bytes of audio locally.",
+                  audioData.len()
+                ),
+                Value::Null,
+              )
+            }
             Err(e) => Response::error(format!("Failed to generate speech locally: {}", e)),
           }
         } else {
@@ -152,7 +191,7 @@ impl TtsService {
       "Character AI" => TtsProvider::CharacterAi,
       _ => TtsProvider::Google,
     };
-    let google_config = if settings.googleTtsApiKey.is_empty() {
+    let googleConfig = if settings.googleTtsApiKey.is_empty() {
       None
     } else {
       Some(
@@ -162,17 +201,17 @@ impl TtsService {
         .unwrap(),
       )
     };
-    let local_config = if settings.localTtsAddress.is_empty() {
+    let localConfig = if settings.localTtsAddress.is_empty() {
       None
     } else {
       Some(
         serde_json::from_value(serde_json::json!({
-          "serverAddress": settings.localTtsAddress
+          "modelPath": settings.localTtsAddress
         }))
         .unwrap(),
       )
     };
-    let character_ai_config = if settings.characterAiTtsUserId.is_empty()
+    let characterAiConfig = if settings.characterAiTtsUserId.is_empty()
       || settings.characterAiTtsCharacterId.is_empty()
     {
       None
@@ -185,12 +224,12 @@ impl TtsService {
         .unwrap(),
       )
     };
-    let new_config = TtsConfig {
+    let newConfig = TtsConfig {
       selectedProvider: provider,
-      googleConfig: google_config,
-      localConfig: local_config,
-      characterAiConfig: character_ai_config,
+      googleConfig: googleConfig,
+      localConfig: localConfig,
+      characterAiConfig: characterAiConfig,
     };
-    self.updateConfig(new_config);
+    self.updateConfig(newConfig);
   }
 }
