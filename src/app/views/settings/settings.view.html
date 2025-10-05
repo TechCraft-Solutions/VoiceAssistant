@@ -130,6 +130,37 @@
         Select the language for voice recognition. Note: you need the corresponding Vosk model file
         in the vosk_model directory.
       </p>
+
+      <mat-form-field appearance="fill" class="w-full">
+        <mat-label>Wake Word</mat-label>
+        <input
+          matInput
+          [(ngModel)]="wakeWord"
+          (ngModelChange)="onSettingChange()"
+          placeholder="ella"
+        />
+        <mat-icon matSuffix fontIcon="voice_chat"></mat-icon>
+      </mat-form-field>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        The word or phrase to activate voice recognition. Say this to start listening for commands.
+      </p>
+
+      <mat-form-field appearance="fill" class="w-full">
+        <mat-label>Listening Timeout (seconds)</mat-label>
+        <input
+          matInput
+          [(ngModel)]="listeningTimeoutSeconds"
+          (ngModelChange)="onSettingChange()"
+          type="number"
+          min="1"
+          max="300"
+          placeholder="30"
+        />
+        <mat-icon matSuffix fontIcon="timer"></mat-icon>
+      </mat-form-field>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        How long to listen for commands after wake word activation (1-300 seconds).
+      </p>
     </div>
   </div>
 

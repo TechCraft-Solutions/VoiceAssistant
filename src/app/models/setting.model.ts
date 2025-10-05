@@ -10,4 +10,6 @@ export interface SettingsData {
   characterAiTtsUserId: string;
   characterAiTtsCharacterId: string;
   selectedVoiceLanguage: string;
+  wakeWord: string;
+  listeningTimeoutSeconds: number;
 }

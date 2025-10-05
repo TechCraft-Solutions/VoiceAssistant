@@ -52,6 +52,8 @@ export class Settings implements OnInit {
   characterAiTtsCharacterId: string = "";
 
   selectedVoiceLanguage: string = "English";
+  wakeWord: string = "ella";
+  listeningTimeoutSeconds: number = 30;
 
   constructor(
     private themeService: ThemeService,
@@ -77,6 +79,8 @@ export class Settings implements OnInit {
     this.characterAiTtsUserId = settings.characterAiTtsUserId;
     this.characterAiTtsCharacterId = settings.characterAiTtsCharacterId;
     this.selectedVoiceLanguage = settings.selectedVoiceLanguage;
+    this.wakeWord = settings.wakeWord;
+    this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     this.updateIndices();
   }
 
@@ -134,6 +138,8 @@ export class Settings implements OnInit {
       characterAiTtsUserId: this.characterAiTtsUserId,
       characterAiTtsCharacterId: this.characterAiTtsCharacterId,
       selectedVoiceLanguage: this.selectedVoiceLanguage,
+      wakeWord: this.wakeWord,
+      listeningTimeoutSeconds: this.listeningTimeoutSeconds,
     });
   }
 }
