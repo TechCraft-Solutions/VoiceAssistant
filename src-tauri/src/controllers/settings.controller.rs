@@ -20,7 +20,7 @@ impl SettingsController {
 
   #[allow(non_snake_case)]
   pub fn loadSettings(&self) -> Response {
-    let mut service = self.settingsService.lock().unwrap();
+    let service = self.settingsService.lock().unwrap();
     service.loadSettings()
   }
 

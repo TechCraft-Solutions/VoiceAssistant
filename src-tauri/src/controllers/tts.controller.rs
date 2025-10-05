@@ -27,7 +27,8 @@ impl TtsController {
       let mut service = ttsServiceArc.lock().await;
       service.speak(&text).await
     })
-    .await {
+    .await
+    {
       Ok(response) => response,
       Err(e) => Response::error(format!("Task failed: {}", e)),
     }

@@ -40,7 +40,7 @@ impl SettingsService {
 
   #[allow(non_snake_case)]
   pub fn saveSettings(&mut self, settings: SettingsModel) -> Response {
-    let mut cm = self.configManager.lock().unwrap();
+    let cm = self.configManager.lock().unwrap();
     match cm.updateSettings(settings.clone()) {
       Ok(()) => Response::success(
         "Settings saved successfully".to_string(),
@@ -52,15 +52,15 @@ impl SettingsService {
 
   #[allow(non_snake_case)]
   pub fn updateSetting(&mut self, key: &str, value: &str) -> Response {
-    let mut current_settings = {
-      let mut cm = self.configManager.lock().unwrap();
+    let mut currentSettings = {
+      let cm = self.configManager.lock().unwrap();
       cm.getSettings()
     };
 
     match key {
-      "currentTheme" => current_settings.currentTheme = value.to_string(),
+      "currentTheme" => currentSettings.currentTheme = value.to_string(),
       "selectedVoiceLanguage" => {
-        current_settings.selectedVoiceLanguage = value.to_string();
+        currentSettings.selectedVoiceLanguage = value.to_string();
         let lang = match value {
           "English" => Some(crate::models::voice_config::Language::English),
           "Russian" => Some(crate::models::voice_config::Language::Russian),
@@ -71,18 +71,18 @@ impl SettingsService {
           vr.setLanguage(lang).unwrap_or_else(|_| {});
         }
       }
-      "selectedAI" => current_settings.selectedAI = value.to_string(),
-      "googleGeminiApiKey" => current_settings.googleGeminiApiKey = value.to_string(),
-      "lmStudioAddress" => current_settings.lmStudioAddress = value.to_string(),
-      "ollamaAddress" => current_settings.ollamaAddress = value.to_string(),
-      "selectedTTS" => current_settings.selectedTTS = value.to_string(),
-      "googleTtsApiKey" => current_settings.googleTtsApiKey = value.to_string(),
-      "localTtsAddress" => current_settings.localTtsAddress = value.to_string(),
-      "characterAiTtsUserId" => current_settings.characterAiTtsUserId = value.to_string(),
-      "characterAiTtsCharacterId" => current_settings.characterAiTtsCharacterId = value.to_string(),
+      "selectedAI" => currentSettings.selectedAI = value.to_string(),
+      "googleGeminiApiKey" => currentSettings.googleGeminiApiKey = value.to_string(),
+      "lmStudioAddress" => currentSettings.lmStudioAddress = value.to_string(),
+      "ollamaAddress" => currentSettings.ollamaAddress = value.to_string(),
+      "selectedTTS" => currentSettings.selectedTTS = value.to_string(),
+      "googleTtsApiKey" => currentSettings.googleTtsApiKey = value.to_string(),
+      "localTtsAddress" => currentSettings.localTtsAddress = value.to_string(),
+      "characterAiTtsUserId" => currentSettings.characterAiTtsUserId = value.to_string(),
+      "characterAiTtsCharacterId" => currentSettings.characterAiTtsCharacterId = value.to_string(),
       _ => return Response::error(format!("Unknown setting key: {}", key)),
     }
 
-    self.saveSettings(current_settings)
+    self.saveSettings(currentSettings)
   }
 }

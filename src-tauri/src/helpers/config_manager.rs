@@ -28,7 +28,7 @@ impl ConfigManager {
     ttsService: Arc<TokioMutex<TtsService>>,
   ) -> Result<Self, Box<dyn std::error::Error>> {
     let settings = FileHelper::loadSettingsFromFile(&app).unwrap_or_default();
-    let mut instance = Self {
+    let instance = Self {
       app,
       settings: StdMutex::new(settings.clone()),
       voiceService,
