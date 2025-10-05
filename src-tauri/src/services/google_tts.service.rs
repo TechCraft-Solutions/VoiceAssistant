@@ -1,5 +1,5 @@
 /* sys lib */
-use base64::{engine::general_purpose, Engine as _};
+use base64::Engine as _;
 use reqwest::Client;
 
 /* models */
