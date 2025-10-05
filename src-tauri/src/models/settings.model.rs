@@ -15,6 +15,8 @@ pub struct SettingsModel {
   pub characterAiTtsUserId: String,
   pub characterAiTtsCharacterId: String,
   pub selectedVoiceLanguage: String,
+  pub wakeWord: String,
+  pub listeningTimeoutSeconds: u64,
 }
 
 impl Default for SettingsModel {
@@ -31,6 +33,8 @@ impl Default for SettingsModel {
       characterAiTtsUserId: "".to_string(),
       characterAiTtsCharacterId: "".to_string(),
       selectedVoiceLanguage: "English".to_string(),
+      wakeWord: "ella".to_string(),
+      listeningTimeoutSeconds: 30,
     }
   }
 }
