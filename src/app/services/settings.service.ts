@@ -38,18 +38,4 @@ export class SettingsService {
       throw error;
     }
   }
-
-  async updateSetting(key: string, value: string): Promise<Response> {
-    try {
-      const response: Response = await invoke("updateSetting", { key, value });
-      if (response.status === "success") {
-        return response;
-      } else {
-        throw new Error(response.message);
-      }
-    } catch (error) {
-      console.error("Error invoking update setting:", error);
-      throw error;
-    }
-  }
 }
