@@ -60,12 +60,12 @@ enum ListeningState {
 #[derive(Clone)]
 enum TtsCommand {
   PlayFile(String),
-  PlayConfirmation(String, String, Vec<String>),
+  PlayConfirmation(String, Vec<String>),
 }
 
 #[allow(non_snake_case)]
 pub struct VoiceService {
-  voiceModelMap: std::collections::HashMap<Language, Arc<Model>>,
+  voiceConfig: VoiceConfig,
   activeModel: Arc<Model>,
   voiceRecognizer: Arc<Mutex<Recognizer>>,
   audioDevice: cpal::Device,
@@ -86,35 +86,7 @@ impl VoiceService {
     appHandle: AppHandle,
     voiceSettings: Arc<Mutex<SettingsModel>>,
   ) -> Result<Self, String> {
-    let mut voiceModelMap = std::collections::HashMap::new();
-
-    if let Some(model) = Model::new(&voiceConfig.englishModelPath) {
-      voiceModelMap.insert(Language::English, Arc::new(model));
-    } else {
-      println!(
-        "Warning: Failed to load English model from: {}",
-        voiceConfig.englishModelPath
-      );
-    }
-
-    if let Some(model) = Model::new(&voiceConfig.russianModelPath) {
-      voiceModelMap.insert(Language::Russian, Arc::new(model));
-    } else {
-      println!(
-        "Warning: Failed to load Russian model from: {}",
-        voiceConfig.russianModelPath
-      );
-    }
-
-    if voiceModelMap.is_empty() {
-      return Err("No Vosk models could be loaded.".to_string());
-    }
-
-    let activeModel = voiceModelMap
-      .get(&voiceConfig.selectedLanguage)
-      .or_else(|| voiceModelMap.values().next())
-      .cloned()
-      .unwrap();
+    let activeModel = voiceConfig.loadModel(voiceConfig.selectedLanguage.clone())?;
 
     let voiceRecognizer = Recognizer::new(&activeModel, 16000.0)
       .ok_or_else(|| "Failed to create Vosk recognizer".to_string())?;
@@ -138,7 +110,7 @@ impl VoiceService {
       .with_sample_rate(cpal::SampleRate(16000));
 
     Ok(VoiceService {
-      voiceModelMap,
+      voiceConfig: voiceConfig.clone(),
       activeModel,
       voiceRecognizer: voiceRecognizerArc,
       audioDevice,
@@ -152,20 +124,27 @@ impl VoiceService {
   }
 
   #[allow(non_snake_case)]
+  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+    let language = match settings.selectedVoiceLanguage.as_str() {
+      "English" => Language::English,
+      "Russian" => Language::Russian,
+      _ => Language::English,
+    };
+    let _ = self.setLanguage(language);
+  }
+
+  #[allow(non_snake_case)]
   pub fn setLanguage(&mut self, language: Language) -> Result<(), String> {
-    if let Some(model) = self.voiceModelMap.get(&language) {
-      self.activeModel = model.clone();
-      let newVoiceRecognizer = Recognizer::new(&self.activeModel, 16000.0).ok_or_else(|| {
-        format!(
-          "Failed to create Vosk recognizer for language: {:?}",
-          language
-        )
-      })?;
-      *self.voiceRecognizer.lock().unwrap() = newVoiceRecognizer;
-      Ok(())
-    } else {
-      Err(format!("Model for language {:?} not available", language))
-    }
+    let model = self.voiceConfig.loadModel(language)?;
+    self.activeModel = model;
+    let newVoiceRecognizer = Recognizer::new(&self.activeModel, 16000.0).ok_or_else(|| {
+      format!(
+        "Failed to create Vosk recognizer for language: {:?}",
+        language
+      )
+    })?;
+    *self.voiceRecognizer.lock().unwrap() = newVoiceRecognizer;
+    Ok(())
   }
 
   #[allow(non_snake_case)]
@@ -199,7 +178,6 @@ impl VoiceService {
             handle.spawn(async move {
               match command {
                 TtsCommand::PlayFile(filePath) => {
-                  println!("TTS: Playing file: {}", filePath);
                   let fileName = filePath
                     .strip_prefix("src-tauri/assets/")
                     .unwrap_or(&filePath);
@@ -207,22 +185,14 @@ impl VoiceService {
                     .unwrap()
                     .join("assets")
                     .join(fileName);
-                  println!("TTS: Resolved path: {}", resolvedPath.display());
                   if !resolvedPath.exists() {
                     println!("TTS: File does not exist: {}", resolvedPath.display());
                   } else {
-                    println!("TTS: File exists, playing: {}", resolvedPath.display());
                     let service = ttsServiceCloneForTask.lock().await;
                     service.playFile(&resolvedPath.to_string_lossy()).await;
-                    println!("TTS: Finished playing file: {}", resolvedPath.display());
                   }
                 }
-                TtsCommand::PlayConfirmation(confirmationFile, text, commandsToExecute) => {
-                  println!(
-                    "TTS: Received PlayConfirmation for: '{}', {} commands",
-                    text,
-                    commandsToExecute.len()
-                  );
+                TtsCommand::PlayConfirmation(confirmationFile, commandsToExecute) => {
                   let fileName = confirmationFile
                     .strip_prefix("src-tauri/assets/")
                     .unwrap_or(&confirmationFile);
@@ -230,26 +200,17 @@ impl VoiceService {
                     .unwrap()
                     .join("assets")
                     .join(fileName);
-                  println!("TTS: Resolved conf path: {}", resolvedPath.display());
                   if !resolvedPath.exists() {
                     println!("TTS: Conf File does not exist: {}", resolvedPath.display());
                   } else {
-                    println!("TTS: Conf File exists, playing: {}", resolvedPath.display());
                     let service = ttsServiceCloneForTask.lock().await;
                     service.playFile(&resolvedPath.to_string_lossy()).await;
-                    println!("TTS: Finished playing confirmation file");
                   }
                   sleep(Duration::from_secs(2)).await;
-                  println!(
-                    "TTS: After sleep, executing {} commands",
-                    commandsToExecute.len()
-                  );
                   for commandPart in commandsToExecute {
-                    println!("TTS: Calling executeCommand with '{}'", commandPart);
                     let serviceLock = commandServiceForTask.lock().unwrap();
                     let executionResult = serviceLock.executeCommand(&commandPart);
                     drop(serviceLock);
-                    println!("TTS: executeCommand returned: {:?}", executionResult);
                     if let Some(result) = executionResult {
                       if result.contains("Error") {
                         println!("TTS: Command execution failed: {}", result);
@@ -361,7 +322,6 @@ impl VoiceService {
                     let confirmationFile = COMMAND_CONFIRMATION_PHRASES[randomIndex].to_string();
                     let _ = ttsTxClone.send(TtsCommand::PlayConfirmation(
                       confirmationFile,
-                      recognizedText.clone(),
                       commandsToExecute,
                     ));
                   }
@@ -405,16 +365,6 @@ impl VoiceService {
     } else {
       Response::info("Voice recognition not running".to_string(), Value::Null)
     }
-  }
-
-  #[allow(non_snake_case)]
-  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
-    let language = match settings.selectedVoiceLanguage.as_str() {
-      "English" => Language::English,
-      "Russian" => Language::Russian,
-      _ => Language::English,
-    };
-    let _ = self.setLanguage(language);
   }
 }
 
