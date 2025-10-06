@@ -38,3 +38,26 @@ impl Default for SettingsModel {
     }
   }
 }
+
+impl SettingsModel {
+  #[allow(non_snake_case)]
+  pub fn getKeys(&self) -> [&'static str; 13] {
+    let keys = [
+      "currentTheme",
+      "selectedVoiceLanguage",
+      "selectedAI",
+      "googleGeminiApiKey",
+      "lmStudioAddress",
+      "ollamaAddress",
+      "selectedTTS",
+      "googleTtsApiKey",
+      "localTtsAddress",
+      "characterAiTtsUserId",
+      "characterAiTtsCharacterId",
+      "wakeWord",
+      "listeningTimeoutSeconds",
+    ];
+
+    return keys;
+  }
+}

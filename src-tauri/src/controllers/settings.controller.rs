@@ -20,7 +20,7 @@ impl SettingsController {
 
   #[allow(non_snake_case)]
   pub fn loadSettings(&self) -> Response {
-    let service = self.settingsService.lock().unwrap();
+    let mut service = self.settingsService.lock().unwrap();
     service.loadSettings()
   }
 
@@ -28,11 +28,5 @@ impl SettingsController {
   pub fn saveSettings(&self, settings: SettingsModel) -> Response {
     let mut service = self.settingsService.lock().unwrap();
     service.saveSettings(settings)
-  }
-
-  #[allow(non_snake_case)]
-  pub fn updateSetting(&self, key: String, value: String) -> Response {
-    let mut service = self.settingsService.lock().unwrap();
-    service.updateSetting(&key, &value)
   }
 }

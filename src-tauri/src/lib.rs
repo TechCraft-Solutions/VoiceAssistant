@@ -13,7 +13,7 @@ pub mod services;
 /* routes */
 use routes::{
   command::{loadCommands, saveCommands},
-  settings::{loadSettings, saveSettings, updateSetting},
+  settings::{loadSettings, saveSettings},
   tts::speakText,
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
@@ -25,7 +25,7 @@ use crate::controllers::{
 };
 
 /* helpers */
-use crate::helpers::config_manager::ConfigManager;
+use crate::helpers::file::FileHelper;
 
 /* models */
 use crate::models::{settings::SettingsModel, tts_config::TtsConfig, voice_config::VoiceConfig};
@@ -38,13 +38,10 @@ use crate::services::{
 /* structs */
 #[allow(non_snake_case)]
 pub struct AppState {
-  pub settings: Arc<Mutex<SettingsModel>>,
-  pub configManager: Arc<Mutex<ConfigManager>>,
   pub settingsController: Arc<TokioMutex<SettingsController>>,
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
   pub ttsController: Arc<TokioMutex<TtsController>>,
-  pub settingsService: Arc<Mutex<SettingsService>>,
 }
 
 #[cfg_attr(mobile, tauri::mobileEntryPoint)]
@@ -56,7 +53,12 @@ pub fn run() {
       let voiceConfig = VoiceConfig::default();
 
       let commandService = Arc::new(Mutex::new(CommandService::new(appHandle.clone())));
-      let settings = Arc::new(Mutex::new(SettingsModel::default()));
+
+      let mut initialSettings = SettingsModel::default();
+      if let Ok(loadedSettings) = FileHelper::loadSettingsFromFile(&appHandle) {
+        initialSettings = loadedSettings;
+      }
+      let settings = Arc::new(Mutex::new(initialSettings));
 
       let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
 
@@ -77,15 +79,12 @@ pub fn run() {
         commandService.clone(),
       )));
       let ttsController = Arc::new(TokioMutex::new(TtsController::new(ttsService.clone())));
-      let configManager = Arc::new(Mutex::new(ConfigManager::new(
+
+      let settingsService = Arc::new(Mutex::new(SettingsService::new(
         appHandle.clone(),
         voiceServiceArc.clone(),
         ttsService.clone(),
-      )?));
-
-      let settingsService = Arc::new(Mutex::new(SettingsService::new(
-        configManager.clone(),
-        voiceServiceArc.clone(),
+        settings.clone(),
       )));
 
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
@@ -93,13 +92,10 @@ pub fn run() {
       )));
 
       let appState = AppState {
-        settings,
-        configManager,
         settingsController,
         voiceController,
         commandController,
         ttsController,
-        settingsService,
       };
 
       app.manage(appState);
@@ -113,7 +109,6 @@ pub fn run() {
       speakText,
       loadSettings,
       saveSettings,
-      updateSetting
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
