@@ -1,10 +1,3 @@
-/* models */
-use crate::models::{
-  response::Response,
-  settings::SettingsModel,
-  tts_config::{TtsConfig, TtsProvider},
-};
-
 /* sys lib */
 use rodio::{Decoder, OutputStream, Sink};
 use serde_json::Value;
@@ -12,46 +5,22 @@ use std::fs::File;
 use std::io::BufReader;
 use std::io::Cursor;
 
-/* services */
-use crate::services::{
-  character_ai_tts::CharacterAiTtsService, google_tts::GoogleTtsService, local_tts::LocalTtsService,
+/* models */
+use crate::models::{
+  response::Response,
+  settings::SettingsModel,
+  tts_config::{TtsConfig, TtsProvider},
 };
 
 #[allow(non_snake_case)]
 pub struct TtsService {
   config: TtsConfig,
-  characterAiService: Option<CharacterAiTtsService>,
-  googleTtsService: Option<GoogleTtsService>,
-  localTtsService: Option<LocalTtsService>,
 }
 
 impl TtsService {
   #[allow(non_snake_case)]
   pub fn new(config: TtsConfig) -> Self {
-    let characterAiService = if let Some(charAiConfig) = config.characterAiConfig.clone() {
-      Some(CharacterAiTtsService::new(charAiConfig))
-    } else {
-      None
-    };
-
-    let googleTtsService = if let Some(googleConfig) = config.googleConfig.clone() {
-      Some(GoogleTtsService::new(googleConfig))
-    } else {
-      None
-    };
-
-    let localTtsService = if let Some(localConfig) = config.localConfig.clone() {
-      Some(LocalTtsService::new(localConfig))
-    } else {
-      None
-    };
-
-    TtsService {
-      config,
-      characterAiService,
-      googleTtsService,
-      localTtsService,
-    }
+    TtsService { config }
   }
 
   #[allow(non_snake_case)]
@@ -107,7 +76,7 @@ impl TtsService {
   pub async fn speak(&mut self, text: &str) -> Response {
     match self.config.selectedProvider {
       TtsProvider::CharacterAi => {
-        if let Some(service) = &self.characterAiService {
+        if let Some(service) = self.config.getCharacterAiService() {
           match service.textToSpeech(text).await {
             Ok(audioData) => {
               self.playAudio(audioData.clone()).await;
@@ -126,7 +95,7 @@ impl TtsService {
         }
       }
       TtsProvider::Google => {
-        if let Some(service) = &self.googleTtsService {
+        if let Some(service) = self.config.getGoogleTtsService() {
           match service.textToSpeech(text).await {
             Ok(audioData) => {
               self.playAudio(audioData.clone()).await;
@@ -142,7 +111,7 @@ impl TtsService {
         }
       }
       TtsProvider::Local => {
-        if let Some(service) = &mut self.localTtsService {
+        if let Some(mut service) = self.config.getLocalTtsService() {
           match service.textToSpeech(text).await {
             Ok(audioData) => {
               self.playAudio(audioData.clone()).await;
@@ -164,72 +133,7 @@ impl TtsService {
   }
 
   #[allow(non_snake_case)]
-  pub fn updateConfig(&mut self, newConfig: TtsConfig) {
-    self.config = newConfig.clone();
-    self.characterAiService = if let Some(charAiConfig) = newConfig.characterAiConfig.clone() {
-      Some(CharacterAiTtsService::new(charAiConfig))
-    } else {
-      None
-    };
-    self.googleTtsService = if let Some(googleConfig) = newConfig.googleConfig.clone() {
-      Some(GoogleTtsService::new(googleConfig))
-    } else {
-      None
-    };
-    self.localTtsService = if let Some(localConfig) = newConfig.localConfig.clone() {
-      Some(LocalTtsService::new(localConfig))
-    } else {
-      None
-    };
-  }
-
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
-    let provider = match settings.selectedTTS.as_str() {
-      "Google TTS" => TtsProvider::Google,
-      "Local TTS" => TtsProvider::Local,
-      "Character AI" => TtsProvider::CharacterAi,
-      _ => TtsProvider::Google,
-    };
-    let googleConfig = if settings.googleTtsApiKey.is_empty() {
-      None
-    } else {
-      Some(
-        serde_json::from_value(serde_json::json!({
-          "apiKey": settings.googleTtsApiKey
-        }))
-        .unwrap(),
-      )
-    };
-    let localConfig = if settings.localTtsAddress.is_empty() {
-      None
-    } else {
-      Some(
-        serde_json::from_value(serde_json::json!({
-          "modelPath": settings.localTtsAddress
-        }))
-        .unwrap(),
-      )
-    };
-    let characterAiConfig = if settings.characterAiTtsUserId.is_empty()
-      || settings.characterAiTtsCharacterId.is_empty()
-    {
-      None
-    } else {
-      Some(
-        serde_json::from_value(serde_json::json!({
-          "userId": settings.characterAiTtsUserId,
-          "characterId": settings.characterAiTtsCharacterId
-        }))
-        .unwrap(),
-      )
-    };
-    let newConfig = TtsConfig {
-      selectedProvider: provider,
-      googleConfig: googleConfig,
-      localConfig: localConfig,
-      characterAiConfig: characterAiConfig,
-    };
-    self.updateConfig(newConfig);
+    self.config.setFromSettings(settings);
   }
 }

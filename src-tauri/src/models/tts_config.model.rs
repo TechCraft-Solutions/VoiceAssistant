@@ -1,6 +1,14 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 
+/* models */
+use crate::models::settings::SettingsModel;
+
+/* services */
+use crate::services::{
+  character_ai_tts::CharacterAiTtsService, google_tts::GoogleTtsService, local_tts::LocalTtsService,
+};
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[allow(non_snake_case)]
 pub struct CharacterAiConfig {
@@ -44,12 +52,103 @@ impl Default for TtsConfig {
         apiKey: String::new(),
       }),
       localConfig: Some(LocalTtsConfig {
-        modelPath: "/usr/share/piper-voices/en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx".to_string(),
+        modelPath:
+          "/usr/share/piper-voices/en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx"
+            .to_string(),
       }),
       characterAiConfig: Some(CharacterAiConfig {
         userId: String::new(),
         characterId: String::new(),
       }),
     }
+  }
+}
+
+impl TtsConfig {
+  #[allow(non_snake_case)]
+  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+    let (selectedProvider, googleConfig, localConfig, characterAiConfig) =
+      match settings.selectedTTS.as_str() {
+        "Google TTS" => (
+          TtsProvider::Google,
+          if settings.googleTtsApiKey.is_empty() {
+            None
+          } else {
+            Some(GoogleTtsConfig {
+              apiKey: settings.googleTtsApiKey.clone(),
+            })
+          },
+          self.localConfig.clone(),
+          self.characterAiConfig.clone(),
+        ),
+        "Local TTS" => (
+          TtsProvider::Local,
+          self.googleConfig.clone(),
+          if settings.localTtsAddress.is_empty() {
+            None
+          } else {
+            Some(LocalTtsConfig {
+              modelPath: settings.localTtsAddress.clone(),
+            })
+          },
+          self.characterAiConfig.clone(),
+        ),
+        "Character AI" => (
+          TtsProvider::CharacterAi,
+          self.googleConfig.clone(),
+          self.localConfig.clone(),
+          if settings.characterAiTtsUserId.is_empty()
+            || settings.characterAiTtsCharacterId.is_empty()
+          {
+            None
+          } else {
+            Some(CharacterAiConfig {
+              userId: settings.characterAiTtsUserId.clone(),
+              characterId: settings.characterAiTtsCharacterId.clone(),
+            })
+          },
+        ),
+        _ => (
+          TtsProvider::Google,
+          if settings.googleTtsApiKey.is_empty() {
+            None
+          } else {
+            Some(GoogleTtsConfig {
+              apiKey: settings.googleTtsApiKey.clone(),
+            })
+          },
+          self.localConfig.clone(),
+          self.characterAiConfig.clone(),
+        ),
+      };
+
+    self.selectedProvider = selectedProvider;
+    self.googleConfig = googleConfig;
+    self.localConfig = localConfig;
+    self.characterAiConfig = characterAiConfig;
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getCharacterAiService(&self) -> Option<CharacterAiTtsService> {
+    self
+      .characterAiConfig
+      .as_ref()
+      .map(|config| CharacterAiTtsService::new(config.clone()))
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getGoogleTtsService(&self) -> Option<GoogleTtsService> {
+    self
+      .googleConfig
+      .as_ref()
+      .map(|config| GoogleTtsService::new(config.clone()))
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getLocalTtsService(&self) -> Option<LocalTtsService> {
+    self
+      .localConfig
+      .as_ref()
+      .map(|config| LocalTtsService::new(config.clone()))
   }
 }
