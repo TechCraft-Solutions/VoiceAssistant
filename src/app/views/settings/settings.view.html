@@ -6,7 +6,7 @@
       <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Settings</h1>
       <p class="text-gray-600 dark:text-gray-400">Configure your voice assistant preferences</p>
     </div>
-    <mat-icon fontIcon="settings" class="text-purple-500"></mat-icon>
+    <mat-icon fontIcon="settings" class="text-purple-500" />
   </div>
 
   <div
@@ -14,7 +14,7 @@
   >
     <div class="flex items-center justify-between mb-4">
       <div class="flex items-center space-x-3">
-        <mat-icon fontIcon="brightness_medium" class="text-yellow-500"></mat-icon>
+        <mat-icon fontIcon="brightness_medium" class="text-yellow-500" />
         <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Theme</h2>
       </div>
       <label class="relative inline-flex items-center cursor-pointer">
@@ -39,7 +39,7 @@
     class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
   >
     <div class="flex items-center space-x-3 mb-4">
-      <mat-icon fontIcon="smart_toy" class="text-blue-500"></mat-icon>
+      <mat-icon fontIcon="smart_toy" class="text-blue-500" />
       <h2 class="text-xl font-semibold text-gray-900 dark:text-white">AI Text Generation</h2>
     </div>
     <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
@@ -62,7 +62,7 @@
               (ngModelChange)="onSettingChange()"
               type="password"
             />
-            <mat-icon matSuffix fontIcon="key"></mat-icon>
+            <mat-icon matSuffix fontIcon="key" />
           </mat-form-field>
           <p class="text-xs text-gray-500 dark:text-gray-400">
             Securely store your Google Gemini API key for text generation
@@ -79,7 +79,7 @@
               (ngModelChange)="onSettingChange()"
               placeholder="http://localhost:1234"
             />
-            <mat-icon matSuffix fontIcon="dns"></mat-icon>
+            <mat-icon matSuffix fontIcon="dns" />
           </mat-form-field>
           <p class="text-xs text-gray-500 dark:text-gray-400">
             Enter your local LM Studio server address for text generation
@@ -96,7 +96,7 @@
               (ngModelChange)="onSettingChange()"
               placeholder="http://localhost:11434"
             />
-            <mat-icon matSuffix fontIcon="dns"></mat-icon>
+            <mat-icon matSuffix fontIcon="dns" />
           </mat-form-field>
           <p class="text-xs text-gray-500 dark:text-gray-400">
             Enter your local Ollama server address for text generation
@@ -110,7 +110,7 @@
     class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
   >
     <div class="flex items-center space-x-3 mb-4">
-      <mat-icon fontIcon="mic" class="text-blue-500"></mat-icon>
+      <mat-icon fontIcon="mic" class="text-blue-500" />
       <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Voice Recognition</h2>
     </div>
     <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
@@ -124,7 +124,7 @@
           <mat-option value="English">English</mat-option>
           <mat-option value="Russian">Russian</mat-option>
         </mat-select>
-        <mat-icon matSuffix fontIcon="language"></mat-icon>
+        <mat-icon matSuffix fontIcon="language" />
       </mat-form-field>
       <p class="text-xs text-gray-500 dark:text-gray-400">
         Select the language for voice recognition. Note: you need the corresponding Vosk model file
@@ -139,7 +139,7 @@
           (ngModelChange)="onSettingChange()"
           placeholder="ella"
         />
-        <mat-icon matSuffix fontIcon="voice_chat"></mat-icon>
+        <mat-icon matSuffix fontIcon="voice_chat" />
       </mat-form-field>
       <p class="text-xs text-gray-500 dark:text-gray-400">
         The word or phrase to activate voice recognition. Say this to start listening for commands.
@@ -156,7 +156,7 @@
           max="300"
           placeholder="30"
         />
-        <mat-icon matSuffix fontIcon="timer"></mat-icon>
+        <mat-icon matSuffix fontIcon="timer" />
       </mat-form-field>
       <p class="text-xs text-gray-500 dark:text-gray-400">
         How long to listen for commands after wake word activation (1-300 seconds).
@@ -168,7 +168,7 @@
     class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-800"
   >
     <div class="flex items-center space-x-3 mb-4">
-      <mat-icon fontIcon="volume_up" class="text-green-500"></mat-icon>
+      <mat-icon fontIcon="volume_up" class="text-green-500" />
       <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Text-to-Speech Providers</h2>
     </div>
     <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
@@ -191,7 +191,7 @@
               (ngModelChange)="onSettingChange()"
               type="password"
             />
-            <mat-icon matSuffix fontIcon="key"></mat-icon>
+            <mat-icon matSuffix fontIcon="key" />
           </mat-form-field>
           <p class="text-xs text-gray-500 dark:text-gray-400">
             Securely store your Google TTS API key for text-to-speech
@@ -208,7 +208,7 @@
               (ngModelChange)="onSettingChange()"
               placeholder="http://localhost:5002"
             />
-            <mat-icon matSuffix fontIcon="dns"></mat-icon>
+            <mat-icon matSuffix fontIcon="dns" />
           </mat-form-field>
           <p class="text-xs text-gray-500 dark:text-gray-400">
             Enter your local TTS server address
@@ -224,7 +224,7 @@
               [(ngModel)]="characterAiTtsUserId"
               (ngModelChange)="onSettingChange()"
             />
-            <mat-icon matSuffix fontIcon="person"></mat-icon>
+            <mat-icon matSuffix fontIcon="person" />
           </mat-form-field>
           <mat-form-field appearance="fill" class="w-full">
             <mat-label>Character ID</mat-label>
@@ -233,7 +233,7 @@
               [(ngModel)]="characterAiTtsCharacterId"
               (ngModelChange)="onSettingChange()"
             />
-            <mat-icon matSuffix fontIcon="account_circle"></mat-icon>
+            <mat-icon matSuffix fontIcon="account_circle" />
           </mat-form-field>
           <p class="text-xs text-gray-500 dark:text-gray-400">
             Provide your Character AI TTS credentials
