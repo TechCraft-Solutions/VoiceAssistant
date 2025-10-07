@@ -14,14 +14,12 @@ pub mod services;
 use routes::{
   command::{loadCommands, saveCommands},
   settings::{loadSettings, saveSettings},
-  tts::speakText,
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
 
 /* controllers */
 use crate::controllers::{
-  command::CommandController, settings::SettingsController, tts::TtsController,
-  voice::VoiceController,
+  command::CommandController, settings::SettingsController, voice::VoiceController,
 };
 
 /* helpers */
@@ -44,7 +42,6 @@ pub struct AppState {
   pub settingsController: Arc<TokioMutex<SettingsController>>,
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
-  pub ttsController: Arc<TokioMutex<TtsController>>,
 }
 
 #[cfg_attr(mobile, tauri::mobileEntryPoint)]
@@ -84,7 +81,6 @@ pub fn run() {
       let commandController = Arc::new(TokioMutex::new(CommandController::new(
         commandService.clone(),
       )));
-      let ttsController = Arc::new(TokioMutex::new(TtsController::new(ttsService.clone())));
 
       let settingsService = Arc::new(Mutex::new(SettingsService::new(
         appHandle.clone(),
@@ -107,7 +103,6 @@ pub fn run() {
         settingsController,
         voiceController,
         commandController,
-        ttsController,
       };
 
       app.manage(appState);
@@ -118,7 +113,6 @@ pub fn run() {
       stopVoiceRecognition,
       saveCommands,
       loadCommands,
-      speakText,
       loadSettings,
       saveSettings,
     ])
