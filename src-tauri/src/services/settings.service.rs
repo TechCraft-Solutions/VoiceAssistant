@@ -10,13 +10,14 @@ use crate::helpers::file::FileHelper;
 use crate::models::{response::Response, settings::SettingsModel};
 
 /* services */
-use crate::services::{tts::TtsService, voice::VoiceService};
+use crate::services::{ai::AiService, tts::TtsService, voice::VoiceService};
 
 #[allow(non_snake_case)]
 pub struct SettingsService {
   appHandle: AppHandle,
   voiceService: Arc<std::sync::Mutex<VoiceService>>,
   ttsService: Arc<TokioMutex<TtsService>>,
+  aiService: Arc<TokioMutex<AiService>>,
   sharedSettings: Arc<std::sync::Mutex<SettingsModel>>,
 }
 
@@ -26,12 +27,14 @@ impl SettingsService {
     appHandle: AppHandle,
     voiceService: Arc<std::sync::Mutex<VoiceService>>,
     ttsService: Arc<TokioMutex<TtsService>>,
+    aiService: Arc<TokioMutex<AiService>>,
     sharedSettings: Arc<std::sync::Mutex<SettingsModel>>,
   ) -> Self {
     Self {
       appHandle,
       voiceService,
       ttsService,
+      aiService,
       sharedSettings,
     }
   }
@@ -83,16 +86,36 @@ impl SettingsService {
           }
         }
         "selectedAI" => {
-          // no service update
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
         }
         "googleGeminiApiKey" => {
-          // no service update
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
         }
         "lmStudioAddress" => {
-          // no service update
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
         }
         "ollamaAddress" => {
-          // no service update
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
         }
         "selectedTTS" => {
           let ttsServiceClone = self.ttsService.clone();
@@ -134,12 +157,8 @@ impl SettingsService {
             ttsServiceLock.setFromSettings(&settingsClone);
           });
         }
-        "wakeWord" => {
-          // shared settings updated, no service update needed
-        }
-        "listeningTimeoutSeconds" => {
-          // shared settings updated, no service update needed
-        }
+        "wakeWord" => {}
+        "listeningTimeoutSeconds" => {}
         _ => {}
       }
     }

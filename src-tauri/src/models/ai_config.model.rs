@@ -1,0 +1,147 @@
+/* sys lib */
+use serde::{Deserialize, Serialize};
+
+/* models */
+use crate::models::settings::SettingsModel;
+
+/* services */
+use crate::services::{
+  google_gemini::GoogleGeminiService, lm_studio::LmStudioService, ollama::OllamaService,
+};
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[allow(non_snake_case)]
+pub struct GoogleGeminiConfig {
+  pub apiKey: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[allow(non_snake_case)]
+pub struct LmStudioConfig {
+  pub address: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[allow(non_snake_case)]
+pub struct OllamaConfig {
+  pub address: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub enum AiProvider {
+  GoogleGemini,
+  LmStudio,
+  Ollama,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[allow(non_snake_case)]
+pub struct AiConfig {
+  pub selectedProvider: AiProvider,
+  pub googleGeminiConfig: Option<GoogleGeminiConfig>,
+  pub lmStudioConfig: Option<LmStudioConfig>,
+  pub ollamaConfig: Option<OllamaConfig>,
+}
+
+impl Default for AiConfig {
+  fn default() -> Self {
+    AiConfig {
+      selectedProvider: AiProvider::GoogleGemini,
+      googleGeminiConfig: Some(GoogleGeminiConfig {
+        apiKey: String::new(),
+      }),
+      lmStudioConfig: Some(LmStudioConfig {
+        address: "http://127.0.0.1:1234".to_string(),
+      }),
+      ollamaConfig: Some(OllamaConfig {
+        address: "http://127.0.0.1:11434".to_string(),
+      }),
+    }
+  }
+}
+
+impl AiConfig {
+  #[allow(non_snake_case)]
+  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+    let (selectedProvider, googleGeminiConfig, lmStudioConfig, ollamaConfig) =
+      match settings.selectedAI.as_str() {
+        "Google Gemini" => (
+          AiProvider::GoogleGemini,
+          if settings.googleGeminiApiKey.is_empty() {
+            None
+          } else {
+            Some(GoogleGeminiConfig {
+              apiKey: settings.googleGeminiApiKey.clone(),
+            })
+          },
+          self.lmStudioConfig.clone(),
+          self.ollamaConfig.clone(),
+        ),
+        "LM Studio" => (
+          AiProvider::LmStudio,
+          self.googleGeminiConfig.clone(),
+          if settings.lmStudioAddress.is_empty() {
+            None
+          } else {
+            Some(LmStudioConfig {
+              address: settings.lmStudioAddress.clone(),
+            })
+          },
+          self.ollamaConfig.clone(),
+        ),
+        "Ollama" => (
+          AiProvider::Ollama,
+          self.googleGeminiConfig.clone(),
+          self.lmStudioConfig.clone(),
+          if settings.ollamaAddress.is_empty() {
+            None
+          } else {
+            Some(OllamaConfig {
+              address: settings.ollamaAddress.clone(),
+            })
+          },
+        ),
+        _ => (
+          AiProvider::GoogleGemini,
+          if settings.googleGeminiApiKey.is_empty() {
+            None
+          } else {
+            Some(GoogleGeminiConfig {
+              apiKey: settings.googleGeminiApiKey.clone(),
+            })
+          },
+          self.lmStudioConfig.clone(),
+          self.ollamaConfig.clone(),
+        ),
+      };
+
+    self.selectedProvider = selectedProvider;
+    self.googleGeminiConfig = googleGeminiConfig;
+    self.lmStudioConfig = lmStudioConfig;
+    self.ollamaConfig = ollamaConfig;
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getGoogleGeminiService(&self) -> Option<GoogleGeminiService> {
+    self
+      .googleGeminiConfig
+      .as_ref()
+      .map(|config| GoogleGeminiService::new(config.clone()))
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getLmStudioService(&self) -> Option<LmStudioService> {
+    self
+      .lmStudioConfig
+      .as_ref()
+      .map(|config| LmStudioService::new(config.clone()))
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getOllamaService(&self) -> Option<OllamaService> {
+    self
+      .ollamaConfig
+      .as_ref()
+      .map(|config| OllamaService::new(config.clone()))
+  }
+}

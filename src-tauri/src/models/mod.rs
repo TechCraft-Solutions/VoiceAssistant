@@ -1,3 +1,5 @@
+#[path = "ai_config.model.rs"]
+pub mod ai_config;
 #[path = "command.model.rs"]
 pub mod command;
 #[path = "response.model.rs"]

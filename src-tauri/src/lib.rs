@@ -28,11 +28,14 @@ use crate::controllers::{
 use crate::helpers::file::FileHelper;
 
 /* models */
-use crate::models::{settings::SettingsModel, tts_config::TtsConfig, voice_config::VoiceConfig};
+use crate::models::{
+  ai_config::AiConfig, settings::SettingsModel, tts_config::TtsConfig, voice_config::VoiceConfig,
+};
 
 /* services */
 use crate::services::{
-  command::CommandService, settings::SettingsService, tts::TtsService, voice::VoiceService,
+  ai::AiService, command::CommandService, settings::SettingsService, tts::TtsService,
+  voice::VoiceService,
 };
 
 /* structs */
@@ -62,10 +65,13 @@ pub fn run() {
 
       let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
 
+      let aiService = Arc::new(TokioMutex::new(AiService::new(AiConfig::default())));
+
       let voiceService = VoiceService::new(
         &voiceConfig,
         commandService.clone(),
         ttsService.clone(),
+        aiService.clone(),
         appHandle.clone(),
         settings.clone(),
       )
@@ -84,6 +90,7 @@ pub fn run() {
         appHandle.clone(),
         voiceServiceArc.clone(),
         ttsService.clone(),
+        aiService.clone(),
         settings.clone(),
       )));
 
