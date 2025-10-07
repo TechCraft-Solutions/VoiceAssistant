@@ -61,7 +61,7 @@ pub fn run() {
       if let Ok(loadedSettings) = FileHelper::loadSettingsFromFile(&appHandle) {
         initialSettings = loadedSettings;
       }
-      let settings = Arc::new(Mutex::new(initialSettings));
+      let settings = Arc::new(Mutex::new(initialSettings.clone()));
 
       let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
 
@@ -93,6 +93,11 @@ pub fn run() {
         aiService.clone(),
         settings.clone(),
       )));
+
+      settingsService
+        .lock()
+        .unwrap()
+        .updateServices(&initialSettings);
 
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
         settingsService.clone(),
