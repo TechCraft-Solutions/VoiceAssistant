@@ -13,7 +13,7 @@
 
   <button
     (click)="toggleListening()"
-    class="glass shadow-lg w-[200px] h-[200px] rounded-full flex items-center justify-center text-[4rem] transition-all duration-300 z-10 relative"
+    class="glass shadow-lg w-[200px] h-[200px] !rounded-full flex items-center justify-center text-[4rem] transition-all duration-300 z-10 relative"
     [ngClass]="{
       'bg-gradient-to-br from-blue-900 to-indigo-900 hover:from-blue-800 hover:to-indigo-800 idle animate-subtlePulse':
         !(isListening$ | async),
