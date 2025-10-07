@@ -22,11 +22,6 @@ export class VoiceService {
     await listen<{ isListening: boolean }>("VoskStateChanged", (event) => {
       this.isListening$$.next(event.payload.isListening);
     });
-
-    await listen<string>("TtsConfirm", (event) => {
-      console.log("TTS confirm:", event.payload);
-      this.invokeSpeak(event.payload);
-    });
   }
 
   async startVoiceRecognition(): Promise<Response> {
@@ -57,13 +52,5 @@ export class VoiceService {
 
   async setVoiceLanguage(language: "English" | "Russian"): Promise<Response> {
     return { status: "success", message: "Language set via settings", data: "" };
-  }
-
-  private async invokeSpeak(text: string): Promise<void> {
-    try {
-      await invoke("speakText", { text });
-    } catch (error) {
-      console.error("Error speaking text:", error);
-    }
   }
 }
