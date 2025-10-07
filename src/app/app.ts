@@ -3,7 +3,7 @@ import { Component } from "@angular/core";
 import { RouterOutlet } from "@angular/router";
 
 /* services */
-import { ThemeService } from "./services/theme.service";
+import { ThemeService } from "@services/theme.service";
 
 /* components */
 import { BottomNav } from "@components/bottom-nav/bottom-nav.component";
