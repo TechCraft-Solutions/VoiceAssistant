@@ -38,26 +38,52 @@
 
 html,
 body {
-  height: 100%;
-  margin: 0;
+  @apply bg-[var(--color-bg-primary)] h-full m-0 text-[var(--color-text-primary)];
   font-family: Roboto, "Helvetica Neue", sans-serif;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
   transition:
     background-color 0.3s ease,
     color 0.3s ease;
 }
 
 .glass {
-  background: var(--color-glass-bg);
-  backdrop-filter: blur(var(--glass-blur-amount));
-  border: 1px solid var(--color-glass-border);
-  border-radius: 16px;
+  @apply border border-[var(--color-glass-border)] border-solid rounded-xl bg-[var(--color-glass-bg)] backdrop-blur-[var(--glass-blur-amount)] shadow-xl;
   box-shadow: 0 4px 30px var(--color-glass-shadow);
 }
 
 .bottom-nav {
   @apply fixed inset-x-0 bottom-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 py-2 z-50 shadow-lg flex justify-around;
+}
+
+.notification-container {
+  @apply fixed top-5 right-5 z-[1000] flex flex-col gap-2.5 max-w-[350px];
+}
+
+.notification-item {
+  @apply bg-white rounded-lg shadow-md p-4 flex items-center gap-3 transition-all duration-300 cursor-pointer;
+}
+
+.notification-item:hover {
+  @apply -translate-y-0.5 shadow-lg;
+}
+
+.notification-icon {
+  @apply text-2xl w-6 h-6 shrink-0;
+}
+
+.notification-content {
+  @apply flex-1 min-w-0;
+}
+
+.notification-message {
+  @apply text-sm leading-relaxed break-words m-0;
+}
+
+.notification-dismiss {
+  @apply bg-none border-none cursor-pointer text-lg text-gray-500 p-0 ml-2 shrink-0;
+}
+
+.notification-dismiss:hover {
+  @apply text-gray-600;
 }
 
 @keyframes fade-in {
@@ -111,6 +137,85 @@ body {
 }
 .delay-1000 {
   animation-delay: 1s;
+}
+
+/* Listening Button Keyframes */
+@keyframes subtlePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes weakPulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes activePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes rippleExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2);
+    opacity: 0;
+  }
+}
+
+.animate-subtlePulse {
+  animation: subtlePulse 3s infinite ease-in-out;
+}
+
+.animate-activePulse {
+  animation: activePulse 1s infinite ease-out;
+}
+
+/* Listening Button Styles */
+.listening-button-container {
+  @apply relative inline-block;
+}
+
+.idle .weak-pulse {
+  @apply w-[220px] h-[220px] border-2 border-blue-500/50 rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-30;
+  animation: weakPulse 2s infinite ease-in-out;
+}
+
+.listening .ripples {
+  @apply relative;
+}
+
+.listening .ripples .ripple {
+  @apply w-[250px] h-[250px] border-4 border-red-500/40 rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2;
+  animation: rippleExpand 1.5s infinite ease-out;
+}
+
+.listening .ripples .ripple:nth-child(2) {
+  animation-delay: 0.4s;
+  @apply w-[280px] h-[280px] opacity-70;
+}
+
+.listening .ripples .ripple:nth-child(3) {
+  animation-delay: 0.8s;
+  @apply w-[320px] h-[320px] opacity-50;
 }
 
 /* Angular Material Overrides with Beautiful Design */

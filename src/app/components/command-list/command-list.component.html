@@ -1,0 +1,9 @@
+<ul class="space-y-3" cdkDropList (cdkDropListDropped)="onDrop($event)">
+  @for (command of commands; track command.id) {
+    <app-command-item
+      [command]="command"
+      (edit)="onEdit(command)"
+      (delete)="onDelete(command.id)"
+    />
+  }
+</ul>

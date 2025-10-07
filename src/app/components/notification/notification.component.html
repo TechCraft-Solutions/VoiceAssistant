@@ -1,0 +1,21 @@
+<div class="notification-container">
+  @for (notification of notifications; track $index) {
+    <div class="notification-item" (click)="dismiss(notification.id)">
+      <mat-icon
+        class="notification-icon"
+        [style.color]="getIconColor(notification.status)"
+        [fontIcon]="getIcon(notification.status)"
+      />
+      <div class="notification-content">
+        <p class="notification-message">{{ notification.message }}</p>
+      </div>
+      <button
+        class="notification-dismiss"
+        (click)="dismiss(notification.id); $event.stopPropagation()"
+        aria-label="Dismiss"
+      >
+        <mat-icon fontIcon="close" />
+      </button>
+    </div>
+  }
+</div>

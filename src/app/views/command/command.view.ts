@@ -9,6 +9,7 @@ import { MatIconModule } from "@angular/material/icon";
 
 /* components */
 import { ManageCommandComponent } from "@components/manage-command/manage-command.component";
+import { CommandListComponent } from "@components/command-list/command-list.component";
 
 /* services */
 import { CommandService } from "@services/command.service";
@@ -26,6 +27,7 @@ import { Command } from "@models/command.model";
     DragDropModule,
     MatIconModule,
     ManageCommandComponent,
+    CommandListComponent,
   ],
   templateUrl: "./command.view.html",
 })

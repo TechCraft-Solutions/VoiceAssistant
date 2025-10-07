@@ -15,7 +15,6 @@ import { VoiceService } from "@services/voice.service";
   standalone: true,
   imports: [CommonModule, MatIconModule],
   templateUrl: "./listening-button.component.html",
-  styleUrls: ["./listening-button.component.scss"],
 })
 export class ListeningButton {
   isListening$: Observable<boolean>;
