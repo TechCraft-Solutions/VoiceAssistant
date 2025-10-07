@@ -65,4 +65,9 @@ impl AiService {
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.config.setFromSettings(settings);
   }
+
+  #[allow(non_snake_case)]
+  pub fn getAiConfig(&self) -> &AiConfig {
+    &self.config
+  }
 }

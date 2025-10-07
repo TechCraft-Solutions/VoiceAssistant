@@ -38,4 +38,14 @@ export class SettingsService {
       throw error;
     }
   }
+
+  async getOllamaAvailableModels(): Promise<string[]> {
+    try {
+      const models: string[] = await invoke("getOllamaAvailableModels");
+      return models;
+    } catch (error) {
+      console.error("Error fetching Ollama models:", error);
+      throw error;
+    }
+  }
 }

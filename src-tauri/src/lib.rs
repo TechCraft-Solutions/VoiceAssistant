@@ -13,7 +13,7 @@ pub mod services;
 /* routes */
 use routes::{
   command::{loadCommands, saveCommands},
-  settings::{loadSettings, saveSettings},
+  settings::{getOllamaAvailableModels, loadSettings, saveSettings},
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
 
@@ -97,6 +97,7 @@ pub fn run() {
 
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
         settingsService.clone(),
+        aiService.clone(),
       )));
 
       let appState = AppState {
@@ -115,6 +116,7 @@ pub fn run() {
       loadCommands,
       loadSettings,
       saveSettings,
+      getOllamaAvailableModels,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

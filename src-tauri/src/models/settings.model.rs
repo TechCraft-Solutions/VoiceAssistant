@@ -10,6 +10,7 @@ pub struct SettingsModel {
   pub googleGeminiApiKey: String,
   pub lmStudioAddress: String,
   pub ollamaAddress: String,
+  pub selectedOllamaModel: String,
   pub googleTtsApiKey: String,
   pub localTtsAddress: String,
   pub characterAiTtsUserId: String,
@@ -28,6 +29,7 @@ impl Default for SettingsModel {
       googleGeminiApiKey: "".to_string(),
       lmStudioAddress: "http://127.0.0.1:1234".to_string(),
       ollamaAddress: "http://127.0.0.1:11434".to_string(),
+      selectedOllamaModel: "llama2".to_string(),
       googleTtsApiKey: "".to_string(),
       localTtsAddress: "".to_string(),
       characterAiTtsUserId: "".to_string(),
@@ -41,7 +43,7 @@ impl Default for SettingsModel {
 
 impl SettingsModel {
   #[allow(non_snake_case)]
-  pub fn getKeys(&self) -> [&'static str; 13] {
+  pub fn getKeys(&self) -> [&'static str; 14] {
     let keys = [
       "currentTheme",
       "selectedVoiceLanguage",
@@ -49,6 +51,7 @@ impl SettingsModel {
       "googleGeminiApiKey",
       "lmStudioAddress",
       "ollamaAddress",
+      "selectedOllamaModel",
       "selectedTTS",
       "googleTtsApiKey",
       "localTtsAddress",

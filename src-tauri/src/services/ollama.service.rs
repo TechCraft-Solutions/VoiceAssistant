@@ -20,11 +20,50 @@ impl OllamaService {
   }
 
   #[allow(non_snake_case)]
+  pub async fn getAvailableModels(&self) -> Result<Vec<String>, String> {
+    let apiUrl = format!("{}/api/tags", self.config.address.trim_end_matches('/'));
+
+    let response = self
+      .client
+      .get(&apiUrl)
+      .send()
+      .await
+      .map_err(|e| format!("Failed to send request to Ollama: {}", e))?;
+
+    if response.status().is_success() {
+      let jsonResponse: Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
+
+      let models: Vec<String> = jsonResponse["models"]
+        .as_array()
+        .ok_or("Missing models array")?
+        .iter()
+        .map(|m| m["name"].as_str().unwrap_or("").to_string())
+        .filter(|n| !n.is_empty())
+        .collect();
+
+      Ok(models)
+    } else {
+      let status = response.status();
+      let errorText = response
+        .text()
+        .await
+        .unwrap_or_else(|_| "Unknown error".to_string());
+      Err(format!(
+        "Ollama API returned an error: Status {} - {}",
+        status, errorText
+      ))
+    }
+  }
+
+  #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
     let apiUrl = format!("{}/api/generate", self.config.address.trim_end_matches('/'));
 
     let requestBody = serde_json::json!({
-        "model": "llama2",
+        "model": self.config.model,
         "prompt": prompt,
         "stream": false
     });

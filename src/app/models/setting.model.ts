@@ -5,6 +5,7 @@ export interface SettingsData {
   googleGeminiApiKey: string;
   lmStudioAddress: string;
   ollamaAddress: string;
+  selectedOllamaModel: string;
   googleTtsApiKey: string;
   localTtsAddress: string;
   characterAiTtsUserId: string;

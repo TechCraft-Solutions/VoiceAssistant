@@ -45,6 +45,8 @@ export class Settings implements OnInit {
   googleGeminiApiKey: string = "";
   lmStudioAddress: string = "";
   ollamaAddress: string = "";
+  selectedOllamaModel: string = "";
+  availableOllamaModels: string[] = [];
 
   googleTtsApiKey: string = "";
   localTtsAddress: string = "";
@@ -74,6 +76,7 @@ export class Settings implements OnInit {
     this.googleGeminiApiKey = settings.googleGeminiApiKey;
     this.lmStudioAddress = settings.lmStudioAddress;
     this.ollamaAddress = settings.ollamaAddress;
+    this.selectedOllamaModel = settings.selectedOllamaModel || "";
     this.googleTtsApiKey = settings.googleTtsApiKey;
     this.localTtsAddress = settings.localTtsAddress;
     this.characterAiTtsUserId = settings.characterAiTtsUserId;
@@ -82,6 +85,7 @@ export class Settings implements OnInit {
     this.wakeWord = settings.wakeWord;
     this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     this.updateIndices();
+    await this.loadOllamaModels();
   }
 
   updateIndices(): void {
@@ -125,6 +129,16 @@ export class Settings implements OnInit {
     console.log("Settings updated successfully");
   }
 
+  async loadOllamaModels(): Promise<void> {
+    try {
+      this.availableOllamaModels = await this.settingsService.getOllamaAvailableModels();
+      console.log("Available Ollama models:", this.availableOllamaModels);
+    } catch (error) {
+      console.error("Failed to load Ollama models:", error);
+      this.availableOllamaModels = [];
+    }
+  }
+
   async sendSettingsToBackend(): Promise<Response> {
     return this.settingsService.saveSettings({
       currentTheme: this.currentTheme,
@@ -133,6 +147,7 @@ export class Settings implements OnInit {
       googleGeminiApiKey: this.googleGeminiApiKey,
       lmStudioAddress: this.lmStudioAddress,
       ollamaAddress: this.ollamaAddress,
+      selectedOllamaModel: this.selectedOllamaModel,
       googleTtsApiKey: this.googleTtsApiKey,
       localTtsAddress: this.localTtsAddress,
       characterAiTtsUserId: this.characterAiTtsUserId,

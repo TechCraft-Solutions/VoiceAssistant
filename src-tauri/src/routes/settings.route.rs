@@ -21,3 +21,10 @@ pub async fn saveSettings(
   let controller = state.settingsController.lock().await;
   Ok(controller.saveSettings(settings))
 }
+
+#[tauri::command]
+#[allow(non_snake_case)]
+pub async fn getOllamaAvailableModels(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+  let controller = state.settingsController.lock().await;
+  controller.getOllamaAvailableModels().await
+}

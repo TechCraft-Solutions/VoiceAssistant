@@ -54,7 +54,7 @@
     >
       <mat-tab label="Google Gemini">
         <div class="p-4 space-y-4">
-          <mat-form-field appearance="fill" class="w-full">
+          <mat-form-field class="w-full">
             <mat-label>API Key</mat-label>
             <input
               matInput
@@ -71,7 +71,7 @@
       </mat-tab>
       <mat-tab label="LM Studio">
         <div class="p-4 space-y-4">
-          <mat-form-field appearance="fill" class="w-full">
+          <mat-form-field class="w-full">
             <mat-label>Server Address</mat-label>
             <input
               matInput
@@ -88,7 +88,7 @@
       </mat-tab>
       <mat-tab label="Ollama">
         <div class="p-4 space-y-4">
-          <mat-form-field appearance="fill" class="w-full">
+          <mat-form-field class="w-full">
             <mat-label>Server Address</mat-label>
             <input
               matInput
@@ -101,6 +101,23 @@
           <p class="text-xs text-gray-500 dark:text-gray-400">
             Enter your local Ollama server address for text generation
           </p>
+
+          <mat-form-field class="w-full">
+            <mat-label>Model</mat-label>
+            <mat-select
+              [(ngModel)]="selectedOllamaModel"
+              (ngModelChange)="onSettingChange()"
+              placeholder="Select a model"
+            >
+              @for (model of availableOllamaModels; track $index) {
+                <mat-option [value]="model">
+                  {{ model }}
+                </mat-option>
+              }
+            </mat-select>
+            <mat-icon matSuffix fontIcon="smart_toy" />
+          </mat-form-field>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Select an available Ollama model</p>
         </div>
       </mat-tab>
     </mat-tab-group>
@@ -118,7 +135,7 @@
     </p>
 
     <div class="space-y-4">
-      <mat-form-field appearance="fill" class="w-full">
+      <mat-form-field class="w-full">
         <mat-label>Language</mat-label>
         <mat-select [(ngModel)]="selectedVoiceLanguage" (ngModelChange)="onVoiceLanguageChange()">
           <mat-option value="English">English</mat-option>
@@ -131,7 +148,7 @@
         in the vosk_model directory.
       </p>
 
-      <mat-form-field appearance="fill" class="w-full">
+      <mat-form-field class="w-full">
         <mat-label>Wake Word</mat-label>
         <input
           matInput
@@ -145,7 +162,7 @@
         The word or phrase to activate voice recognition. Say this to start listening for commands.
       </p>
 
-      <mat-form-field appearance="fill" class="w-full">
+      <mat-form-field class="w-full">
         <mat-label>Listening Timeout (seconds)</mat-label>
         <input
           matInput
@@ -183,7 +200,7 @@
     >
       <mat-tab label="Google TTS">
         <div class="p-4 space-y-4">
-          <mat-form-field appearance="fill" class="w-full">
+          <mat-form-field class="w-full">
             <mat-label>API Key</mat-label>
             <input
               matInput
@@ -200,7 +217,7 @@
       </mat-tab>
       <mat-tab label="Local TTS">
         <div class="p-4 space-y-4">
-          <mat-form-field appearance="fill" class="w-full">
+          <mat-form-field class="w-full">
             <mat-label>Server Address</mat-label>
             <input
               matInput
@@ -217,7 +234,7 @@
       </mat-tab>
       <mat-tab label="Character AI">
         <div class="p-4 space-y-4">
-          <mat-form-field appearance="fill" class="w-full">
+          <mat-form-field class="w-full">
             <mat-label>User ID</mat-label>
             <input
               matInput
@@ -226,7 +243,7 @@
             />
             <mat-icon matSuffix fontIcon="person" />
           </mat-form-field>
-          <mat-form-field appearance="fill" class="w-full">
+          <mat-form-field class="w-full">
             <mat-label>Character ID</mat-label>
             <input
               matInput

@@ -25,6 +25,7 @@ pub struct LmStudioConfig {
 #[allow(non_snake_case)]
 pub struct OllamaConfig {
   pub address: String,
+  pub model: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -55,6 +56,7 @@ impl Default for AiConfig {
       }),
       ollamaConfig: Some(OllamaConfig {
         address: "http://127.0.0.1:11434".to_string(),
+        model: "llama2".to_string(),
       }),
     }
   }
@@ -98,6 +100,7 @@ impl AiConfig {
           } else {
             Some(OllamaConfig {
               address: settings.ollamaAddress.clone(),
+              model: settings.selectedOllamaModel.clone(),
             })
           },
         ),
