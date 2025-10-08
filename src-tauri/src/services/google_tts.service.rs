@@ -20,10 +20,11 @@ impl GoogleTtsService {
     }
   }
 
-  fn create_wav_header(data_len: u32) -> Vec<u8> {
+  #[allow(non_snake_case)]
+  fn createWavHeader(dataLen: u32) -> Vec<u8> {
     let mut header = Vec::new();
     header.extend_from_slice(b"RIFF");
-    header.extend_from_slice(&(data_len + 36_u32).to_le_bytes());
+    header.extend_from_slice(&(dataLen + 36_u32).to_le_bytes());
     header.extend_from_slice(b"WAVE");
 
     header.extend_from_slice(b"fmt ");
@@ -36,7 +37,7 @@ impl GoogleTtsService {
     header.extend_from_slice(&16_u16.to_le_bytes());
 
     header.extend_from_slice(b"data");
-    header.extend_from_slice(&data_len.to_le_bytes());
+    header.extend_from_slice(&dataLen.to_le_bytes());
     header
   }
 
@@ -99,7 +100,7 @@ impl GoogleTtsService {
         .decode(audioB64)
         .map_err(|e| format!("Failed to decode base64 audio: {}", e))?;
 
-      let mut wavData = Self::create_wav_header(pcmData.len() as u32);
+      let mut wavData = Self::createWavHeader(pcmData.len() as u32);
       wavData.extend_from_slice(&pcmData);
 
       fs::write(outputPath, wavData).map_err(|e| format!("Failed to write WAV file: {}", e))?;
