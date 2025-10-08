@@ -1,6 +1,7 @@
 /* sys lib */
 use base64::Engine as _;
 use reqwest::Client;
+use std::fs;
 
 /* models */
 use crate::models::tts_config::GoogleTtsConfig;
@@ -19,10 +20,35 @@ impl GoogleTtsService {
     }
   }
 
+  fn create_wav_header(data_len: u32) -> Vec<u8> {
+    let mut header = Vec::new();
+    header.extend_from_slice(b"RIFF");
+    header.extend_from_slice(&(data_len + 36_u32).to_le_bytes());
+    header.extend_from_slice(b"WAVE");
+
+    header.extend_from_slice(b"fmt ");
+    header.extend_from_slice(&16_u32.to_le_bytes());
+    header.extend_from_slice(&1_u16.to_le_bytes());
+    header.extend_from_slice(&1_u16.to_le_bytes());
+    header.extend_from_slice(&24000_u32.to_le_bytes());
+    header.extend_from_slice(&(24000_u32 * 2_u32).to_le_bytes());
+    header.extend_from_slice(&2_u16.to_le_bytes());
+    header.extend_from_slice(&16_u16.to_le_bytes());
+
+    header.extend_from_slice(b"data");
+    header.extend_from_slice(&data_len.to_le_bytes());
+    header
+  }
+
   #[allow(non_snake_case)]
-  pub async fn textToSpeech(&self, text: &str) -> Result<Vec<u8>, String> {
+  pub async fn textToSpeechFile(&self, text: &str, outputPath: &str) -> Result<(), String> {
+    if let Some(parent) = std::path::Path::new(outputPath).parent() {
+      fs::create_dir_all(parent)
+        .map_err(|e| format!("Failed to create output directory: {}", e))?;
+    }
+
     let modelId = "gemini-2.5-flash-preview-tts";
-    let generateContentApi = "streamGenerateContent";
+    let generateContentApi = "generateContent";
     let apiUrl = format!(
       "https://generativelanguage.googleapis.com/v1beta/models/{modelId}:{generateContentApi}"
     );
@@ -33,18 +59,17 @@ impl GoogleTtsService {
             "role": "user",
             "parts": [
               {
-                "text": text
+                "text": format!("{}", text)
               }
             ]
           }
         ],
         "generationConfig": {
-          "responseModalities": ["audio"],
-          "temperature": 1,
-          "speech_config": {
-            "voice_config": {
-              "prebuilt_voice_config": {
-                "voice_name": "Zephyr"
+          "responseModalities": ["AUDIO"],
+          "speechConfig": {
+            "voiceConfig": {
+              "prebuiltVoiceConfig": {
+                "voiceName": "Kore"
               }
             }
           }
@@ -65,19 +90,20 @@ impl GoogleTtsService {
         .text()
         .await
         .map_err(|e| format!("Failed to read response text: {}", e))?;
-      if let Some(firstLine) = responseText.split('\n').find(|l| !l.trim().is_empty()) {
-        let jsonResponse: serde_json::Value = serde_json::from_str(firstLine)
-          .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
-        let audioB64 = jsonResponse["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-          .as_str()
-          .ok_or("Missing audio data in response")?;
-        let audioData = base64::engine::general_purpose::STANDARD
-          .decode(audioB64)
-          .map_err(|e| format!("Failed to decode base64 audio: {}", e))?;
-        Ok(audioData)
-      } else {
-        Err("No JSON in response".to_string())
-      }
+      let jsonResponse: serde_json::Value = serde_json::from_str(&responseText)
+        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
+      let audioB64 = jsonResponse["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+        .as_str()
+        .ok_or("Missing audio data in response")?;
+      let pcmData = base64::engine::general_purpose::STANDARD
+        .decode(audioB64)
+        .map_err(|e| format!("Failed to decode base64 audio: {}", e))?;
+
+      let mut wavData = Self::create_wav_header(pcmData.len() as u32);
+      wavData.extend_from_slice(&pcmData);
+
+      fs::write(outputPath, wavData).map_err(|e| format!("Failed to write WAV file: {}", e))?;
+      Ok(())
     } else {
       let status = response.status();
       let errorText = response
