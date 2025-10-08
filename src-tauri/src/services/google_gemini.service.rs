@@ -21,7 +21,7 @@ impl GoogleGeminiService {
 
   #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
-    let modelId = "gemini-1.5-flash";
+    let modelId = "gemini-2.5-flash";
     let generateContentApi = "generateContent";
     let apiUrl = format!(
       "https://generativelanguage.googleapis.com/v1beta/models/{modelId}:{generateContentApi}"
