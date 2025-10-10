@@ -50,7 +50,7 @@ pub fn run() {
   tauri::Builder::default()
     .setup(move |app| {
       let appHandle = app.handle().clone();
-      let voiceConfig = VoiceConfig::default();
+      let voiceConfig = VoiceConfig::new(&appHandle);
 
       let commandService = Arc::new(Mutex::new(CommandService::new(appHandle.clone())));
 

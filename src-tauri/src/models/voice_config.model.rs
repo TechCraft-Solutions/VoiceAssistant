@@ -1,6 +1,7 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+use tauri::{AppHandle, Manager};
 use vosk::Model;
 
 #[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Hash)]
@@ -23,17 +24,28 @@ pub struct VoiceConfig {
   pub russianModelPath: String,
 }
 
-impl Default for VoiceConfig {
-  fn default() -> Self {
+impl VoiceConfig {
+  #[allow(non_snake_case)]
+  pub fn new(app: &AppHandle) -> Self {
+    let documentDir = app
+      .path()
+      .document_dir()
+      .expect("Failed to get documents directory");
+    let voskModelsDir = documentDir.join("vosk_models");
+
     VoiceConfig {
       selectedLanguage: Language::English,
-      englishModelPath: "../vosk_model/vosk-model-small-en-us-0.15".to_string(),
-      russianModelPath: "../vosk_model/vosk-model-small-ru-0.22".to_string(),
+      englishModelPath: voskModelsDir
+        .join("vosk-model-small-en-us-0.15")
+        .to_string_lossy()
+        .to_string(),
+      russianModelPath: voskModelsDir
+        .join("vosk-model-small-ru-0.22")
+        .to_string_lossy()
+        .to_string(),
     }
   }
-}
 
-impl VoiceConfig {
   #[allow(non_snake_case)]
   pub fn loadModel(&self, language: Language) -> Result<Arc<Model>, String> {
     match language {
