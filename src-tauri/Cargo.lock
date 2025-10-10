@@ -5357,6 +5357,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tokio",
  "tts",
+ "uuid",
  "vosk",
 ]
 

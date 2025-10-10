@@ -31,3 +31,4 @@ base64 = "0.22"
 tts = "0.24.0"
 rand = "0.8"
 rodio = "0.19"
+uuid = { version = "1.18.1", features = ["v4"] }
