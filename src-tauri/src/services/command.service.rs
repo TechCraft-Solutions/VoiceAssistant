@@ -106,7 +106,7 @@ impl CommandService {
   }
 
   #[allow(non_snake_case)]
-  pub fn getCommands(&self) -> std::sync::MutexGuard<Vec<Command>> {
+  pub fn getCommands(&self) -> std::sync::MutexGuard<'_, Vec<Command>> {
     self.commands.lock().unwrap()
   }
 
