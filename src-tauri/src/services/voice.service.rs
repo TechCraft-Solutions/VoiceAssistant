@@ -6,6 +6,7 @@ use cpal::{
 use rand::{thread_rng, Rng};
 use serde::Serialize;
 use serde_json::Value;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -16,31 +17,33 @@ use vosk::{CompleteResult, DecodingState, Model, PartialResult, Recognizer};
 
 /* models */
 use crate::models::{
-  response::Response,
+  command,
+  response::{Response, Status},
   settings::SettingsModel,
   voice_config::{Language, VoiceConfig},
 };
 
 /* services */
-use crate::services::{command::CommandService, tts::TtsService};
+use crate::services::{ai::AiService, command::CommandService, tts::TtsService};
 
 /* types */
+type AiServiceMutex = TokioMutex<AiService>;
 type TtsServiceMutex = TokioMutex<TtsService>;
 
 const WAKE_WORD_RESPONSES: &[&str] = &[
-  "src-tauri/assets/listen.wav",
-  "src-tauri/assets/yes_sir.wav",
-  "src-tauri/assets/your_service.wav",
-  "src-tauri/assets/can_help.wav",
-  "src-tauri/assets/ready_commands.wav",
+  "listen.wav",
+  "yes_sir.wav",
+  "your_service.wav",
+  "can_help.wav",
+  "ready_commands.wav",
 ];
 
 const COMMAND_CONFIRMATION_PHRASES: &[&str] = &[
-  "src-tauri/assets/yes_sir.wav",
-  "src-tauri/assets/doing_it.wav",
-  "src-tauri/assets/affirmative.wav",
-  "src-tauri/assets/roger_that.wav",
-  "src-tauri/assets/understood.wav",
+  "yes_sir.wav",
+  "doing_it.wav",
+  "affirmative.wav",
+  "roger_that.wav",
+  "understood.wav",
 ];
 
 #[derive(Clone, Serialize)]
@@ -55,17 +58,26 @@ struct Payload {
 enum ListeningState {
   WaitingForWakeWord,
   CommandMode { startTime: std::time::Instant },
+  ChatMode,
 }
 
 #[derive(Clone)]
 enum TtsCommand {
   PlayFile(String),
   PlayConfirmation(String, Vec<String>),
+  ProcessChatRequest(
+    String,
+    Arc<AiServiceMutex>,
+    Arc<TtsServiceMutex>,
+    Arc<AtomicBool>,
+  ),
+  StopSpeech(Arc<TtsServiceMutex>),
 }
 
 #[allow(non_snake_case)]
 pub struct VoiceService {
   voiceConfig: VoiceConfig,
+  currentLanguage: Language,
   activeModel: Arc<Model>,
   voiceRecognizer: Arc<Mutex<Recognizer>>,
   audioDevice: cpal::Device,
@@ -73,8 +85,10 @@ pub struct VoiceService {
   stopTx: Arc<Mutex<Option<mpsc::Sender<()>>>>,
   commandService: Arc<Mutex<CommandService>>,
   ttsService: Arc<TtsServiceMutex>,
+  aiService: Arc<AiServiceMutex>,
   appHandle: AppHandle,
   voiceSettings: Arc<Mutex<SettingsModel>>,
+  is_processing_chat: Arc<AtomicBool>,
 }
 
 impl VoiceService {
@@ -83,6 +97,7 @@ impl VoiceService {
     voiceConfig: &VoiceConfig,
     commandService: Arc<Mutex<CommandService>>,
     ttsService: Arc<TtsServiceMutex>,
+    aiService: Arc<AiServiceMutex>,
     appHandle: AppHandle,
     voiceSettings: Arc<Mutex<SettingsModel>>,
   ) -> Result<Self, String> {
@@ -111,15 +126,18 @@ impl VoiceService {
 
     Ok(VoiceService {
       voiceConfig: voiceConfig.clone(),
+      currentLanguage: voiceConfig.selectedLanguage.clone(),
       activeModel,
       voiceRecognizer: voiceRecognizerArc,
       audioDevice,
       audioConfig,
       commandService,
       ttsService,
+      aiService,
       appHandle,
       stopTx: Arc::new(Mutex::new(None)),
       voiceSettings,
+      is_processing_chat: Arc::new(AtomicBool::new(false)),
     })
   }
 
@@ -135,7 +153,10 @@ impl VoiceService {
 
   #[allow(non_snake_case)]
   pub fn setLanguage(&mut self, language: Language) -> Result<(), String> {
-    let model = self.voiceConfig.loadModel(language)?;
+    if language == self.currentLanguage {
+      return Ok(());
+    }
+    let model = self.voiceConfig.loadModel(language.clone())?;
     self.activeModel = model;
     let newVoiceRecognizer = Recognizer::new(&self.activeModel, 16000.0).ok_or_else(|| {
       format!(
@@ -144,6 +165,7 @@ impl VoiceService {
       )
     })?;
     *self.voiceRecognizer.lock().unwrap() = newVoiceRecognizer;
+    self.currentLanguage = language;
     Ok(())
   }
 
@@ -177,10 +199,7 @@ impl VoiceService {
             let commandServiceForTask = commandServiceForTask.clone();
             handle.spawn(async move {
               match command {
-                TtsCommand::PlayFile(filePath) => {
-                  let fileName = filePath
-                    .strip_prefix("src-tauri/assets/")
-                    .unwrap_or(&filePath);
+                TtsCommand::PlayFile(fileName) => {
                   let resolvedPath = std::env::current_dir()
                     .unwrap()
                     .join("assets")
@@ -188,14 +207,11 @@ impl VoiceService {
                   if !resolvedPath.exists() {
                     println!("TTS: File does not exist: {}", resolvedPath.display());
                   } else {
-                    let service = ttsServiceCloneForTask.lock().await;
-                    service.playFile(&resolvedPath.to_string_lossy()).await;
+                    let mut service = ttsServiceCloneForTask.lock().await;
+                    let _ = service.speak(&resolvedPath.to_string_lossy(), "file").await;
                   }
                 }
-                TtsCommand::PlayConfirmation(confirmationFile, commandsToExecute) => {
-                  let fileName = confirmationFile
-                    .strip_prefix("src-tauri/assets/")
-                    .unwrap_or(&confirmationFile);
+                TtsCommand::PlayConfirmation(fileName, commandsToExecute) => {
                   let resolvedPath = std::env::current_dir()
                     .unwrap()
                     .join("assets")
@@ -203,8 +219,8 @@ impl VoiceService {
                   if !resolvedPath.exists() {
                     println!("TTS: Conf File does not exist: {}", resolvedPath.display());
                   } else {
-                    let service = ttsServiceCloneForTask.lock().await;
-                    service.playFile(&resolvedPath.to_string_lossy()).await;
+                    let mut service = ttsServiceCloneForTask.lock().await;
+                    let _ = service.speak(&resolvedPath.to_string_lossy(), "file").await;
                   }
                   sleep(Duration::from_secs(2)).await;
                   for commandPart in commandsToExecute {
@@ -218,6 +234,36 @@ impl VoiceService {
                     }
                   }
                 }
+                TtsCommand::ProcessChatRequest(prompt, aiService, ttsService, isProcessingFlag) => {
+                  isProcessingFlag.store(true, Ordering::SeqCst);
+
+                  println!("Processing chat request: {}", prompt);
+
+                  let mut aiServiceLock = aiService.lock().await;
+                  let aiResponse = aiServiceLock.generateText(&prompt).await;
+                  drop(aiServiceLock);
+
+                  let isSuccess = matches!(aiResponse.status, Status::Success);
+                  if isSuccess {
+                    if let Some(responseText) = aiResponse.data.as_str() {
+                      println!("AI Response: {}", responseText);
+
+                      let cleanedText = responseText.replace("**", "");
+
+                      let mut ttsServiceLock = ttsService.lock().await;
+                      let _resp = ttsServiceLock.speak(&cleanedText, "text").await;
+                    }
+                  } else {
+                    println!("AI request failed: {}", aiResponse.message);
+                  }
+
+                  isProcessingFlag.store(false, Ordering::SeqCst);
+                }
+                TtsCommand::StopSpeech(ttsService) => {
+                  println!("Stopping current speech process");
+                  let service = ttsService.lock().await;
+                  service.stopSpeech();
+                }
               }
             });
           }
@@ -229,6 +275,8 @@ impl VoiceService {
     });
 
     let ttsTxClone = ttsTx.clone();
+    let aiServiceClone = self.aiService.clone();
+    let isProcessingFlag = self.is_processing_chat.clone();
 
     thread::spawn(move || {
       let mut lastRecognizedText = String::new();
@@ -294,9 +342,7 @@ impl VoiceService {
                   let textLower = recognizedText.to_lowercase();
 
                   if textLower.contains("stop listen") {
-                    let _ = ttsTxClone.send(TtsCommand::PlayFile(
-                      "src-tauri/assets/understood.wav".to_string(),
-                    ));
+                    let _ = ttsTxClone.send(TtsCommand::PlayFile("understood.wav".to_string()));
                     let _ = appHandleClone.emit("VoskStateChanged", Payload { isListening: false });
                     if let Some(stopper) = stopTxArc.lock().unwrap().take() {
                       let _ = stopper.send(());
@@ -305,9 +351,8 @@ impl VoiceService {
                   }
 
                   if textLower.contains("switch to chat") {
-                    println!("Switch to chat command recognized");
-                    // Handle-switch-to-chat logic to be implemented
-                    // For now, just log and continue listening
+                    currentState = ListeningState::ChatMode;
+                    let _ = ttsTxClone.send(TtsCommand::PlayFile("can_help.wav".to_string()));
                   }
 
                   let commandsLock = commandServiceClone.lock().unwrap();
@@ -317,12 +362,37 @@ impl VoiceService {
                   drop(commandsLock);
 
                   if !commandsToExecute.is_empty() {
-                    println!("Found {} matching commands", commandsToExecute.len());
                     let randomIndex = thread_rng().gen_range(0..COMMAND_CONFIRMATION_PHRASES.len());
                     let confirmationFile = COMMAND_CONFIRMATION_PHRASES[randomIndex].to_string();
                     let _ = ttsTxClone.send(TtsCommand::PlayConfirmation(
                       confirmationFile,
                       commandsToExecute,
+                    ));
+                  }
+                }
+                ListeningState::ChatMode => {
+                  let voiceSettingsLock = voiceSettingsClone.lock().unwrap();
+                  let wakeWord = voiceSettingsLock.wakeWord.to_lowercase();
+                  drop(voiceSettingsLock);
+
+                  let textLower = recognizedText.to_lowercase();
+
+                  if textLower.contains("exit from chat") || textLower.contains("stop chat") {
+                    currentState = ListeningState::CommandMode {
+                      startTime: std::time::Instant::now(),
+                    };
+                    let _ = ttsTxClone.send(TtsCommand::PlayFile("can_help.wav".to_string()));
+                  } else if recognizedText.to_lowercase().contains(&wakeWord) {
+                    let _ = ttsTxClone.send(TtsCommand::PlayFile("can_help.wav".to_string()));
+                  } else if textLower.contains("stop speech") {
+                    println!("Stopping speech 1");
+                    let _ = ttsTxClone.send(TtsCommand::StopSpeech(ttsServiceClone.clone()));
+                  } else if !isProcessingFlag.load(Ordering::SeqCst) {
+                    let _ = ttsTxClone.send(TtsCommand::ProcessChatRequest(
+                      recognizedText.clone(),
+                      aiServiceClone.clone(),
+                      ttsServiceClone.clone(),
+                      isProcessingFlag.clone(),
                     ));
                   }
                 }
@@ -371,7 +441,7 @@ impl VoiceService {
 #[allow(non_snake_case)]
 fn parseCommandPhrases(
   text: &str,
-  availableCommands: &[crate::models::command::Command],
+  availableCommands: &[command::Command],
   _commandService: &Arc<Mutex<CommandService>>,
 ) -> Vec<String> {
   let mut matchedParts = Vec::new();
