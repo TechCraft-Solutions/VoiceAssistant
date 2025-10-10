@@ -12,7 +12,7 @@ use crate::services::{
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[allow(non_snake_case)]
 pub struct CharacterAiConfig {
-  pub userId: String,
+  pub userToken: String,
   pub characterId: String,
 }
 
@@ -57,7 +57,7 @@ impl Default for TtsConfig {
             .to_string(),
       }),
       characterAiConfig: Some(CharacterAiConfig {
-        userId: String::new(),
+        userToken: String::new(),
         characterId: String::new(),
       }),
     }
@@ -97,13 +97,13 @@ impl TtsConfig {
           TtsProvider::CharacterAi,
           self.googleConfig.clone(),
           self.localConfig.clone(),
-          if settings.characterAiTtsUserId.is_empty()
+          if settings.characterAiTtsUserToken.is_empty()
             || settings.characterAiTtsCharacterId.is_empty()
           {
             None
           } else {
             Some(CharacterAiConfig {
-              userId: settings.characterAiTtsUserId.clone(),
+              userToken: settings.characterAiTtsUserToken.clone(),
               characterId: settings.characterAiTtsCharacterId.clone(),
             })
           },

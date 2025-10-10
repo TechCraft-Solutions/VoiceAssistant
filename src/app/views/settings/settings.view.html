@@ -235,10 +235,10 @@
       <mat-tab label="Character AI">
         <div class="p-4 space-y-4">
           <mat-form-field class="w-full">
-            <mat-label>User ID</mat-label>
+            <mat-label>User Token</mat-label>
             <input
               matInput
-              [(ngModel)]="characterAiTtsUserId"
+              [(ngModel)]="characterAiTtsUserToken"
               (ngModelChange)="onSettingChange()"
             />
             <mat-icon matSuffix fontIcon="person" />

@@ -8,7 +8,7 @@ export interface SettingsData {
   selectedOllamaModel: string;
   googleTtsApiKey: string;
   localTtsAddress: string;
-  characterAiTtsUserId: string;
+  characterAiTtsUserToken: string;
   characterAiTtsCharacterId: string;
   selectedVoiceLanguage: string;
   wakeWord: string;

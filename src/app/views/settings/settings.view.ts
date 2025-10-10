@@ -50,7 +50,7 @@ export class Settings implements OnInit {
 
   googleTtsApiKey: string = "";
   localTtsAddress: string = "";
-  characterAiTtsUserId: string = "";
+  characterAiTtsUserToken: string = "";
   characterAiTtsCharacterId: string = "";
 
   selectedVoiceLanguage: string = "English";
@@ -79,7 +79,7 @@ export class Settings implements OnInit {
     this.selectedOllamaModel = settings.selectedOllamaModel || "";
     this.googleTtsApiKey = settings.googleTtsApiKey;
     this.localTtsAddress = settings.localTtsAddress;
-    this.characterAiTtsUserId = settings.characterAiTtsUserId;
+    this.characterAiTtsUserToken = settings.characterAiTtsUserToken;
     this.characterAiTtsCharacterId = settings.characterAiTtsCharacterId;
     this.selectedVoiceLanguage = settings.selectedVoiceLanguage;
     this.wakeWord = settings.wakeWord;
@@ -150,7 +150,7 @@ export class Settings implements OnInit {
       selectedOllamaModel: this.selectedOllamaModel,
       googleTtsApiKey: this.googleTtsApiKey,
       localTtsAddress: this.localTtsAddress,
-      characterAiTtsUserId: this.characterAiTtsUserId,
+      characterAiTtsUserToken: this.characterAiTtsUserToken,
       characterAiTtsCharacterId: this.characterAiTtsCharacterId,
       selectedVoiceLanguage: this.selectedVoiceLanguage,
       wakeWord: this.wakeWord,

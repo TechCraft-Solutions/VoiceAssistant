@@ -141,7 +141,7 @@ impl SettingsService {
             ttsServiceLock.setFromSettings(&settingsClone);
           });
         }
-        "characterAiTtsUserId" => {
+        "characterAiTtsUserToken" => {
           let ttsServiceClone = self.ttsService.clone();
           let settingsClone = settings.clone();
           async_runtime::spawn(async move {
