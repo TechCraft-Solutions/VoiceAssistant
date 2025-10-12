@@ -1,6 +1,13 @@
-<div class="notification-container">
+<div class="notification-container group">
   @for (notification of notifications; track $index) {
-    <div class="notification-item" (click)="dismiss(notification.id)">
+    <div
+      [class]="
+        'absolute notification-item !mt-[' +
+        $index * 15 +
+        'px] group-hover:!mt-0 group-hover:!relative'
+      "
+      (click)="dismiss(notification.id)"
+    >
       <mat-icon
         class="notification-icon"
         [style.color]="getIconColor(notification.status)"
