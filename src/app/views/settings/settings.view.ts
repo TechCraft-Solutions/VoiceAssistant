@@ -9,9 +9,11 @@ import { MatSelectModule } from "@angular/material/select";
 import { MatTabsModule } from "@angular/material/tabs";
 import { MatInputModule } from "@angular/material/input";
 import { MatIconModule } from "@angular/material/icon";
+import { MatButtonModule } from "@angular/material/button";
 
 /* models */
 import { Response } from "@models/response.model";
+import { LocalModel } from "@models/setting.model";
 
 /* services */
 import { ThemeService } from "@services/theme.service";
@@ -29,11 +31,13 @@ import { SettingsService } from "@services/settings.service";
     MatTabsModule,
     MatInputModule,
     MatIconModule,
+    MatButtonModule,
   ],
   templateUrl: "./settings.view.html",
 })
 export class Settings implements OnInit {
   currentTheme: "light" | "dark" = "light";
+
   availableAIs: string[] = ["Google Gemini", "LM Studio", "Ollama"];
   selectedAI: string = this.availableAIs[0];
   selectedAIIndex: number = 0;
@@ -41,6 +45,10 @@ export class Settings implements OnInit {
   availableTTSs: string[] = ["Google TTS", "Local TTS", "Character AI"];
   selectedTTS: string = this.availableTTSs[0];
   selectedTTSIndex: number = 0;
+
+  availableSTTs: string[] = ["Google STT", "Local STT"];
+  selectedSTT: string = this.availableSTTs[0];
+  selectedSTTIndex: number = 0;
 
   googleGeminiApiKey: string = "";
   lmStudioAddress: string = "";
@@ -53,7 +61,12 @@ export class Settings implements OnInit {
   characterAiTtsUserToken: string = "";
   characterAiTtsCharacterId: string = "";
 
+  localSttModels: LocalModel[] = [];
+  newModelLanguage: string = "English";
+  newModelPath: string = "";
+
   selectedVoiceLanguage: string = "English";
+  currentModelPath: string = "";
   wakeWord: string = "ella";
   listeningTimeoutSeconds: number = 30;
 
@@ -73,6 +86,8 @@ export class Settings implements OnInit {
     this.currentTheme = settings.currentTheme;
     this.selectedAI = settings.selectedAI;
     this.selectedTTS = settings.selectedTTS;
+    this.selectedSTT = settings.selectedSTT || this.availableSTTs[0];
+    this.selectedVoiceLanguage = settings.selectedVoiceLanguage;
     this.googleGeminiApiKey = settings.googleGeminiApiKey;
     this.lmStudioAddress = settings.lmStudioAddress;
     this.ollamaAddress = settings.ollamaAddress;
@@ -81,7 +96,8 @@ export class Settings implements OnInit {
     this.localTtsAddress = settings.localTtsAddress;
     this.characterAiTtsUserToken = settings.characterAiTtsUserToken;
     this.characterAiTtsCharacterId = settings.characterAiTtsCharacterId;
-    this.selectedVoiceLanguage = settings.selectedVoiceLanguage;
+    this.localSttModels = settings.localSttModels || [];
+    this.currentModelPath = this.getCurrentLocalModelPath() || "";
     this.wakeWord = settings.wakeWord;
     this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     this.updateIndices();
@@ -98,6 +114,11 @@ export class Settings implements OnInit {
     if (this.selectedTTSIndex === -1) {
       this.selectedTTSIndex = 0;
       this.selectedTTS = this.availableTTSs[0];
+    }
+    this.selectedSTTIndex = this.availableSTTs.indexOf(this.selectedSTT);
+    if (this.selectedSTTIndex === -1) {
+      this.selectedSTTIndex = 0;
+      this.selectedTTS = this.availableSTTs[0];
     }
   }
 
@@ -119,7 +140,14 @@ export class Settings implements OnInit {
     console.log("Selected TTS:", this.selectedTTS);
   }
 
+  async onSTTChange(): Promise<void> {
+    this.selectedSTT = this.availableSTTs[this.selectedSTTIndex];
+    await this.sendSettingsToBackend();
+    console.log("Selected STT:", this.selectedSTT);
+  }
+
   async onVoiceLanguageChange(): Promise<void> {
+    this.currentModelPath = this.getCurrentLocalModelPath() || "";
     await this.sendSettingsToBackend();
     console.log("Voice language set to:", this.selectedVoiceLanguage);
   }
@@ -132,10 +160,31 @@ export class Settings implements OnInit {
   async loadOllamaModels(): Promise<void> {
     try {
       this.availableOllamaModels = await this.settingsService.getOllamaAvailableModels();
-      console.log("Available Ollama models:", this.availableOllamaModels);
     } catch (error) {
       console.error("Failed to load Ollama models:", error);
       this.availableOllamaModels = [];
+    }
+  }
+
+  getCurrentLocalModelPath(): string | null {
+    const model = this.localSttModels.find((m) => m.language === this.selectedVoiceLanguage);
+    return model ? model.path : null;
+  }
+
+  async onModelPathChange(): Promise<void> {
+    if (this.selectedVoiceLanguage && this.currentModelPath) {
+      const existingIndex = this.localSttModels.findIndex(
+        (m) => m.language === this.selectedVoiceLanguage
+      );
+      if (existingIndex >= 0) {
+        this.localSttModels[existingIndex].path = this.currentModelPath;
+      } else {
+        this.localSttModels.push({
+          language: this.selectedVoiceLanguage,
+          path: this.currentModelPath,
+        });
+      }
+      await this.onSettingChange();
     }
   }
 
@@ -144,6 +193,8 @@ export class Settings implements OnInit {
       currentTheme: this.currentTheme,
       selectedAI: this.selectedAI,
       selectedTTS: this.selectedTTS,
+      selectedSTT: this.selectedSTT,
+      selectedVoiceLanguage: this.selectedVoiceLanguage,
       googleGeminiApiKey: this.googleGeminiApiKey,
       lmStudioAddress: this.lmStudioAddress,
       ollamaAddress: this.ollamaAddress,
@@ -152,9 +203,23 @@ export class Settings implements OnInit {
       localTtsAddress: this.localTtsAddress,
       characterAiTtsUserToken: this.characterAiTtsUserToken,
       characterAiTtsCharacterId: this.characterAiTtsCharacterId,
-      selectedVoiceLanguage: this.selectedVoiceLanguage,
+      localSttModels: this.localSttModels,
       wakeWord: this.wakeWord,
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
     });
+  }
+
+  async openFolderDialog(): Promise<void> {
+    try {
+      const selected = await this.settingsService.openFolderDialog(
+        this.currentModelPath || undefined
+      );
+      if (selected) {
+        this.currentModelPath = selected;
+        this.onModelPathChange();
+      }
+    } catch (error) {
+      console.error("Error opening folder dialog:", error);
+    }
   }
 }

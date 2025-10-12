@@ -13,7 +13,7 @@ pub mod services;
 /* routes */
 use routes::{
   command::{loadCommands, saveCommands},
-  settings::{getOllamaAvailableModels, loadSettings, saveSettings},
+  settings::{getOllamaAvailableModels, loadSettings, openFolderDialog, saveSettings},
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
 
@@ -26,9 +26,7 @@ use crate::controllers::{
 use crate::helpers::file::FileHelper;
 
 /* models */
-use crate::models::{
-  ai_config::AiConfig, settings::SettingsModel, tts_config::TtsConfig, voice_config::VoiceConfig,
-};
+use crate::models::{ai_config::AiConfig, settings::SettingsModel, tts_config::TtsConfig};
 
 /* services */
 use crate::services::{
@@ -48,9 +46,10 @@ pub struct AppState {
 #[allow(non_snake_case)]
 pub fn run() {
   tauri::Builder::default()
+    .plugin(tauri_plugin_opener::init())
+    .plugin(tauri_plugin_dialog::init())
     .setup(move |app| {
       let appHandle = app.handle().clone();
-      let voiceConfig = VoiceConfig::new(&appHandle);
 
       let commandService = Arc::new(Mutex::new(CommandService::new(appHandle.clone())));
 
@@ -58,6 +57,7 @@ pub fn run() {
       if let Ok(loadedSettings) = FileHelper::loadSettingsFromFile(&appHandle) {
         initialSettings = loadedSettings;
       }
+      let voiceConfig = initialSettings.toVoiceConfig();
       let settings = Arc::new(Mutex::new(initialSettings.clone()));
 
       let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
@@ -72,7 +72,7 @@ pub fn run() {
         appHandle.clone(),
         settings.clone(),
       )
-      .expect("Failed to initialize VoiceService");
+      .unwrap();
       let voiceServiceArc = Arc::new(Mutex::new(voiceService));
 
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
@@ -117,6 +117,7 @@ pub fn run() {
       loadSettings,
       saveSettings,
       getOllamaAvailableModels,
+      openFolderDialog,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

@@ -125,6 +125,11 @@ impl SettingsService {
             ttsServiceLock.setFromSettings(&settingsClone);
           });
         }
+        "selectedSTT" => {
+          let voiceConfig = settings.toVoiceConfig();
+          let mut voiceServiceLock = self.voiceService.lock().unwrap();
+          let _ = voiceServiceLock.updateVoiceConfig(&voiceConfig);
+        }
         "googleTtsApiKey" => {
           let ttsServiceClone = self.ttsService.clone();
           let settingsClone = settings.clone();
@@ -156,6 +161,11 @@ impl SettingsService {
             let mut ttsServiceLock = ttsServiceClone.lock().await;
             ttsServiceLock.setFromSettings(&settingsClone);
           });
+        }
+        "localSttModels" => {
+          let voiceConfig = settings.toVoiceConfig();
+          let mut voiceServiceLock = self.voiceService.lock().unwrap();
+          let _ = voiceServiceLock.updateVoiceConfig(&voiceConfig);
         }
         "wakeWord" => {}
         "listeningTimeoutSeconds" => {}

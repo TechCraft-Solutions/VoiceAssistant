@@ -135,18 +135,61 @@
     </p>
 
     <div class="space-y-4">
-      <mat-form-field class="w-full">
-        <mat-label>Language</mat-label>
-        <mat-select [(ngModel)]="selectedVoiceLanguage" (ngModelChange)="onVoiceLanguageChange()">
-          <mat-option value="English">English</mat-option>
-          <mat-option value="Russian">Russian</mat-option>
-        </mat-select>
-        <mat-icon matSuffix fontIcon="language" />
-      </mat-form-field>
-      <p class="text-xs text-gray-500 dark:text-gray-400">
-        Select the language for voice recognition. Note: you need the corresponding Vosk model file
-        in the vosk_model directory.
-      </p>
+      <mat-tab-group
+        animationDuration="0ms"
+        [(selectedIndex)]="selectedSTTIndex"
+        (selectedTabChange)="onSTTChange()"
+        class="bg-gray-50 dark:bg-gray-800 rounded-lg p-4"
+      >
+        <mat-tab label="Google STT">
+          <div class="p-4 space-y-4">
+            <mat-form-field class="w-full">
+              <mat-label>Language</mat-label>
+              <mat-select
+                [(ngModel)]="selectedVoiceLanguage"
+                (ngModelChange)="onVoiceLanguageChange()"
+              >
+                <mat-option value="English">English</mat-option>
+                <mat-option value="Russian">Russian</mat-option>
+              </mat-select>
+              <mat-icon matSuffix fontIcon="language" />
+            </mat-form-field>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              Select the language for Google Gemini STT (requires API key in AI settings)
+            </p>
+          </div>
+        </mat-tab>
+        <mat-tab label="Local STT">
+          <div class="p-4 space-y-4">
+            <mat-form-field class="w-full">
+              <mat-label>Language</mat-label>
+              <mat-select
+                [(ngModel)]="selectedVoiceLanguage"
+                (ngModelChange)="onVoiceLanguageChange()"
+              >
+                <mat-option value="English">English</mat-option>
+                <mat-option value="Russian">Russian</mat-option>
+              </mat-select>
+              <mat-icon matSuffix fontIcon="language" />
+            </mat-form-field>
+            <mat-form-field class="w-full">
+              <mat-label>Model Path</mat-label>
+              <input
+                matInput
+                [(ngModel)]="currentModelPath"
+                (ngModelChange)="onModelPathChange()"
+                placeholder="/path/to/model"
+              />
+              <mat-icon
+                matSuffix
+                fontIcon="folder"
+                class="cursor-pointer"
+                (click)="$event.stopPropagation(); openFolderDialog()"
+              />
+            </mat-form-field>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
 
       <mat-form-field class="w-full">
         <mat-label>Wake Word</mat-label>

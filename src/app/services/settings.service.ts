@@ -48,4 +48,14 @@ export class SettingsService {
       throw error;
     }
   }
+
+  async openFolderDialog(defaultPath?: string): Promise<string | null> {
+    try {
+      const selected: string | null = await invoke("openFolderDialog", { defaultPath });
+      return selected;
+    } catch (error) {
+      console.error("Error opening folder dialog:", error);
+      throw error;
+    }
+  }
 }
