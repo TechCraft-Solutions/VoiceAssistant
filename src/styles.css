@@ -36,54 +36,222 @@
   --color-mat-tab-indicator: #7986cb; /* Lighter Indigo */
 }
 
-html,
-body {
-  @apply bg-[var(--color-bg-primary)] h-full m-0 text-[var(--color-text-primary)];
-  font-family: Roboto, "Helvetica Neue", sans-serif;
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
+@layer base {
+  html,
+  body {
+    @apply bg-[var(--color-bg-primary)] h-full m-0 text-[var(--color-text-primary)];
+    font-family: Roboto, "Helvetica Neue", sans-serif;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
 }
 
-.glass {
-  @apply border border-[var(--color-glass-border)] border-solid rounded-xl bg-[var(--color-glass-bg)] backdrop-blur-[var(--glass-blur-amount)] shadow-xl;
-  box-shadow: 0 4px 30px var(--color-glass-shadow);
-}
+@layer components {
+  .glass {
+    border: 1px solid var(--color-glass-border);
+    border-radius: 0.75rem;
+    background-color: var(--color-glass-bg);
+    backdrop-filter: blur(var(--glass-blur-amount));
+    -webkit-backdrop-filter: blur(var(--glass-blur-amount));
+    box-shadow: 0 4px 30px var(--color-glass-shadow);
+  }
 
-.bottom-nav {
-  @apply fixed inset-x-0 bottom-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 py-2 z-50 shadow-lg flex justify-around;
-}
+  .bottom-nav {
+    @apply fixed inset-x-0 bottom-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 py-2 z-50 shadow-lg flex justify-around;
+  }
 
-.notification-container {
-  @apply fixed top-5 right-5 z-[1000] flex flex-col gap-2.5 max-w-[350px];
-}
+  .notification-container {
+    @apply fixed top-5 right-5 z-[1000] flex flex-col gap-2.5 max-w-[350px];
+  }
 
-.notification-item {
-  @apply flex items-center gap-3 p-4 rounded-lg bg-black/80 shadow-md transition-all duration-300 cursor-pointer;
-}
+  .notification-item {
+    @apply flex items-center gap-3 p-4 rounded-lg bg-black/80 shadow-md transition-all duration-300 cursor-pointer;
+  }
 
-.notification-item:hover {
-  @apply -translate-y-0.5 shadow-lg;
-}
+  .notification-item:hover {
+    @apply -translate-y-0.5 shadow-lg;
+  }
 
-.notification-icon {
-  @apply text-2xl w-6 h-6 shrink-0;
-}
+  .notification-icon {
+    @apply text-2xl w-6 h-6 shrink-0;
+  }
 
-.notification-content {
-  @apply flex-1 min-w-0;
-}
+  .notification-content {
+    @apply flex-1 min-w-0;
+  }
 
-.notification-message {
-  @apply text-sm leading-relaxed break-words m-0;
-}
+  .notification-message {
+    @apply text-sm leading-relaxed break-words m-0;
+  }
 
-.notification-dismiss {
-  @apply bg-none border-none cursor-pointer text-lg text-gray-500 p-0 ml-2 shrink-0;
-}
+  .notification-dismiss {
+    @apply bg-none border-none cursor-pointer text-lg text-gray-500 p-0 ml-2 shrink-0;
+  }
 
-.notification-dismiss:hover {
-  @apply text-gray-600;
+  .notification-dismiss:hover {
+    @apply text-gray-600;
+  }
+
+  /* Knowledge Base Custom Styles */
+  .knowledge-container {
+    @apply min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 p-6 !pb-27;
+  }
+
+  .hero-section {
+    border: 1px solid var(--color-glass-border);
+    border-radius: 2rem;
+    background-color: var(--color-glass-bg);
+    backdrop-filter: blur(var(--glass-blur-amount));
+    -webkit-backdrop-filter: blur(var(--glass-blur-amount));
+    box-shadow: 0 4px 30px var(--color-glass-shadow);
+  }
+
+  .content-grid {
+    @apply space-y-12;
+  }
+
+  .section-card {
+    border: 1px solid var(--color-glass-border);
+    border-radius: 1rem;
+    background-color: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 2rem;
+  }
+
+  .section-header {
+    @apply text-center mb-8;
+  }
+
+  .header-accent {
+    @apply w-24 h-1 bg-gradient-to-r from-indigo-400 to-purple-400 mx-auto mt-4 rounded-full;
+  }
+
+  .issues-grid,
+  .features-grid {
+    @apply grid gap-6;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+
+  .issue-card,
+  .feature-card {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    background-color: var(--color-glass-bg);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    transition: all 0.3s ease;
+  }
+
+  .issue-card:hover,
+  .feature-card:hover {
+    @apply transform -translate-y-1 shadow-2xl;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .issue-icon,
+  .feature-icon {
+    @apply text-3xl mb-4;
+  }
+
+  .issue-title,
+  .feature-title {
+    @apply text-xl font-semibold text-white mb-2;
+  }
+
+  .issue-description,
+  .feature-description {
+    @apply text-gray-300 mb-4 leading-relaxed;
+  }
+
+  .solution-list {
+    @apply space-y-2;
+  }
+
+  .solution-item {
+    @apply text-gray-200 text-sm flex items-start gap-2;
+  }
+
+  .solution-item:before {
+    content: "✓";
+    @apply text-green-400 font-bold text-lg flex-shrink-0 mt-0.5;
+  }
+
+  .contributing-content {
+    @apply text-center;
+  }
+
+  .contributing-description {
+    @apply text-gray-300 text-lg mb-8 leading-relaxed max-w-3xl mx-auto;
+  }
+
+  .contributing-steps {
+    @apply grid gap-4;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    background-color: rgba(59, 130, 246, 0.1);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    border: 1px solid var(--color-glass-border);
+    border-radius: var(--border-radius, 0.5rem);
+    backdrop-filter: blur(var(--glass-blur-amount));
+    -webkit-backdrop-filter: blur(var(--glass-blur-amount));
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  }
+
+  .step-number {
+    @apply bg-blue-500 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm;
+  }
+
+  .step-item span {
+    @apply text-gray-200;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .knowledge-container {
+      @apply p-4;
+    }
+
+    .hero-section {
+      @apply p-8;
+    }
+
+    .issues-grid,
+    .features-grid,
+    .contributing-steps {
+      grid-template-columns: 1fr;
+    }
+
+    .section-card {
+      @apply p-6;
+    }
+
+    .issue-card,
+    .feature-card {
+      @apply p-4;
+    }
+  }
+
+  .dark .section-card {
+    @apply border-gray-700;
+  }
+
+  .dark .step-item {
+    @apply border-blue-600;
+    background: rgba(59, 130, 246, 0.05);
+  }
 }
 
 @keyframes fade-in {
