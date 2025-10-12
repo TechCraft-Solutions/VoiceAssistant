@@ -1,6 +1,6 @@
 /* sys lib */
 use std::sync::Arc;
-use tauri::{async_runtime, AppHandle};
+use tauri::{async_runtime, AppHandle, Emitter};
 use tokio::sync::Mutex as TokioMutex;
 
 /* helpers */
@@ -43,10 +43,14 @@ impl SettingsService {
   pub fn loadSettings(&mut self) -> Response {
     let settings = FileHelper::loadSettingsFromFile(&self.appHandle).unwrap_or_default();
     *self.sharedSettings.lock().unwrap() = settings.clone();
-    Response::success(
+    let response = Response::success(
       "Settings loaded successfully".to_string(),
       serde_json::to_value(settings).unwrap(),
-    )
+    );
+    let _ = self
+      .appHandle
+      .emit("ResponseNotification", response.clone());
+    response
   }
 
   #[allow(non_snake_case)]
@@ -57,12 +61,22 @@ impl SettingsService {
       Ok(()) => {
         *self.sharedSettings.lock().unwrap() = settings.clone();
         self.updateServices(&settings, &currentSettings);
-        Response::success(
+        let response = Response::success(
           "Settings saved successfully".to_string(),
           serde_json::Value::Null,
-        )
+        );
+        let _ = self
+          .appHandle
+          .emit("ResponseNotification", response.clone());
+        response
       }
-      Err(e) => Response::error(format!("Failed to save settings: {}", e)),
+      Err(e) => {
+        let response = Response::error(format!("Failed to save settings: {}", e));
+        let _ = self
+          .appHandle
+          .emit("ResponseNotification", response.clone());
+        response
+      }
     }
   }
 

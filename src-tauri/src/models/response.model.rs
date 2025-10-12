@@ -2,7 +2,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
   Success,
@@ -11,7 +11,7 @@ pub enum Status {
   Error,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct Response {
   pub status: Status,
   pub message: String,

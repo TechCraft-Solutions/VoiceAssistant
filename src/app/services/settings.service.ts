@@ -13,15 +13,20 @@ export class SettingsService {
   constructor() {}
 
   async loadSettings(): Promise<SettingsData> {
-    const response: Response = await invoke("loadSettings");
-    if (response.status === "success") {
-      if (typeof response.data === "object" && response.data !== null) {
-        return response.data as SettingsData;
+    try {
+      const response: Response = await invoke("loadSettings");
+      if (response.status === "success") {
+        if (typeof response.data === "object" && response.data !== null) {
+          return response.data as SettingsData;
+        } else {
+          throw new Error("Invalid data format received from backend");
+        }
       } else {
-        throw new Error("Invalid data format received from backend");
+        throw new Error(response.message);
       }
-    } else {
-      throw new Error(response.message);
+    } catch (error) {
+      console.error("Error loading settings:", error);
+      throw error;
     }
   }
 

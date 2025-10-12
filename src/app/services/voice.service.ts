@@ -33,7 +33,12 @@ export class VoiceService {
       return response;
     } catch (error) {
       console.error("Error starting voice recognition:", error);
-      return { status: "error", message: `Failed to start voice recognition: ${error}`, data: "" };
+      const errorResponse = {
+        status: "error" as const,
+        message: `Failed to start voice recognition: ${error}`,
+        data: "",
+      };
+      return errorResponse;
     }
   }
 
@@ -46,7 +51,12 @@ export class VoiceService {
       return response;
     } catch (error) {
       console.error("Error stopping voice recognition:", error);
-      return { status: "error", message: `Failed to stop voice recognition: ${error}`, data: "" };
+      const errorResponse = {
+        status: "error" as const,
+        message: `Failed to stop voice recognition: ${error}`,
+        data: "",
+      };
+      return errorResponse;
     }
   }
 

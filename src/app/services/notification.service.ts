@@ -1,16 +1,46 @@
 /* sys lib */
-import { Injectable } from "@angular/core";
+import { Injectable, OnDestroy } from "@angular/core";
 import { BehaviorSubject, timer, Subscription } from "rxjs";
+import { listen } from "@tauri-apps/api/event";
 
 /* models */
 import { Notification, NOTIFICATION_DEFAULT_DURATION } from "@models/notification.model";
+import { Response } from "@models/response.model";
 
 @Injectable({
   providedIn: "root",
 })
-export class NotificationService {
+export class NotificationService implements OnDestroy {
   private notifications$ = new BehaviorSubject<Notification[]>([]);
   private dismissSubscriptions: { [id: string]: Subscription } = {};
+  private responseSubscription: Subscription = new Subscription();
+
+  constructor() {
+    this.setupListener();
+  }
+
+  ngOnDestroy() {
+    this.responseSubscription.unsubscribe();
+  }
+
+  private async setupListener() {
+    this.responseSubscription.add(
+      await listen<Response>("ResponseNotification", (event) => {
+        const response = event.payload;
+        const statusMap: { [key: string]: Notification["status"] } = {
+          success: "success",
+          error: "error",
+          info: "info",
+          warning: "warning",
+        };
+        this.show({
+          message: response.message,
+          status: statusMap[response.status] || "info",
+          duration: NOTIFICATION_DEFAULT_DURATION,
+        });
+      })
+    );
+  }
 
   get notifications() {
     return this.notifications$.asObservable();

@@ -2,7 +2,7 @@
 use serde_json::{from_str, to_value, Value};
 use std::process::Command as OsCommand;
 use std::sync::Mutex;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 /* helpers */
 use crate::helpers::file::FileHelper;
@@ -59,17 +59,23 @@ impl CommandService {
     match FileHelper::saveCommandsToFile(&app, &commands) {
       Ok(_) => {
         self.reloadCommands();
-        Response::new(
+        let response = Response::new(
           Status::Success,
           "Commands saved and reloaded successfully.".to_string(),
           Value::Null,
-        )
+        );
+        let _ = app.emit("ResponseNotification", response.clone());
+        response
       }
-      Err(e) => Response::new(
-        Status::Error,
-        format!("Failed to save commands: {}", e),
-        Value::Null,
-      ),
+      Err(e) => {
+        let response = Response::new(
+          Status::Error,
+          format!("Failed to save commands: {}", e),
+          Value::Null,
+        );
+        let _ = app.emit("ResponseNotification", response.clone());
+        response
+      }
     }
   }
 
@@ -79,17 +85,23 @@ impl CommandService {
       Ok(commandsJson) => {
         let commands: Vec<Command> = from_str(&commandsJson).unwrap_or_else(|_| vec![]);
         self.setCommands(commands);
-        Response::new(
+        let response = Response::new(
           Status::Success,
           "Commands loaded successfully.".to_string(),
           to_value(commandsJson).unwrap(),
-        )
+        );
+        let _ = app.emit("ResponseNotification", response.clone());
+        response
       }
-      Err(e) => Response::new(
-        Status::Error,
-        format!("Failed to load commands: {}", e),
-        Value::Null,
-      ),
+      Err(e) => {
+        let response = Response::new(
+          Status::Error,
+          format!("Failed to load commands: {}", e),
+          Value::Null,
+        );
+        let _ = app.emit("ResponseNotification", response.clone());
+        response
+      }
     }
   }
 
