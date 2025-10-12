@@ -1,10 +1,9 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use tauri::{AppHandle, Manager};
 use vosk::Model;
 
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
 pub enum Language {
   English,
   Russian,
@@ -18,57 +17,61 @@ impl Default for Language {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[allow(non_snake_case)]
+pub enum STTType {
+  Local,
+  Gemini,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[allow(non_snake_case)]
+pub struct LocalModel {
+  pub language: Language,
+  pub path: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[allow(non_snake_case)]
 pub struct VoiceConfig {
-  pub selectedLanguage: Language,
-  pub englishModelPath: String,
-  pub russianModelPath: String,
+  pub selectedSTT: STTType,
+  pub localModels: Vec<LocalModel>,
 }
 
 impl VoiceConfig {
   #[allow(non_snake_case)]
-  pub fn new(app: &AppHandle) -> Self {
-    let documentDir = app
-      .path()
-      .document_dir()
-      .expect("Failed to get documents directory");
-    let voskModelsDir = documentDir.join("vosk_models");
-
-    VoiceConfig {
-      selectedLanguage: Language::English,
-      englishModelPath: voskModelsDir
-        .join("vosk-model-small-en-us-0.15")
-        .to_string_lossy()
-        .to_string(),
-      russianModelPath: voskModelsDir
-        .join("vosk-model-small-ru-0.22")
-        .to_string_lossy()
-        .to_string(),
+  pub fn modelExists(&self, language: &Language) -> bool {
+    if let STTType::Local = self.selectedSTT {
+      for model in &self.localModels {
+        if &model.language == language {
+          return std::fs::metadata(&model.path).is_ok();
+        }
+      }
+      false
+    } else {
+      // For Gemini, assume always available or check API key separately
+      matches!(self.selectedSTT, STTType::Gemini)
     }
   }
 
   #[allow(non_snake_case)]
-  pub fn loadModel(&self, language: Language) -> Result<Arc<Model>, String> {
-    match language {
-      Language::English => {
-        if let Some(model) = Model::new(&self.englishModelPath) {
-          Ok(Arc::new(model))
-        } else {
-          Err(format!(
-            "Failed to load English model from: {}",
-            self.englishModelPath
-          ))
-        }
+  pub fn getModelPath(&self, language: &Language) -> Option<String> {
+    for model in &self.localModels {
+      if &model.language == language {
+        return Some(model.path.clone());
       }
-      Language::Russian => {
-        if let Some(model) = Model::new(&self.russianModelPath) {
-          Ok(Arc::new(model))
-        } else {
-          Err(format!(
-            "Failed to load Russian model from: {}",
-            self.russianModelPath
-          ))
-        }
+    }
+    None
+  }
+
+  #[allow(non_snake_case)]
+  pub fn loadModel(&self, language: &Language) -> Result<Arc<Model>, String> {
+    if let Some(path) = self.getModelPath(language) {
+      if let Some(model) = Model::new(&path) {
+        Ok(Arc::new(model))
+      } else {
+        Err(format!("Failed to load model from: {}", path))
       }
+    } else {
+      Err(format!("No model path for language {:?}", language))
     }
   }
 }
