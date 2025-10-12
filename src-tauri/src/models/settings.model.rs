@@ -4,14 +4,14 @@ use serde::{Deserialize, Serialize};
 /* models */
 use crate::models::voice_config::{Language, LocalModel, STTType, VoiceConfig};
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[allow(non_snake_case)]
 pub struct SettingsLocalModel {
   pub language: String,
   pub path: String,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[allow(non_snake_case)]
 pub struct SettingsModel {
   pub currentTheme: String,

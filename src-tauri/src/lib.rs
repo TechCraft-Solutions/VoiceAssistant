@@ -90,11 +90,6 @@ pub fn run() {
         settings.clone(),
       )));
 
-      settingsService
-        .lock()
-        .unwrap()
-        .updateServices(&initialSettings);
-
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
         settingsService.clone(),
         aiService.clone(),
