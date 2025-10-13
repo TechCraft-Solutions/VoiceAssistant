@@ -106,17 +106,24 @@ impl VoiceService {
       .default_input_device()
       .ok_or_else(|| "No default input device found".to_string())?;
 
-    let audioConfig = audioDevice
+    let supportedConfig = audioDevice
       .supported_input_configs()
       .map_err(|e| format!("Error querying audio configs: {}", e))?
       .find(|config| {
         config.channels() == 1
-          && config.sample_format() == SampleFormat::F32
           && config.min_sample_rate().0 <= 16000
           && config.max_sample_rate().0 >= 16000
+          && matches!(
+            config.sample_format(),
+            SampleFormat::F32 | SampleFormat::I16 | SampleFormat::U16
+          )
       })
-      .ok_or_else(|| "No compatible audio config found (1 channel, f32, 16kHz)".to_string())?
-      .with_sample_rate(cpal::SampleRate(16000));
+      .ok_or_else(|| {
+        "No compatible audio config found (1 channel, 16kHz, F32/I16/U16)".to_string()
+      })?;
+
+    let sampleFormat = supportedConfig.sample_format();
+    let audioConfig = supportedConfig.with_sample_rate(cpal::SampleRate(16000));
 
     let (activeModel, voiceRecognizer) = if matches!(voiceConfig.selectedSTT, STTType::Local) {
       if voiceConfig.modelExists(&Language::English) {
