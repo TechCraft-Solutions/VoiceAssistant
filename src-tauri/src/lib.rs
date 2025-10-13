@@ -53,26 +53,35 @@ pub fn run() {
 
       let commandService = Arc::new(Mutex::new(CommandService::new(appHandle.clone())));
 
-      let mut initialSettings = SettingsModel::default();
-      if let Ok(loadedSettings) = FileHelper::loadSettingsFromFile(&appHandle) {
-        initialSettings = loadedSettings;
-      }
+      let initialSettings = match FileHelper::loadSettingsFromFile(&appHandle) {
+        Ok(settings) => settings,
+        Err(e) => {
+          println!("Failed to load settings from file, using defaults: {}", e);
+          SettingsModel::default()
+        }
+      };
       let voiceConfig = initialSettings.toVoiceConfig();
-      let settings = Arc::new(Mutex::new(initialSettings.clone()));
+      let settings = Arc::new(Mutex::new(initialSettings));
 
       let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
 
       let aiService = Arc::new(TokioMutex::new(AiService::new(AiConfig::default())));
 
-      let voiceService = VoiceService::new(
+      let voiceServiceResult = VoiceService::new(
         &voiceConfig,
         commandService.clone(),
         ttsService.clone(),
         aiService.clone(),
         appHandle.clone(),
         settings.clone(),
-      )
-      .unwrap();
+      );
+      let voiceService = match voiceServiceResult {
+        Ok(service) => service,
+        Err(e) => {
+          println!("Failed to initialize VoiceService: {}", e);
+          panic!("Failed to initialize VoiceService: {}", e);
+        }
+      };
       let voiceServiceArc = Arc::new(Mutex::new(voiceService));
 
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(

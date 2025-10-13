@@ -59,8 +59,8 @@ impl SettingsModel {
   #[allow(non_snake_case)]
   pub fn toVoiceConfig(&self) -> VoiceConfig {
     let selectedSTT = match self.selectedSTT.as_str() {
-      "Local" => STTType::Local,
-      "Gemini" => STTType::Gemini,
+      "Local STT" => STTType::Local,
+      "Google STT" => STTType::Gemini,
       _ => STTType::Local,
     };
     let localModels = self
