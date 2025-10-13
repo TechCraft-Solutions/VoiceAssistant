@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::time::{sleep, Duration};
 use vosk::{CompleteResult, DecodingState, Model, PartialResult, Recognizer};
@@ -20,7 +20,7 @@ use crate::models::{
   command,
   response::{Response, Status},
   settings::SettingsModel,
-  voice_config::{Language, VoiceConfig},
+  voice_config::{Language, STTType, VoiceConfig},
 };
 
 /* services */
@@ -31,19 +31,19 @@ type AiServiceMutex = TokioMutex<AiService>;
 type TtsServiceMutex = TokioMutex<TtsService>;
 
 const WAKE_WORD_RESPONSES: &[&str] = &[
-  "listen.wav",
-  "yes_sir.wav",
-  "your_service.wav",
-  "can_help.wav",
-  "ready_commands.wav",
+  "audio/listen.wav",
+  "audio/yes_sir.wav",
+  "audio/your_service.wav",
+  "audio/can_help.wav",
+  "audio/ready_commands.wav",
 ];
 
 const COMMAND_CONFIRMATION_PHRASES: &[&str] = &[
-  "yes_sir.wav",
-  "doing_it.wav",
-  "affirmative.wav",
-  "roger_that.wav",
-  "understood.wav",
+  "audio/yes_sir.wav",
+  "audio/doing_it.wav",
+  "audio/affirmative.wav",
+  "audio/roger_that.wav",
+  "audio/understood.wav",
 ];
 
 #[derive(Clone, Serialize)]
@@ -78,8 +78,8 @@ enum TtsCommand {
 pub struct VoiceService {
   voiceConfig: VoiceConfig,
   currentLanguage: Language,
-  activeModel: Arc<Model>,
-  voiceRecognizer: Arc<Mutex<Recognizer>>,
+  activeModel: Option<Arc<Model>>,
+  voiceRecognizer: Option<Arc<Mutex<Recognizer>>>,
   audioDevice: cpal::Device,
   audioConfig: cpal::SupportedStreamConfig,
   stopTx: Arc<Mutex<Option<mpsc::Sender<()>>>>,
@@ -101,12 +101,6 @@ impl VoiceService {
     appHandle: AppHandle,
     voiceSettings: Arc<Mutex<SettingsModel>>,
   ) -> Result<Self, String> {
-    let activeModel = voiceConfig.loadModel(voiceConfig.selectedLanguage.clone())?;
-
-    let voiceRecognizer = Recognizer::new(&activeModel, 16000.0)
-      .ok_or_else(|| "Failed to create Vosk recognizer".to_string())?;
-    let voiceRecognizerArc = Arc::new(Mutex::new(voiceRecognizer));
-
     let host = cpal::default_host();
     let audioDevice = host
       .default_input_device()
@@ -124,11 +118,34 @@ impl VoiceService {
       .ok_or_else(|| "No compatible audio config found (1 channel, f32, 16kHz)".to_string())?
       .with_sample_rate(cpal::SampleRate(16000));
 
+    let (activeModel, voiceRecognizer) = if matches!(voiceConfig.selectedSTT, STTType::Local) {
+      if voiceConfig.modelExists(&Language::English) {
+        match voiceConfig.loadModel(&Language::English) {
+          Ok(model) => {
+            let recognizer = Recognizer::new(&model, 16000.0)
+              .ok_or_else(|| "Failed to create Vosk recognizer".to_string())?;
+            (Some(model), Some(Arc::new(Mutex::new(recognizer))))
+          }
+          Err(err) => {
+            println!("Warning: Failed to load STT model: {}", err);
+            println!("STT functionality will be disabled.");
+            (None, None)
+          }
+        }
+      } else {
+        println!("Warning: Local STT models not found in the registered paths. STT functionality will be disabled. Specify model paths in settings to enable Local STT.");
+        (None, None)
+      }
+    } else {
+      // For non-local STT (like Google STT/Gemini), no local model loading needed
+      (None, None)
+    };
+
     Ok(VoiceService {
       voiceConfig: voiceConfig.clone(),
-      currentLanguage: voiceConfig.selectedLanguage.clone(),
+      currentLanguage: Language::English,
       activeModel,
-      voiceRecognizer: voiceRecognizerArc,
+      voiceRecognizer,
       audioDevice,
       audioConfig,
       commandService,
@@ -156,23 +173,89 @@ impl VoiceService {
     if language == self.currentLanguage {
       return Ok(());
     }
-    let model = self.voiceConfig.loadModel(language.clone())?;
-    self.activeModel = model;
-    let newVoiceRecognizer = Recognizer::new(&self.activeModel, 16000.0).ok_or_else(|| {
-      format!(
-        "Failed to create Vosk recognizer for language: {:?}",
+    if self.voiceConfig.modelExists(&language) {
+      match self.voiceConfig.loadModel(&language.clone()) {
+        Ok(model) => {
+          self.activeModel = Some(model.clone());
+          let newVoiceRecognizer = Recognizer::new(&model, 16000.0).ok_or_else(|| {
+            format!(
+              "Failed to create Vosk recognizer for language: {:?}",
+              language
+            )
+          })?;
+          if let Some(ref voice_recognizer) = self.voiceRecognizer {
+            *voice_recognizer.lock().unwrap() = newVoiceRecognizer;
+          }
+          self.currentLanguage = language;
+          Ok(())
+        }
+        Err(e) => {
+          println!("Failed to load model for language {:?}: {}", language, e);
+          Ok(())
+        }
+      }
+    } else {
+      println!(
+        "Warning: Model for language {:?} not found. STT functionality will be disabled.",
         language
-      )
-    })?;
-    *self.voiceRecognizer.lock().unwrap() = newVoiceRecognizer;
-    self.currentLanguage = language;
-    Ok(())
+      );
+      Ok(())
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub fn updateVoiceConfig(&mut self, voiceConfig: &VoiceConfig) -> Result<(), String> {
+    self.voiceConfig = voiceConfig.clone();
+
+    if voiceConfig.modelExists(&self.currentLanguage) {
+      match voiceConfig.loadModel(&self.currentLanguage) {
+        Ok(model) => {
+          let recognizer = Recognizer::new(&model, 16000.0)
+            .ok_or_else(|| "Failed to create Vosk recognizer".to_string())?;
+          self.activeModel = Some(model);
+          self.voiceRecognizer = Some(Arc::new(Mutex::new(recognizer)));
+          println!(
+            "Successfully loaded STT model for language: {:?}",
+            self.currentLanguage
+          );
+          Ok(())
+        }
+        Err(err) => {
+          println!(
+            "Warning: Failed to load STT model for {:?}: {}",
+            self.currentLanguage, err
+          );
+          println!("STT functionality will be disabled.");
+          self.activeModel = None;
+          self.voiceRecognizer = None;
+          Err(format!(
+            "Failed to load model for language {:?}: {}",
+            self.currentLanguage, err
+          ))
+        }
+      }
+    } else {
+      println!(
+        "Warning: No model path specified for language {:?}. STT functionality will be disabled.",
+        self.currentLanguage
+      );
+      self.activeModel = None;
+      self.voiceRecognizer = None;
+      Err(format!(
+        "No model path for language {:?}",
+        self.currentLanguage
+      ))
+    }
   }
 
   #[allow(non_snake_case)]
   pub fn startRecognition(&mut self) -> Response {
     if self.stopTx.lock().unwrap().is_some() {
-      return Response::info("Voice recognition already active.".to_string(), Value::Null);
+      let response = Response::info("Voice recognition already active.".to_string(), Value::Null);
+      let _ = self
+        .appHandle
+        .emit("ResponseNotification", response.clone());
+      return response;
     }
 
     let voiceRecognizerClone = self.voiceRecognizer.clone();
@@ -190,20 +273,28 @@ impl VoiceService {
     let ttsServiceCloneForTask = ttsServiceClone.clone();
     let commandServiceForTask = commandServiceClone.clone();
 
+    let appHandleCloneForTts = appHandleClone.clone();
     tokio::spawn(async move {
       let handle = tokio::runtime::Handle::current();
+      let appHandleRef = appHandleCloneForTts;
       tokio::task::spawn_blocking(move || loop {
         match ttsRx.recv() {
           Ok(command) => {
             let ttsServiceCloneForTask = ttsServiceCloneForTask.clone();
             let commandServiceForTask = commandServiceForTask.clone();
+            let appHandleForAsync = appHandleRef.clone();
             handle.spawn(async move {
               match command {
                 TtsCommand::PlayFile(fileName) => {
-                  let resolvedPath = std::env::current_dir()
-                    .unwrap()
-                    .join("assets")
-                    .join(fileName);
+                  let resolvedPath = appHandleForAsync
+                    .path()
+                    .resolve(fileName, tauri::path::BaseDirectory::Resource)
+                    .map_err(|e| format!("Failed to resolve resource path: {}", e))
+                    .unwrap();
+                  // .resource_dir()
+                  // .unwrap()
+                  // .join("resources")
+                  // .join(fileName);
                   if !resolvedPath.exists() {
                     println!("TTS: File does not exist: {}", resolvedPath.display());
                   } else {
@@ -212,10 +303,15 @@ impl VoiceService {
                   }
                 }
                 TtsCommand::PlayConfirmation(fileName, commandsToExecute) => {
-                  let resolvedPath = std::env::current_dir()
-                    .unwrap()
-                    .join("assets")
-                    .join(fileName);
+                  let resolvedPath = appHandleForAsync
+                    .path()
+                    .resolve(fileName, tauri::path::BaseDirectory::Resource)
+                    .map_err(|e| format!("Failed to resolve resource path: {}", e))
+                    .unwrap();
+                  // .resource_dir()
+                  // .unwrap()
+                  // .join("resources")
+                  // .join(fileName);
                   if !resolvedPath.exists() {
                     println!("TTS: Conf File does not exist: {}", resolvedPath.display());
                   } else {
@@ -228,8 +324,30 @@ impl VoiceService {
                     let executionResult = serviceLock.executeCommand(&commandPart);
                     drop(serviceLock);
                     if let Some(result) = executionResult {
+                      let status = if result.contains("Error") {
+                        "error"
+                      } else {
+                        "success"
+                      };
+                      let responseData = serde_json::json!({
+                        "operation": "command_execution",
+                        "command": commandPart,
+                        "result": result
+                      });
+                      let notification = Response::new(
+                        match status {
+                          "success" => Status::Success,
+                          "error" => Status::Error,
+                          _ => Status::Info,
+                        },
+                        result.clone(),
+                        responseData,
+                      );
+                      let _ = appHandleForAsync.emit("ResponseNotification", notification);
                       if result.contains("Error") {
                         println!("TTS: Command execution failed: {}", result);
+                      } else {
+                        println!("TTS: Command executed: {}", result);
                       }
                     }
                   }
@@ -242,6 +360,8 @@ impl VoiceService {
                   let mut aiServiceLock = aiService.lock().await;
                   let aiResponse = aiServiceLock.generateText(&prompt).await;
                   drop(aiServiceLock);
+
+                  let _ = appHandleForAsync.emit("ResponseNotification", aiResponse.clone());
 
                   let isSuccess = matches!(aiResponse.status, Status::Success);
                   if isSuccess {
@@ -287,7 +407,10 @@ impl VoiceService {
         .build_input_stream(
           &audioConfigClone.into(),
           move |data: &[f32], _: &cpal::InputCallbackInfo| {
-            let mut voiceRecognizer = voiceRecognizerClone.lock().unwrap();
+            if voiceRecognizerClone.is_none() {
+              return;
+            }
+            let mut voiceRecognizer = voiceRecognizerClone.as_ref().unwrap().lock().unwrap();
             let i16Data: Vec<i16> = data
               .iter()
               .map(|&sample| (sample * 32767.0) as i16)
@@ -342,7 +465,8 @@ impl VoiceService {
                   let textLower = recognizedText.to_lowercase();
 
                   if textLower.contains("stop listen") {
-                    let _ = ttsTxClone.send(TtsCommand::PlayFile("understood.wav".to_string()));
+                    let _ =
+                      ttsTxClone.send(TtsCommand::PlayFile("audio/understood.wav".to_string()));
                     let _ = appHandleClone.emit("VoskStateChanged", Payload { isListening: false });
                     if let Some(stopper) = stopTxArc.lock().unwrap().take() {
                       let _ = stopper.send(());
@@ -352,7 +476,7 @@ impl VoiceService {
 
                   if textLower.contains("switch to chat") {
                     currentState = ListeningState::ChatMode;
-                    let _ = ttsTxClone.send(TtsCommand::PlayFile("can_help.wav".to_string()));
+                    let _ = ttsTxClone.send(TtsCommand::PlayFile("audio/can_help.wav".to_string()));
                   }
 
                   let commandsLock = commandServiceClone.lock().unwrap();
@@ -381,9 +505,9 @@ impl VoiceService {
                     currentState = ListeningState::CommandMode {
                       startTime: std::time::Instant::now(),
                     };
-                    let _ = ttsTxClone.send(TtsCommand::PlayFile("can_help.wav".to_string()));
+                    let _ = ttsTxClone.send(TtsCommand::PlayFile("audio/can_help.wav".to_string()));
                   } else if recognizedText.to_lowercase().contains(&wakeWord) {
-                    let _ = ttsTxClone.send(TtsCommand::PlayFile("can_help.wav".to_string()));
+                    let _ = ttsTxClone.send(TtsCommand::PlayFile("audio/can_help.wav".to_string()));
                   } else if textLower.contains("stop speech") {
                     println!("Stopping speech 1");
                     let _ = ttsTxClone.send(TtsCommand::StopSpeech(ttsServiceClone.clone()));
@@ -415,25 +539,41 @@ impl VoiceService {
     });
 
     *self.stopTx.lock().unwrap() = Some(stopTx);
+    let response = Response::success("Voice recognition initiated".to_string(), Value::Null);
+    let _ = self
+      .appHandle
+      .emit("ResponseNotification", response.clone());
     let _ = self
       .appHandle
       .emit("VoskStateChanged", Payload { isListening: true });
 
-    Response::success("Voice recognition initiated".to_string(), Value::Null)
+    response
   }
 
   #[allow(non_snake_case)]
   pub fn stopRecognition(&mut self) -> Response {
     if let Some(stopTx) = self.stopTx.lock().unwrap().take() {
       if stopTx.send(()).is_err() {
-        return Response::error("Failed to send stop signal".to_string());
+        let response = Response::error("Failed to send stop signal".to_string());
+        let _ = self
+          .appHandle
+          .emit("ResponseNotification", response.clone());
+        return response;
       }
+      let response = Response::success("Voice recognition halted".to_string(), Value::Null);
+      let _ = self
+        .appHandle
+        .emit("ResponseNotification", response.clone());
       let _ = self
         .appHandle
         .emit("VoskStateChanged", Payload { isListening: false });
-      Response::success("Voice recognition halted".to_string(), Value::Null)
+      response
     } else {
-      Response::info("Voice recognition not running".to_string(), Value::Null)
+      let response = Response::info("Voice recognition not running".to_string(), Value::Null);
+      let _ = self
+        .appHandle
+        .emit("ResponseNotification", response.clone());
+      response
     }
   }
 }
