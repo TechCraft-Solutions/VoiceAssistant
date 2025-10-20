@@ -109,9 +109,11 @@ impl CommandService {
   pub fn executeCommand(&self, voiceInput: &str) -> Option<String> {
     let commands = self.commands.lock().unwrap();
     for command in commands.iter() {
-      if voiceInput.to_lowercase() == command.triggerPhrase.to_lowercase() {
-        println!("Executing command: {}", command.name);
-        return self.executeByType(command);
+      for phrase in &command.triggerPhrases {
+        if voiceInput.to_lowercase() == phrase.phrase.to_lowercase() {
+          println!("Executing command: {}", command.name);
+          return self.executeByType(command);
+        }
       }
     }
     None

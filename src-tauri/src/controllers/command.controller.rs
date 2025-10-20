@@ -1,6 +1,7 @@
 /* sys lib */
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use tauri::AppHandle;
+use tokio::sync::Mutex;
 
 /* models */
 use crate::models::response::Response;
@@ -20,14 +21,14 @@ impl CommandController {
   }
 
   #[allow(non_snake_case)]
-  pub fn saveCommands(&self, app: AppHandle, commands: String) -> Response {
-    let executor = self.commandService.lock().unwrap();
+  pub async fn saveCommands(&self, app: AppHandle, commands: String) -> Response {
+    let executor = self.commandService.lock().await;
     executor.saveCommands(app, commands)
   }
 
   #[allow(non_snake_case)]
-  pub fn loadCommands(&self, app: AppHandle) -> Response {
-    let executor = self.commandService.lock().unwrap();
+  pub async fn loadCommands(&self, app: AppHandle) -> Response {
+    let executor = self.commandService.lock().await;
     executor.loadCommands(app)
   }
 }

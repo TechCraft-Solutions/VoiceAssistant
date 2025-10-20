@@ -13,12 +13,12 @@ pub async fn saveCommands(
   commands: String,
 ) -> Result<Response, String> {
   let controller = state.commandController.lock().await;
-  Ok(controller.saveCommands(app, commands))
+  Ok(controller.saveCommands(app, commands).await)
 }
 
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn loadCommands(app: AppHandle, state: State<'_, AppState>) -> Result<Response, String> {
   let controller = state.commandController.lock().await;
-  Ok(controller.loadCommands(app))
+  Ok(controller.loadCommands(app).await)
 }
