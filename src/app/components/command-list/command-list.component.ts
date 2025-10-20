@@ -7,7 +7,7 @@ import { DragDropModule, CdkDragDrop } from "@angular/cdk/drag-drop";
 import { MatIconModule } from "@angular/material/icon";
 
 /* models */
-import { Command } from "@models/command.model";
+import { Command, Language } from "@models/command.model";
 
 /* components */
 import { CommandItemComponent } from "@components/command-item/command-item.component";
@@ -20,6 +20,7 @@ import { CommandItemComponent } from "@components/command-item/command-item.comp
 })
 export class CommandListComponent {
   @Input() commands: Command[] = [];
+  @Input() selectedLanguage: Language = "English";
   @Output() edit = new EventEmitter<Command>();
   @Output() delete = new EventEmitter<string>();
   @Output() dropped = new EventEmitter<CdkDragDrop<Command[]>>();

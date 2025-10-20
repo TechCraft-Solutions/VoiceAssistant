@@ -19,13 +19,6 @@ export class CommandService {
       const commandsJson = response.data as string;
       let commands: any[] = commandsJson ? JSON.parse(commandsJson) : [];
 
-      commands.forEach((cmd, index) => {
-        if (cmd.position === undefined) {
-          cmd.position = index;
-        }
-      });
-
-      commands.sort((a: Command, b: Command) => a.position - b.position);
       return commands;
     } else {
       throw new Error(`Failed to load commands: ${response.message}`);

@@ -2,6 +2,7 @@
   @for (command of commands; track command.id) {
     <app-command-item
       [command]="command"
+      [selectedLanguage]="selectedLanguage"
       (edit)="onEdit(command)"
       (delete)="onDelete(command.id)"
     />

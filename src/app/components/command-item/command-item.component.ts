@@ -7,7 +7,7 @@ import { DragDropModule } from "@angular/cdk/drag-drop";
 import { MatIconModule } from "@angular/material/icon";
 
 /* models */
-import { Command } from "@models/command.model";
+import { Command, Language } from "@models/command.model";
 
 @Component({
   selector: "app-command-item",
@@ -19,12 +19,18 @@ export class CommandItemComponent {
   @Input() command: Command = {
     id: "",
     name: "",
-    triggerPhrase: "",
+    triggerPhrases: [],
     target: "",
     commandType: "open",
-    position: 0,
   };
+  @Input() selectedLanguage!: Language;
 
   @Output() edit = new EventEmitter<Command>();
   @Output() delete = new EventEmitter<string>();
+
+  getPhrase(): string {
+    return (
+      this.command.triggerPhrases.find((p) => p.language === this.selectedLanguage)?.phrase || ""
+    );
+  }
 }

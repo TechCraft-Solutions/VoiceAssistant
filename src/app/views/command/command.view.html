@@ -25,6 +25,7 @@
     @if (commands.length > 0) {
       <app-command-list
         [commands]="commands"
+        [selectedLanguage]="selectedLanguage"
         (edit)="editCommand($event)"
         (delete)="deleteCommand($event)"
         (dropped)="drop($event)"

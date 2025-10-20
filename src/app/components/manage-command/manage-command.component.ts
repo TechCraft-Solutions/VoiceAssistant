@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, Input, Output, EventEmitter } from "@angular/core";
+import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 
@@ -27,21 +27,39 @@ import { Command } from "@models/command.model";
   ],
   templateUrl: "./manage-command.component.html",
 })
-export class ManageCommandComponent {
+export class ManageCommandComponent implements OnChanges {
   @Input() showModal: boolean = false;
   @Input() isEditing: boolean = false;
   @Input() currentCommand: Command | Omit<Command, "id"> = {
     name: "",
-    triggerPhrase: "",
+    triggerPhrases: [],
     target: "",
     commandType: "open",
-    position: 0,
   };
 
   @Output() closeModal = new EventEmitter<void>();
   @Output() save = new EventEmitter<Command | Omit<Command, "id">>();
 
+  englishPhrase: string = "";
+  russianPhrase: string = "";
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes["isEditing"] && this.isEditing && "triggerPhrases" in this.currentCommand) {
+      this.englishPhrase =
+        this.currentCommand.triggerPhrases.find((p) => p.language === "English")?.phrase || "";
+      this.russianPhrase =
+        this.currentCommand.triggerPhrases.find((p) => p.language === "Russian")?.phrase || "";
+    } else {
+      this.englishPhrase = "";
+      this.russianPhrase = "";
+    }
+  }
+
   onSubmit(): void {
+    this.currentCommand.triggerPhrases = [
+      { language: "English", phrase: this.englishPhrase },
+      { language: "Russian", phrase: this.russianPhrase },
+    ];
     this.save.emit(this.currentCommand);
   }
 

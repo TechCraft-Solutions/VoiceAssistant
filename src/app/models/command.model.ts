@@ -1,8 +1,14 @@
+export interface TriggerPhrase {
+  language: Language;
+  phrase: string;
+}
+
+export type Language = "English" | "Russian";
+
 export interface Command {
   id: string;
   name: string;
-  triggerPhrase: string;
+  triggerPhrases: TriggerPhrase[];
   target: string;
   commandType: "open" | "close" | "other";
-  position: number;
 }

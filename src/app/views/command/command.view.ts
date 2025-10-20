@@ -13,9 +13,10 @@ import { CommandListComponent } from "@components/command-list/command-list.comp
 
 /* services */
 import { CommandService } from "@services/command.service";
+import { SettingsService } from "@services/settings.service";
 
 /* models */
-import { Command } from "@models/command.model";
+import { Command, Language } from "@models/command.model";
 
 @Component({
   selector: "app-command-view",
@@ -35,18 +36,27 @@ export class CommandView implements OnInit {
   commands: Command[] = [];
   currentCommand: Command | Omit<Command, "id"> = {
     name: "",
-    triggerPhrase: "",
+    triggerPhrases: [],
     target: "",
     commandType: "open",
-    position: 0,
   };
   isEditing: boolean = false;
   showCommandModal: boolean = false;
+  selectedLanguage: Language = "English";
 
-  constructor(private commandService: CommandService) {}
+  constructor(
+    private commandService: CommandService,
+    private settingsService: SettingsService
+  ) {}
 
-  ngOnInit(): void {
-    this.loadCommands();
+  async ngOnInit(): Promise<void> {
+    try {
+      const settings = await this.settingsService.loadSettings();
+      this.selectedLanguage = settings.selectedVoiceLanguage as Language;
+    } catch (e) {
+      console.error("Failed to load settings", e);
+    }
+    await this.loadCommands();
   }
 
   async loadCommands(): Promise<void> {
@@ -78,24 +88,15 @@ export class CommandView implements OnInit {
 
   drop(event: CdkDragDrop<Command[]>): void {
     moveItemInArray(this.commands, event.previousIndex, event.currentIndex);
-    this.saveCommandOrder();
-  }
-
-  async saveCommandOrder(): Promise<void> {
-    this.commands.forEach((cmd, index) => {
-      cmd.position = index;
-    });
-    await this.commandService.saveCommands(this.commands);
   }
 
   openCommandModal(): void {
     this.isEditing = false;
     this.currentCommand = {
       name: "",
-      triggerPhrase: "",
+      triggerPhrases: [],
       target: "",
       commandType: "open",
-      position: this.commands.length,
     };
     this.showCommandModal = true;
   }
@@ -108,10 +109,9 @@ export class CommandView implements OnInit {
   resetForm(): void {
     this.currentCommand = {
       name: "",
-      triggerPhrase: "",
+      triggerPhrases: [],
       target: "",
       commandType: "open",
-      position: 0,
     };
     this.isEditing = false;
   }
