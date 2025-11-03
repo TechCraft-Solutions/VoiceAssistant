@@ -1,14 +1,14 @@
-/* sys lib */
-use std::sync::Arc;
-use tauri::Manager;
-use tokio::sync::Mutex as TokioMutex;
-
 /* imports */
 pub mod controllers;
 pub mod helpers;
 pub mod models;
 pub mod routes;
 pub mod services;
+
+/* sys lib */
+use std::sync::Arc;
+use tauri::Manager;
+use tokio::sync::Mutex as TokioMutex;
 
 /* routes */
 use routes::{
