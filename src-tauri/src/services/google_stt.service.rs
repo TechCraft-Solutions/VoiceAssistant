@@ -1,0 +1,130 @@
+/* sys lib */
+use base64::{engine::general_purpose, Engine as _};
+use reqwest::Client;
+use serde::Deserialize;
+
+#[derive(Debug, Deserialize)]
+struct SpeechResponse {
+  results: Option<Vec<SpeechResult>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SpeechResult {
+  alternatives: Vec<Alternative>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Alternative {
+  transcript: String,
+  confidence: f32,
+}
+
+#[derive(Clone)]
+#[allow(non_snake_case)]
+pub struct GoogleSTTService {
+  client: Client,
+  apiKey: String,
+}
+
+impl GoogleSTTService {
+  #[allow(non_snake_case)]
+  pub fn new(apiKey: String) -> Self {
+    GoogleSTTService {
+      client: Client::new(),
+      apiKey,
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn recognize_speech(
+    &self,
+    audio_bytes: &[i16],
+    language: &str,
+  ) -> Result<String, String> {
+    let mut wavData = Vec::new();
+    let channels = 1u16;
+    let sampleRate = 16000u32;
+    let bitsPerSample = 16u16;
+    let byteRate = (sampleRate * channels as u32 * (bitsPerSample / 8) as u32) as u32;
+    let blockAlign = (channels * (bitsPerSample / 8)) as u16;
+    let data_size = (audio_bytes.len() * 2) as u32;
+
+    wavData.extend_from_slice(b"RIFF");
+    wavData.extend_from_slice(&(36 + data_size).to_le_bytes());
+    wavData.extend_from_slice(b"WAVE");
+    wavData.extend_from_slice(b"fmt ");
+    wavData.extend_from_slice(&16u32.to_le_bytes());
+    wavData.extend_from_slice(&1u16.to_le_bytes());
+    wavData.extend_from_slice(&(channels as u16).to_le_bytes());
+    wavData.extend_from_slice(&(sampleRate as u32).to_le_bytes());
+    wavData.extend_from_slice(&byteRate.to_le_bytes());
+    wavData.extend_from_slice(&blockAlign.to_le_bytes());
+    wavData.extend_from_slice(&(bitsPerSample as u16).to_le_bytes());
+    wavData.extend_from_slice(b"data");
+    wavData.extend_from_slice(&data_size.to_le_bytes());
+
+    for &sample in audio_bytes {
+      wavData.extend_from_slice(&sample.to_le_bytes());
+    }
+
+    let audioContent = general_purpose::STANDARD.encode(&wavData);
+
+    let languageCode = match language {
+      "English" => "en-US",
+      "Russian" => "ru-RU",
+      _ => "en-US",
+    };
+
+    let requestBody = serde_json::json!({
+      "config": {
+      "encoding": "LINEAR16",
+      "sampleRateHertz": 16000,
+      "languageCode": languageCode,
+      "enableAutomaticPunctuation": true,
+      "model": "default"
+    },
+    "audio": {
+      "content": audioContent
+    }
+    });
+
+    let url = format!(
+      "https://speech.googleapis.com/v1/speech:recognize?key={}",
+      self.apiKey
+    );
+
+    let response = self
+      .client
+      .post(&url)
+      .json(&requestBody)
+      .send()
+      .await
+      .map_err(|e| format!("Failed to send request to Google Speech API: {}", e))?;
+
+    if response.status().is_success() {
+      let jsonResponse: SpeechResponse = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
+
+      if let Some(results) = jsonResponse.results {
+        if let Some(first_result) = results.first() {
+          if let Some(first_alt) = first_result.alternatives.first() {
+            return Ok(first_alt.transcript.clone());
+          }
+        }
+      }
+      Err("No transcription found in response".to_string())
+    } else {
+      let status = response.status();
+      let errorText = response
+        .text()
+        .await
+        .unwrap_or_else(|_| "Unknown error".to_string());
+      Err(format!(
+        "Google Speech API returned an error: Status {} - {}",
+        status, errorText
+      ))
+    }
+  }
+}
