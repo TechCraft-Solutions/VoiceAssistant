@@ -10,5 +10,6 @@ export interface Command {
   name: string;
   triggerPhrases: TriggerPhrase[];
   target: string;
-  commandType: "open" | "close" | "other";
+  commandType: "open" | "close" | "other" | "programmatic";
+  isProgrammatic?: boolean;
 }
