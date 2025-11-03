@@ -180,7 +180,6 @@ impl CommandService {
     for command in commands.iter() {
       for phrase in &command.triggerPhrases {
         if voiceInput.to_lowercase() == phrase.phrase.to_lowercase() {
-          println!("Executing command: {}", command.name);
           return self.executeByType(command);
         }
       }

@@ -355,7 +355,6 @@ async fn voiceRecognitionLoop(
             Ok(DecodingState::Running) => {
               let partial = rec.partial_result().partial.trim();
               if !partial.is_empty() {
-                print!("\r⋯ {}", partial);
                 std::io::Write::flush(&mut std::io::stdout()).ok();
               }
             }
@@ -510,10 +509,7 @@ async fn handleText(
 
       if !matchedCommands.is_empty() {
         let commandSvc = commandService.lock().await;
-        for cmd in matchedCommands {
-          println!("Executing command: {:?}", cmd);
-          commandSvc.executeCommand(result);
-        }
+        commandSvc.executeCommand(result);
 
         let audioFile = appHandle
           .path()
