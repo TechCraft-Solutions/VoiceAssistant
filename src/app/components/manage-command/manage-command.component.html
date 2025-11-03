@@ -1,7 +1,7 @@
 @if (showModal) {
   <div class="fixed inset-0 flex items-center justify-center z-50 bg-black/50">
     <div
-      class="p-6 rounded-lg bg-gray-400 dark:bg-zinc-900 shadow-lg max-w-5xl w-full sm:w-2/3 md:w-1/2 relative"
+      class="p-6 rounded-lg bg-white dark:bg-gray-700 shadow-lg max-w-5xl w-full sm:w-2/3 md:w-1/2 relative"
     >
       <button (click)="onClose()" class="absolute top-3 right-3 cursor-pointer">
         <mat-icon fontIcon="close" />
@@ -71,10 +71,19 @@
           </mat-form-field>
         </div>
         <div class="flex justify-end space-x-2">
-          <button mat-raised-button color="primary" type="submit">
+          <button
+            class="px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
+            type="submit"
+          >
             {{ isEditing ? "Update Command" : "Add Command" }}
           </button>
-          <button mat-button color="warn" type="button" (click)="onCancel()">Cancel</button>
+          <button
+            class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
+            type="button"
+            (click)="onCancel()"
+          >
+            Cancel
+          </button>
         </div>
       </form>
     </div>
