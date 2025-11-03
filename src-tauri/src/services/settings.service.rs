@@ -7,7 +7,7 @@ use tokio::sync::Mutex as TokioMutex;
 use crate::helpers::file::FileHelper;
 
 /* models */
-use crate::models::{response::Response, settings::SettingsModel, voice_config::Language};
+use crate::models::{response::Response, settings::SettingsModel};
 
 /* services */
 use crate::services::{ai::AiService, tts::TtsService, voice::VoiceService};
@@ -15,20 +15,20 @@ use crate::services::{ai::AiService, tts::TtsService, voice::VoiceService};
 #[allow(non_snake_case)]
 pub struct SettingsService {
   appHandle: AppHandle,
-  voiceService: Arc<std::sync::Mutex<VoiceService>>,
+  voiceService: Arc<tokio::sync::Mutex<VoiceService>>,
   ttsService: Arc<TokioMutex<TtsService>>,
   aiService: Arc<TokioMutex<AiService>>,
-  sharedSettings: Arc<std::sync::Mutex<SettingsModel>>,
+  sharedSettings: Arc<TokioMutex<SettingsModel>>,
 }
 
 impl SettingsService {
   #[allow(non_snake_case)]
   pub fn new(
     appHandle: AppHandle,
-    voiceService: Arc<std::sync::Mutex<VoiceService>>,
+    voiceService: Arc<tokio::sync::Mutex<VoiceService>>,
     ttsService: Arc<TokioMutex<TtsService>>,
     aiService: Arc<TokioMutex<AiService>>,
-    sharedSettings: Arc<std::sync::Mutex<SettingsModel>>,
+    sharedSettings: Arc<TokioMutex<SettingsModel>>,
   ) -> Self {
     Self {
       appHandle,
@@ -40,9 +40,10 @@ impl SettingsService {
   }
 
   #[allow(non_snake_case)]
-  pub fn loadSettings(&mut self) -> Response {
+  pub async fn loadSettings(&self) -> Response {
     let settings = FileHelper::loadSettingsFromFile(&self.appHandle).unwrap_or_default();
-    *self.sharedSettings.lock().unwrap() = settings.clone();
+    let mut sharedSettingsLock = self.sharedSettings.lock().await;
+    *sharedSettingsLock = settings.clone();
     let response = Response::success(
       "Settings loaded successfully".to_string(),
       serde_json::to_value(settings).unwrap(),
@@ -54,12 +55,17 @@ impl SettingsService {
   }
 
   #[allow(non_snake_case)]
-  pub fn saveSettings(&mut self, settings: SettingsModel) -> Response {
-    let currentSettings = self.sharedSettings.lock().unwrap().clone();
+  pub async fn saveSettings(&self, settings: SettingsModel) -> Response {
+    let currentSettings = {
+      let guard = self.sharedSettings.lock().await;
+      guard.clone()
+    };
 
     match FileHelper::saveSettingsToFile(&self.appHandle, &settings) {
       Ok(()) => {
-        *self.sharedSettings.lock().unwrap() = settings.clone();
+        let mut sharedSettingsLock = self.sharedSettings.lock().await;
+        *sharedSettingsLock = settings.clone();
+        drop(sharedSettingsLock);
         self.updateServices(&settings, &currentSettings);
         let response = Response::success(
           "Settings saved successfully".to_string(),
@@ -81,38 +87,19 @@ impl SettingsService {
   }
 
   #[allow(non_snake_case)]
-  pub fn updateServices(&mut self, settings: &SettingsModel, currentSettings: &SettingsModel) {
+  pub fn updateServices(&self, settings: &SettingsModel, _currentSettings: &SettingsModel) {
     let keys = settings.getKeys();
-    let mut voiceConfigChanged = false;
-    let mut languageChanged = false;
-    let mut sttTypeChanged = false;
-
-    if currentSettings.localSttModels != settings.localSttModels {
-      voiceConfigChanged = true;
-    }
-    if currentSettings.selectedVoiceLanguage != settings.selectedVoiceLanguage {
-      languageChanged = true;
-    }
-    if currentSettings.selectedSTT != settings.selectedSTT {
-      sttTypeChanged = true;
-    }
 
     for key in &keys {
       match *key {
         "currentTheme" => {}
         "selectedVoiceLanguage" => {
-          if languageChanged {
-            let value = &settings.selectedVoiceLanguage;
-            let lang = match value.as_str() {
-              "English" => Some(Language::English),
-              "Russian" => Some(Language::Russian),
-              _ => None,
-            };
-            if let Some(lang) = lang {
-              let mut voiceServiceLock = self.voiceService.lock().unwrap();
-              voiceServiceLock.setLanguage(lang).unwrap_or_else(|_| {});
-            }
-          }
+          let voiceServiceClone = self.voiceService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut voiceServiceLock = voiceServiceClone.lock().await;
+            voiceServiceLock.setFromSettings(&settingsClone);
+          });
         }
         "selectedAI" => {
           let aiServiceClone = self.aiService.clone();
@@ -155,11 +142,12 @@ impl SettingsService {
           });
         }
         "selectedSTT" => {
-          if sttTypeChanged || voiceConfigChanged {
-            let voiceConfig = settings.toVoiceConfig();
-            let mut voiceServiceLock = self.voiceService.lock().unwrap();
-            let _ = voiceServiceLock.updateVoiceConfig(&voiceConfig);
-          }
+          let voiceServiceClone = self.voiceService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut voiceServiceLock = voiceServiceClone.lock().await;
+            voiceServiceLock.setFromSettings(&settingsClone);
+          });
         }
         "googleTtsApiKey" => {
           let ttsServiceClone = self.ttsService.clone();
@@ -194,14 +182,29 @@ impl SettingsService {
           });
         }
         "localSttModels" => {
-          if voiceConfigChanged {
-            let voiceConfig = settings.toVoiceConfig();
-            let mut voiceServiceLock = self.voiceService.lock().unwrap();
-            let _ = voiceServiceLock.updateVoiceConfig(&voiceConfig);
-          }
+          let voiceServiceClone = self.voiceService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut voiceServiceLock = voiceServiceClone.lock().await;
+            voiceServiceLock.setFromSettings(&settingsClone);
+          });
         }
-        "wakeWord" => {}
-        "listeningTimeoutSeconds" => {}
+        "wakeWord" => {
+          let voiceServiceClone = self.voiceService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut voiceServiceLock = voiceServiceClone.lock().await;
+            voiceServiceLock.setFromSettings(&settingsClone);
+          });
+        }
+        "listeningTimeoutSeconds" => {
+          let voiceServiceClone = self.voiceService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut voiceServiceLock = voiceServiceClone.lock().await;
+            voiceServiceLock.setFromSettings(&settingsClone);
+          });
+        }
         _ => {}
       }
     }

@@ -1,5 +1,5 @@
 /* std lib */
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use tokio::sync::Mutex as AsyncMutex;
 
 /* models */
@@ -10,16 +10,13 @@ use crate::services::{ai::AiService, ollama::OllamaService, settings::SettingsSe
 
 #[allow(non_snake_case)]
 pub struct SettingsController {
-  pub settingsService: Arc<Mutex<SettingsService>>,
+  pub settingsService: Arc<SettingsService>,
   pub aiService: Arc<AsyncMutex<AiService>>,
 }
 
 impl SettingsController {
   #[allow(non_snake_case)]
-  pub fn new(
-    settingsService: Arc<Mutex<SettingsService>>,
-    aiService: Arc<AsyncMutex<AiService>>,
-  ) -> Self {
+  pub fn new(settingsService: Arc<SettingsService>, aiService: Arc<AsyncMutex<AiService>>) -> Self {
     Self {
       settingsService,
       aiService,
@@ -27,15 +24,13 @@ impl SettingsController {
   }
 
   #[allow(non_snake_case)]
-  pub fn loadSettings(&self) -> Response {
-    let mut service = self.settingsService.lock().unwrap();
-    service.loadSettings()
+  pub async fn loadSettings(&self) -> Response {
+    self.settingsService.loadSettings().await
   }
 
   #[allow(non_snake_case)]
-  pub fn saveSettings(&self, settings: SettingsModel) -> Response {
-    let mut service = self.settingsService.lock().unwrap();
-    service.saveSettings(settings)
+  pub async fn saveSettings(&self, settings: SettingsModel) -> Response {
+    self.settingsService.saveSettings(settings).await
   }
 
   #[allow(non_snake_case)]

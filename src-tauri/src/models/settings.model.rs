@@ -1,9 +1,6 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 
-/* models */
-use crate::models::voice_config::{Language, LocalModel, STTType, VoiceConfig};
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 #[allow(non_snake_case)]
 pub struct SettingsLocalModel {
@@ -56,31 +53,6 @@ impl Default for SettingsModel {
 }
 
 impl SettingsModel {
-  #[allow(non_snake_case)]
-  pub fn toVoiceConfig(&self) -> VoiceConfig {
-    let selectedSTT = match self.selectedSTT.as_str() {
-      "Local STT" => STTType::Local,
-      "Google STT" => STTType::Gemini,
-      _ => STTType::Local,
-    };
-    let localModels = self
-      .localSttModels
-      .iter()
-      .map(|lm| LocalModel {
-        language: match lm.language.as_str() {
-          "English" => Language::English,
-          "Russian" => Language::Russian,
-          _ => Language::English,
-        },
-        path: lm.path.clone(),
-      })
-      .collect();
-    VoiceConfig {
-      selectedSTT,
-      localModels,
-    }
-  }
-
   #[allow(non_snake_case)]
   pub fn getKeys(&self) -> [&'static str; 16] {
     let keys = [

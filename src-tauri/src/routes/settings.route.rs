@@ -9,7 +9,7 @@ use crate::models::{response::Response, settings::SettingsModel};
 #[allow(non_snake_case)]
 pub async fn loadSettings(state: State<'_, AppState>) -> Result<Response, String> {
   let controller = state.settingsController.lock().await;
-  Ok(controller.loadSettings())
+  Ok(controller.loadSettings().await)
 }
 
 #[tauri::command]
@@ -19,7 +19,7 @@ pub async fn saveSettings(
   settings: SettingsModel,
 ) -> Result<Response, String> {
   let controller = state.settingsController.lock().await;
-  Ok(controller.saveSettings(settings))
+  Ok(controller.saveSettings(settings).await)
 }
 
 #[tauri::command]
