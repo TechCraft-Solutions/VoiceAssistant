@@ -14,13 +14,9 @@ export class SettingsService {
 
   async loadSettings(): Promise<SettingsData> {
     try {
-      const response: Response = await invoke("loadSettings");
+      const response: Response<SettingsData> = await invoke("loadSettings");
       if (response.status === "success") {
-        if (typeof response.data === "object" && response.data !== null) {
-          return response.data as SettingsData;
-        } else {
-          throw new Error("Invalid data format received from backend");
-        }
+        return response.data;
       } else {
         throw new Error(response.message);
       }
@@ -30,9 +26,9 @@ export class SettingsService {
     }
   }
 
-  async saveSettings(settings: SettingsData): Promise<Response> {
+  async saveSettings(settings: SettingsData): Promise<Response<void>> {
     try {
-      const response: Response = await invoke("saveSettings", { settings });
+      const response: Response<void> = await invoke("saveSettings", { settings });
       if (response.status === "success") {
         return response;
       } else {

@@ -1,5 +1,5 @@
 /* sys lib */
-use serde_json::{from_str, to_value, Value};
+use serde_json::from_str;
 use std::process::Command as OsCommand;
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter};
@@ -9,8 +9,9 @@ use crate::helpers::file::FileHelper;
 
 /* models */
 use crate::models::{
-  command::Command,
+  command::{Command, TriggerPhrase},
   response::{Response, Status},
+  voice_config::Language,
 };
 
 #[allow(non_snake_case)]
@@ -33,7 +34,7 @@ impl CommandService {
   #[allow(non_snake_case)]
   pub fn reloadCommands(&self) {
     let mut commandsLock = self.commands.lock().unwrap();
-    *commandsLock = match FileHelper::loadCommandsFromFile(&self.appHandle) {
+    let mut loadedCommands = match FileHelper::loadCommandsFromFile(&self.appHandle) {
       Ok(jsonString) => match from_str(&jsonString) {
         Ok(cmds) => cmds,
         Err(e) => {
@@ -46,6 +47,24 @@ impl CommandService {
         Vec::new()
       }
     };
+
+    let programmaticCommands = self.getProgrammaticCommands();
+    let mut hasNewProgrammaticCommands = false;
+
+    for progCmd in &programmaticCommands {
+      if !loadedCommands.iter().any(|c: &Command| c.id == progCmd.id) {
+        loadedCommands.push(progCmd.clone());
+        hasNewProgrammaticCommands = true;
+      }
+    }
+
+    if hasNewProgrammaticCommands {
+      if let Ok(jsonStr) = serde_json::to_string(&loadedCommands) {
+        let _ = FileHelper::saveCommandsToFile(&self.appHandle, &jsonStr);
+      }
+    }
+
+    *commandsLock = loadedCommands;
   }
 
   #[allow(non_snake_case)]
@@ -55,49 +74,99 @@ impl CommandService {
   }
 
   #[allow(non_snake_case)]
-  pub fn saveCommands(&self, app: AppHandle, commands: String) -> Response {
-    match FileHelper::saveCommandsToFile(&app, &commands) {
+  pub fn saveCommands(&self, app: AppHandle, commands: Vec<Command>) -> Response<()> {
+    let mut incomingCommands = commands;
+
+    let programmaticCommands = self.getProgrammaticCommands();
+
+    for progCmd in programmaticCommands {
+      if !incomingCommands.iter().any(|c| c.id == progCmd.id) {
+        incomingCommands.push(progCmd);
+      }
+    }
+
+    let mergedCommandsStr = match serde_json::to_string(&incomingCommands) {
+      Ok(jsonStr) => jsonStr,
+      Err(e) => {
+        let response = Response::new(
+          Status::Error,
+          format!("Failed to serialize commands to string: {}", e),
+          (),
+        );
+        let _ = app.emit("ResponseNotification", response.clone());
+        return response;
+      }
+    };
+
+    match FileHelper::saveCommandsToFile(&app, &mergedCommandsStr) {
       Ok(_) => {
         self.reloadCommands();
         let response = Response::new(
           Status::Success,
           "Commands saved and reloaded successfully.".to_string(),
-          Value::Null,
+          (),
         );
         let _ = app.emit("ResponseNotification", response.clone());
         response
       }
       Err(e) => {
-        let response = Response::new(
-          Status::Error,
-          format!("Failed to save commands: {}", e),
-          Value::Null,
-        );
+        let response = Response::new(Status::Error, format!("Failed to save commands: {}", e), ());
         let _ = app.emit("ResponseNotification", response.clone());
-        response
+        return response;
       }
     }
   }
 
   #[allow(non_snake_case)]
-  pub fn loadCommands(&self, app: AppHandle) -> Response {
+  pub fn loadCommands(&self, app: AppHandle) -> Response<Vec<Command>> {
     match FileHelper::loadCommandsFromFile(&app) {
       Ok(commandsJson) => {
-        let commands: Vec<Command> = from_str(&commandsJson).unwrap_or_else(|_| vec![]);
-        self.setCommands(commands);
+        let mut commands: Vec<Command> = match from_str(&commandsJson) {
+          Ok(cmds) => cmds,
+          Err(e) => {
+            eprintln!(
+              "Failed to parse commands JSON: {}, initializing with defaults",
+              e
+            );
+            vec![]
+          }
+        };
+
+        let programmaticCommands = self.getProgrammaticCommands();
+        for progCmd in &programmaticCommands {
+          if !commands.iter().any(|c| c.id == progCmd.id) {
+            commands.push(progCmd.clone());
+          }
+        }
+
+        if commands.len() > 0 && commands.iter().any(|c| c.isProgrammatic) {
+          if let Ok(jsonStr) = serde_json::to_string(&commands) {
+            let _ = FileHelper::saveCommandsToFile(&app, &jsonStr);
+          }
+        }
+
+        self.setCommands(commands.clone());
         let response = Response::new(
           Status::Success,
-          "Commands loaded successfully.".to_string(),
-          to_value(commandsJson).unwrap(),
+          format!(
+            "Commands loaded successfully. Found {} commands.",
+            commands.len()
+          ),
+          commands,
         );
         let _ = app.emit("ResponseNotification", response.clone());
         response
       }
-      Err(e) => {
+      Err(_e) => {
+        let programmaticCommands = self.getProgrammaticCommands();
+        if let Ok(jsonStr) = serde_json::to_string(&programmaticCommands) {
+          let _ = FileHelper::saveCommandsToFile(&app, &jsonStr);
+        }
+        self.setCommands(programmaticCommands.clone());
         let response = Response::new(
-          Status::Error,
-          format!("Failed to load commands: {}", e),
-          Value::Null,
+          Status::Success,
+          "Commands initialized with default programmable commands.".to_string(),
+          programmaticCommands,
         );
         let _ = app.emit("ResponseNotification", response.clone());
         response
@@ -214,5 +283,62 @@ impl CommandService {
         command.name, command.target, e
       )),
     }
+  }
+
+  #[allow(non_snake_case)]
+  fn getProgrammaticCommands(&self) -> Vec<Command> {
+    vec![
+      Command {
+        id: "programmatic-stop-listening".to_string(),
+        name: "Stop Listening".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "stop listening".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "остановить прослушивание".to_string(),
+          },
+        ],
+        target: "stop_listening".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-switch-chat".to_string(),
+        name: "Switching to chat".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "switching to chat".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "переключиться в чат".to_string(),
+          },
+        ],
+        target: "exit_chat".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-exit-chat".to_string(),
+        name: "Exit from chat".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "exit from chat".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "выйти из чата".to_string(),
+          },
+        ],
+        target: "exit_chat".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+    ]
   }
 }

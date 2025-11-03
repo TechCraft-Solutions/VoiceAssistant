@@ -80,6 +80,17 @@ impl VoiceService {
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.config.setFromSettings(settings);
     self.initializeSttService(settings);
+
+    if self.listening.load(Ordering::SeqCst) {
+      self.listening.store(false, Ordering::SeqCst);
+
+      std::thread::sleep(std::time::Duration::from_millis(100));
+
+      let rt = tokio::runtime::Runtime::new().unwrap();
+      rt.block_on(async {
+        let _ = self.startRecognition().await;
+      });
+    }
   }
 
   #[allow(non_snake_case)]
@@ -426,63 +437,73 @@ async fn handleText(
 
         let mut tts = ttsService.lock().await;
         tts.speak(&audioFile, "file").await;
-
-        appHandle
-          .emit("WakeWordDetected", serde_json::json!({}))
-          .ok();
       }
     }
     VoiceState::WaitingCommand(_startTime) => {
-      if textLower.contains("stop listening") {
-        *state = VoiceState::Standby;
-        listening.store(false, Ordering::SeqCst);
-        appHandle
-          .emit(
-            "VoskStateChanged",
-            serde_json::json!({"isListening": false}),
-          )
-          .ok();
-
-        let audioFile = match appHandle
-          .path()
-          .resolve("audio/stop_listening.wav", BaseDirectory::Resource)
-        {
-          Ok(path) => path.to_string_lossy().to_string(),
-          Err(_) => "audio/stop_listening.wav".to_string(),
-        };
-
-        let mut tts = ttsService.lock().await;
-        tts.speak(&audioFile, "file").await;
-        return Ok(());
-      } else if textLower.contains("switching to chat") || textLower.contains("start chat") {
-        *state = VoiceState::Chat;
-
-        let audioFile = match appHandle
-          .path()
-          .resolve("audio/switching_chat.wav", BaseDirectory::Resource)
-        {
-          Ok(path) => path.to_string_lossy().to_string(),
-          Err(_) => "audio/switching_chat.wav".to_string(),
-        };
-
-        let mut tts = ttsService.lock().await;
-        tts.speak(&audioFile, "file").await;
-        return Ok(());
-      }
-
       let commandsLk = commandService.lock().await;
       let commands: Vec<_> = (&*commandsLk.getCommands()).clone();
       drop(commandsLk);
 
       let mut matchedCommands = Vec::new();
+      let mut programmaticCommands = Vec::new();
 
       for command in commands.into_iter() {
         for phrase in command.triggerPhrases.iter() {
           if phrase.language == config.selectedLanguage
             && textLower.contains(&phrase.phrase.to_lowercase())
           {
-            matchedCommands.push(command.clone());
+            if command.isProgrammatic {
+              programmaticCommands.push(command.clone());
+            } else {
+              matchedCommands.push(command.clone());
+            }
             break;
+          }
+        }
+      }
+
+      for cmd in programmaticCommands {
+        match cmd.id.as_str() {
+          "programmatic-stop-listening" => {
+            *state = VoiceState::Standby;
+            listening.store(false, Ordering::SeqCst);
+            appHandle
+              .emit(
+                "VoskStateChanged",
+                serde_json::json!({"isListening": false}),
+              )
+              .ok();
+
+            let audioFile = match appHandle
+              .path()
+              .resolve("audio/stop_listening.wav", BaseDirectory::Resource)
+            {
+              Ok(path) => path.to_string_lossy().to_string(),
+              Err(_) => "audio/stop_listening.wav".to_string(),
+            };
+
+            let mut tts = ttsService.lock().await;
+            tts.speak(&audioFile, "file").await;
+            return Ok(());
+          }
+          "programmatic-switch-chat" => {
+            *state = VoiceState::Chat;
+
+            let audioFile = match appHandle
+              .path()
+              .resolve("audio/switching_chat.wav", BaseDirectory::Resource)
+            {
+              Ok(path) => path.to_string_lossy().to_string(),
+              Err(_) => "audio/switching_chat.wav".to_string(),
+            };
+
+            let mut tts = ttsService.lock().await;
+            tts.speak(&audioFile, "file").await;
+            return Ok(());
+          }
+          _ => {
+            let commandSvc = commandService.lock().await;
+            commandSvc.executeCommand(result);
           }
         }
       }
@@ -503,41 +524,69 @@ async fn handleText(
 
         let mut tts = ttsService.lock().await;
         tts.speak(&audioFile, "file").await;
-
-        *state = VoiceState::WaitingCommand(Instant::now());
       }
     }
     VoiceState::Chat => {
-      if textLower.contains("stop chat") || textLower.contains("exit from chat") {
-        *state = VoiceState::Standby;
+      let commandsLk = commandService.lock().await;
+      let commands: Vec<_> = (&*commandsLk.getCommands()).clone();
+      drop(commandsLk);
 
-        let audioFile = match appHandle
-          .path()
-          .resolve("audio/exit_chat.wav", BaseDirectory::Resource)
-        {
-          Ok(path) => path.to_string_lossy().to_string(),
-          Err(_) => "audio/exit_chat.wav".to_string(),
-        };
+      let mut programmaticCommands = Vec::new();
 
-        let mut tts = ttsService.lock().await;
-        tts.speak(&audioFile, "file").await;
-      } else if textLower.contains("stop speech") || textLower.contains("stop talking") {
-        let tts = ttsService.lock().await;
-        tts.stopSpeech();
-      } else {
-        let mut aiServiceLock = aiService.lock().await;
-        let response = aiServiceLock.generateText(result).await;
-        drop(aiServiceLock);
+      for command in commands.into_iter() {
+        for phrase in command.triggerPhrases.iter() {
+          if phrase.language == config.selectedLanguage
+            && textLower.contains(&phrase.phrase.to_lowercase())
+            && command.isProgrammatic
+          {
+            programmaticCommands.push(command.clone());
+            break;
+          }
+        }
+      }
 
-        if let Response {
-          status: Status::Success,
-          data,
-          ..
-        } = response
-        {
-          if let Some(text) = data.as_str() {
+      let mut handled = false;
+      for cmd in programmaticCommands {
+        match cmd.id.as_str() {
+          "programmatic-exit-chat" => {
+            *state = VoiceState::Standby;
+
+            let audioFile = match appHandle
+              .path()
+              .resolve("audio/exit_chat.wav", BaseDirectory::Resource)
+            {
+              Ok(path) => path.to_string_lossy().to_string(),
+              Err(_) => "audio/exit_chat.wav".to_string(),
+            };
+
             let mut tts = ttsService.lock().await;
-            tts.speak(text, "text").await;
+            tts.speak(&audioFile, "file").await;
+            handled = true;
+            break;
+          }
+          _ => {}
+        }
+      }
+
+      if !handled {
+        if textLower.contains("stop speech") || textLower.contains("stop talking") {
+          let tts = ttsService.lock().await;
+          tts.stopSpeech();
+        } else {
+          let mut aiServiceLock = aiService.lock().await;
+          let response = aiServiceLock.generateText(result).await;
+          drop(aiServiceLock);
+
+          if let Response {
+            status: Status::Success,
+            data,
+            ..
+          } = response
+          {
+            if let Some(text) = data.as_str() {
+              let mut tts = ttsService.lock().await;
+              tts.speak(text, "text").await;
+            }
           }
         }
       }

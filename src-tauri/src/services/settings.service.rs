@@ -7,7 +7,10 @@ use tokio::sync::Mutex as TokioMutex;
 use crate::helpers::file::FileHelper;
 
 /* models */
-use crate::models::{response::Response, settings::SettingsModel};
+use crate::models::{
+  response::{Response, Status},
+  settings::SettingsModel,
+};
 
 /* services */
 use crate::services::{ai::AiService, tts::TtsService, voice::VoiceService};
@@ -40,14 +43,11 @@ impl SettingsService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn loadSettings(&self) -> Response {
+  pub async fn loadSettings(&self) -> Response<SettingsModel> {
     let settings = FileHelper::loadSettingsFromFile(&self.appHandle).unwrap_or_default();
     let mut sharedSettingsLock = self.sharedSettings.lock().await;
     *sharedSettingsLock = settings.clone();
-    let response = Response::success(
-      "Settings loaded successfully".to_string(),
-      serde_json::to_value(settings).unwrap(),
-    );
+    let response = Response::success("Settings loaded successfully".to_string(), settings);
     let _ = self
       .appHandle
       .emit("ResponseNotification", response.clone());
@@ -55,7 +55,7 @@ impl SettingsService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn saveSettings(&self, settings: SettingsModel) -> Response {
+  pub async fn saveSettings(&self, settings: SettingsModel) -> Response<()> {
     let currentSettings = {
       let guard = self.sharedSettings.lock().await;
       guard.clone()
@@ -67,17 +67,14 @@ impl SettingsService {
         *sharedSettingsLock = settings.clone();
         drop(sharedSettingsLock);
         self.updateServices(&settings, &currentSettings);
-        let response = Response::success(
-          "Settings saved successfully".to_string(),
-          serde_json::Value::Null,
-        );
+        let response = Response::success("Settings saved successfully".to_string(), ());
         let _ = self
           .appHandle
           .emit("ResponseNotification", response.clone());
         response
       }
       Err(e) => {
-        let response = Response::error(format!("Failed to save settings: {}", e));
+        let response = Response::new(Status::Error, format!("Failed to save settings: {}", e), ());
         let _ = self
           .appHandle
           .emit("ResponseNotification", response.clone());

@@ -39,6 +39,7 @@ export class CommandView implements OnInit {
     triggerPhrases: [],
     target: "",
     commandType: "open",
+    isProgrammatic: false,
   };
   isEditing: boolean = false;
   showCommandModal: boolean = false;
@@ -60,7 +61,12 @@ export class CommandView implements OnInit {
   }
 
   async loadCommands(): Promise<void> {
-    this.commands = await this.commandService.getCommands();
+    try {
+      this.commands = await this.commandService.getCommands();
+    } catch (error) {
+      console.error("Error loading commands in UI:", error);
+      this.commands = [];
+    }
   }
 
   async onSaveCommand(command: Command | Omit<Command, "id">): Promise<void> {
@@ -97,6 +103,7 @@ export class CommandView implements OnInit {
       triggerPhrases: [],
       target: "",
       commandType: "open",
+      isProgrammatic: false,
     };
     this.showCommandModal = true;
   }
@@ -112,6 +119,7 @@ export class CommandView implements OnInit {
       triggerPhrases: [],
       target: "",
       commandType: "open",
+      isProgrammatic: false,
     };
     this.isEditing = false;
   }

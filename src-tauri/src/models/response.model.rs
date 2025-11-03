@@ -12,14 +12,14 @@ pub enum Status {
 }
 
 #[derive(Serialize, Clone)]
-pub struct Response {
+pub struct Response<T = Value> {
   pub status: Status,
   pub message: String,
-  pub data: Value,
+  pub data: T,
 }
 
-impl Response {
-  pub fn new(status: Status, message: String, data: Value) -> Self {
+impl<T> Response<T> {
+  pub fn new(status: Status, message: String, data: T) -> Self {
     Response {
       status,
       message,
@@ -27,19 +27,21 @@ impl Response {
     }
   }
 
-  pub fn success(message: String, data: Value) -> Self {
+  pub fn success(message: String, data: T) -> Self {
     Response::new(Status::Success, message, data)
   }
 
-  pub fn info(message: String, data: Value) -> Self {
+  pub fn info(message: String, data: T) -> Self {
     Response::new(Status::Info, message, data)
   }
 
-  pub fn warning(message: String, data: Value) -> Self {
+  pub fn warning(message: String, data: T) -> Self {
     Response::new(Status::Warning, message, data)
   }
+}
 
+impl Response<Value> {
   pub fn error(message: String) -> Self {
-    Response::new(Status::Error, message, Value::String("".to_string()))
+    Response::new(Status::Error, message, Value::Null)
   }
 }

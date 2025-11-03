@@ -17,4 +17,5 @@ pub struct Command {
   pub triggerPhrases: Vec<TriggerPhrase>,
   pub target: String,
   pub commandType: String,
+  pub isProgrammatic: bool,
 }

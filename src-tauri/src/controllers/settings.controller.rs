@@ -24,12 +24,12 @@ impl SettingsController {
   }
 
   #[allow(non_snake_case)]
-  pub async fn loadSettings(&self) -> Response {
+  pub async fn loadSettings(&self) -> Response<SettingsModel> {
     self.settingsService.loadSettings().await
   }
 
   #[allow(non_snake_case)]
-  pub async fn saveSettings(&self, settings: SettingsModel) -> Response {
+  pub async fn saveSettings(&self, settings: SettingsModel) -> Response<()> {
     self.settingsService.saveSettings(settings).await
   }
 

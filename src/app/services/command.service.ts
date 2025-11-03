@@ -14,29 +14,30 @@ export class CommandService {
   constructor() {}
 
   async getCommands(): Promise<Command[]> {
-    const response: Response = await invoke("loadCommands");
-    if (response.status === "success") {
-      const commandsJson = response.data as string;
-      let commands: any[] = commandsJson ? JSON.parse(commandsJson) : [];
-
-      return commands;
-    } else {
-      throw new Error(`Failed to load commands: ${response.message}`);
+    try {
+      const response: Response<Command[]> = await invoke("loadCommands");
+      if (response.status === "success") {
+        return response.data;
+      } else {
+        console.error(`Failed to load commands: ${response.message}`);
+        return [];
+      }
+    } catch (error) {
+      console.error("Error loading commands:", error);
+      return [];
     }
   }
 
-  async saveCommands(commands: Command[]): Promise<Response> {
+  async saveCommands(commands: Command[]): Promise<Response<void>> {
     try {
-      const commandsJson = JSON.stringify(commands);
-      const response: Response = await invoke("saveCommands", { commands: commandsJson });
-      if (response.status === "success") {
-      } else {
-        console.error("Failed to save commands to backend:", response.message);
+      const response: Response<void> = await invoke("saveCommands", { commands });
+      if (response.status !== "success") {
+        console.error(response.message);
       }
       return response;
     } catch (error) {
       console.error("Error invoking save_commands:", error);
-      return { status: "error", message: `Error saving commands: ${error}`, data: "" };
+      return { status: "error", message: `Error saving commands: ${error}`, data: undefined };
     }
   }
 
@@ -68,6 +69,12 @@ export class CommandService {
 
   async deleteCommand(id: string): Promise<void> {
     const commands = await this.getCommands();
+    const commandToDelete = commands.find((cmd) => cmd.id === id);
+
+    if (commandToDelete?.isProgrammatic) {
+      throw new Error("Cannot delete programmable commands");
+    }
+
     const filteredCommands = commands.filter((cmd) => cmd.id !== id);
     if (filteredCommands.length !== commands.length) {
       const response = await this.saveCommands(filteredCommands);

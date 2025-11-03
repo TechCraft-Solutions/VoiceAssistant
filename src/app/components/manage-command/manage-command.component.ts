@@ -35,6 +35,7 @@ export class ManageCommandComponent implements OnChanges {
     triggerPhrases: [],
     target: "",
     commandType: "open",
+    isProgrammatic: false,
   };
 
   @Output() closeModal = new EventEmitter<void>();

@@ -4,7 +4,7 @@ use tauri::AppHandle;
 use tokio::sync::Mutex;
 
 /* models */
-use crate::models::response::Response;
+use crate::models::{command::Command, response::Response};
 
 /* services */
 use crate::services::command::CommandService;
@@ -21,13 +21,13 @@ impl CommandController {
   }
 
   #[allow(non_snake_case)]
-  pub async fn saveCommands(&self, app: AppHandle, commands: String) -> Response {
+  pub async fn saveCommands(&self, app: AppHandle, commands: Vec<Command>) -> Response<()> {
     let executor = self.commandService.lock().await;
     executor.saveCommands(app, commands)
   }
 
   #[allow(non_snake_case)]
-  pub async fn loadCommands(&self, app: AppHandle) -> Response {
+  pub async fn loadCommands(&self, app: AppHandle) -> Response<Vec<Command>> {
     let executor = self.commandService.lock().await;
     executor.loadCommands(app)
   }
