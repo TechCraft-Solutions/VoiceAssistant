@@ -1,5 +1,6 @@
 /* sys lib */
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use tokio::sync::Mutex;
 
 /* models */
 use crate::models::response::Response;
@@ -19,14 +20,14 @@ impl VoiceController {
   }
 
   #[allow(non_snake_case)]
-  pub fn startVoiceRecognition(&self) -> Response {
-    let mut recognizer = self.voiceService.lock().unwrap();
-    recognizer.startRecognition()
+  pub async fn startVoiceRecognition(&self) -> Response {
+    let mut recognizer = self.voiceService.lock().await;
+    recognizer.startRecognition().await
   }
 
   #[allow(non_snake_case)]
-  pub fn stopVoiceRecognition(&self) -> Response {
-    let mut recognizer = self.voiceService.lock().unwrap();
-    recognizer.stopRecognition()
+  pub async fn stopVoiceRecognition(&self) -> Response {
+    let mut recognizer = self.voiceService.lock().await;
+    recognizer.stopRecognition().await
   }
 }

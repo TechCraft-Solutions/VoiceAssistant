@@ -1,5 +1,5 @@
 /* sys lib */
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use tauri::Manager;
 use tokio::sync::Mutex as TokioMutex;
 
@@ -26,7 +26,9 @@ use crate::controllers::{
 use crate::helpers::file::FileHelper;
 
 /* models */
-use crate::models::{ai_config::AiConfig, settings::SettingsModel, tts_config::TtsConfig};
+use crate::models::{
+  ai_config::AiConfig, settings::SettingsModel, tts_config::TtsConfig, voice_config::VoiceConfig,
+};
 
 /* services */
 use crate::services::{
@@ -51,7 +53,7 @@ pub fn run() {
     .setup(move |app| {
       let appHandle = app.handle().clone();
 
-      let commandService = Arc::new(Mutex::new(CommandService::new(appHandle.clone())));
+      let commandService = Arc::new(TokioMutex::new(CommandService::new(appHandle.clone())));
 
       let initialSettings = match FileHelper::loadSettingsFromFile(&appHandle) {
         Ok(settings) => settings,
@@ -60,29 +62,19 @@ pub fn run() {
           SettingsModel::default()
         }
       };
-      let voiceConfig = initialSettings.toVoiceConfig();
-      let settings = Arc::new(Mutex::new(initialSettings));
+      let initialSettingsClone = initialSettings.clone();
+      let mut voiceConfig = VoiceConfig::default();
+      voiceConfig.setFromSettings(&initialSettingsClone);
+      let settings = Arc::new(TokioMutex::new(initialSettings));
 
       let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
 
       let aiService = Arc::new(TokioMutex::new(AiService::new(AiConfig::default())));
 
-      let voiceServiceResult = VoiceService::new(
-        &voiceConfig,
-        commandService.clone(),
-        ttsService.clone(),
-        aiService.clone(),
-        appHandle.clone(),
-        settings.clone(),
-      );
-      let voiceService = match voiceServiceResult {
-        Ok(service) => service,
-        Err(e) => {
-          println!("Failed to initialize VoiceService: {}", e);
-          panic!("Failed to initialize VoiceService: {}", e);
-        }
-      };
-      let voiceServiceArc = Arc::new(Mutex::new(voiceService));
+      let mut voiceService = VoiceService::new(voiceConfig, commandService.clone());
+      voiceService.setFromSettings(&initialSettingsClone);
+      voiceService.setServices(appHandle.clone(), ttsService.clone(), aiService.clone());
+      let voiceServiceArc = Arc::new(TokioMutex::new(voiceService));
 
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
         voiceServiceArc.clone(),
@@ -91,13 +83,13 @@ pub fn run() {
         commandService.clone(),
       )));
 
-      let settingsService = Arc::new(Mutex::new(SettingsService::new(
+      let settingsService = Arc::new(SettingsService::new(
         appHandle.clone(),
         voiceServiceArc.clone(),
         ttsService.clone(),
         aiService.clone(),
         settings.clone(),
-      )));
+      ));
 
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
         settingsService.clone(),

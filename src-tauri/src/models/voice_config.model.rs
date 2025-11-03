@@ -33,23 +33,59 @@ pub struct LocalModel {
 #[allow(non_snake_case)]
 pub struct VoiceConfig {
   pub selectedSTT: STTType,
+  pub selectedLanguage: Language,
   pub localModels: Vec<LocalModel>,
+  pub wakeWord: String,
+  pub listeningTimeoutSeconds: u64,
+}
+
+impl Default for VoiceConfig {
+  fn default() -> Self {
+    VoiceConfig {
+      selectedSTT: STTType::Local,
+      selectedLanguage: Language::English,
+      localModels: vec![],
+      wakeWord: "ella".to_string(),
+      listeningTimeoutSeconds: 30,
+    }
+  }
 }
 
 impl VoiceConfig {
   #[allow(non_snake_case)]
-  pub fn modelExists(&self, language: &Language) -> bool {
-    if let STTType::Local = self.selectedSTT {
-      for model in &self.localModels {
-        if &model.language == language {
-          return std::fs::metadata(&model.path).is_ok();
-        }
-      }
-      false
-    } else {
-      // For Gemini, assume always available or check API key separately
-      matches!(self.selectedSTT, STTType::Gemini)
+  pub fn setFromSettings(&mut self, settings: &crate::models::settings::SettingsModel) {
+    self.selectedSTT = match settings.selectedSTT.as_str() {
+      "Local STT" => STTType::Local,
+      "Google STT" => STTType::Gemini,
+      _ => STTType::Local,
+    };
+
+    if matches!(self.selectedSTT, STTType::Gemini) && settings.googleGeminiApiKey.trim().is_empty()
+    {
+      self.selectedSTT = STTType::Local;
     }
+
+    self.selectedLanguage = match settings.selectedVoiceLanguage.as_str() {
+      "English" => Language::English,
+      "Russian" => Language::Russian,
+      _ => Language::English,
+    };
+
+    self.localModels = settings
+      .localSttModels
+      .iter()
+      .map(|lm| LocalModel {
+        language: match lm.language.as_str() {
+          "English" => Language::English,
+          "Russian" => Language::Russian,
+          _ => Language::English,
+        },
+        path: lm.path.clone(),
+      })
+      .collect();
+
+    self.wakeWord = settings.wakeWord.clone();
+    self.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
   }
 
   #[allow(non_snake_case)]
@@ -63,13 +99,11 @@ impl VoiceConfig {
   }
 
   #[allow(non_snake_case)]
-  pub fn loadModel(&self, language: &Language) -> Result<Arc<Model>, String> {
+  pub fn loadVoskModel(&self, language: &Language) -> Result<Arc<Model>, String> {
     if let Some(path) = self.getModelPath(language) {
-      if let Some(model) = Model::new(&path) {
-        Ok(Arc::new(model))
-      } else {
-        Err(format!("Failed to load model from: {}", path))
-      }
+      Model::new(&path)
+        .map(|model| Arc::new(model))
+        .ok_or_else(|| format!("Failed to load vosk model from {}", path))
     } else {
       Err(format!("No model path for language {:?}", language))
     }

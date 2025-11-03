@@ -9,12 +9,12 @@ use crate::models::response::Response;
 #[allow(non_snake_case)]
 pub async fn startVoiceRecognition(state: State<'_, AppState>) -> Result<Response, String> {
   let controller = state.voiceController.lock().await;
-  Ok(controller.startVoiceRecognition())
+  Ok(controller.startVoiceRecognition().await)
 }
 
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn stopVoiceRecognition(state: State<'_, AppState>) -> Result<Response, String> {
   let controller = state.voiceController.lock().await;
-  Ok(controller.stopVoiceRecognition())
+  Ok(controller.stopVoiceRecognition().await)
 }

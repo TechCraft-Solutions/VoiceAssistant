@@ -6,6 +6,8 @@ pub mod character_ai_tts;
 pub mod command;
 #[path = "google_gemini.service.rs"]
 pub mod google_gemini;
+#[path = "google_stt.service.rs"]
+pub mod google_stt;
 #[path = "google_tts.service.rs"]
 pub mod google_tts;
 #[path = "lm_studio.service.rs"]
