@@ -1,7 +1,10 @@
 /* sys lib */
 use serde_json::Value;
+use std::fs::File;
+use std::io::Read;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
+use tokio::time::{sleep, Duration};
 
 /* models */
 use crate::models::{
@@ -13,7 +16,7 @@ use crate::models::{
 #[allow(non_snake_case)]
 pub struct TtsService {
   config: TtsConfig,
-  current_process: Arc<Mutex<Option<std::process::Child>>>,
+  currentProcess: Arc<Mutex<Option<std::process::Child>>>,
 }
 
 impl TtsService {
@@ -21,13 +24,57 @@ impl TtsService {
   pub fn new(config: TtsConfig) -> Self {
     TtsService {
       config,
-      current_process: Arc::new(Mutex::new(None)),
+      currentProcess: Arc::new(Mutex::new(None)),
+    }
+  }
+
+  #[allow(non_snake_case)]
+  fn getWavDuration(filePath: &str) -> Result<f64, String> {
+    let mut file = File::open(filePath).map_err(|e| format!("Failed to open WAV file: {}", e))?;
+    let mut header = [0u8; 44];
+
+    file
+      .read_exact(&mut header)
+      .map_err(|e| format!("Failed to read WAV header: {}", e))?;
+
+    if &header[0..4] != b"RIFF" || &header[8..12] != b"WAVE" {
+      return Err("Invalid WAV file format".to_string());
+    }
+
+    let sampleRate = u32::from_le_bytes([header[24], header[25], header[26], header[27]]) as f64;
+
+    let dataSize = u32::from_le_bytes([header[40], header[41], header[42], header[43]]) as f64;
+
+    let channels = u16::from_le_bytes([header[22], header[23]]) as f64;
+
+    let bitsPerSample = u16::from_le_bytes([header[34], header[35]]) as f64;
+
+    let bytesPerSample = bitsPerSample / 8.0;
+    let duration = dataSize / (sampleRate * channels * bytesPerSample);
+
+    Ok(duration)
+  }
+
+  #[allow(non_snake_case)]
+  async fn scheduleFileDeletion(filePath: String, delaySeconds: f64) {
+    let delay = Duration::from_secs_f64(delaySeconds + 30.0);
+    sleep(delay).await;
+    if let Err(e) = std::fs::remove_file(&filePath) {
+      eprintln!("Failed to delete temporary audio file {}: {}", filePath, e);
+    } else {
+      println!("Deleted temporary audio file: {}", filePath);
     }
   }
 
   #[allow(non_snake_case)]
   pub async fn playAudioFile(&self, path: &str) -> Result<(), String> {
-    println!("Playing audio file: {}", path);
+    if let Some(mut child) = self.currentProcess.lock().unwrap().take() {
+      if let Ok(_) = child.kill() {
+        let _ = child.wait();
+      }
+    }
+
+    tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
     let process = Command::new("aplay")
       .arg("-q")
@@ -37,24 +84,16 @@ impl TtsService {
       .spawn()
       .map_err(|e| format!("Failed to spawn aplay: {}", e))?;
 
-    *self.current_process.lock().unwrap() = Some(process);
-
-    if let Some(child) = self.current_process.lock().unwrap().as_mut() {
-      child
-        .wait()
-        .map_err(|e| format!("Failed to wait for process: {}", e))?;
-    }
-
-    *self.current_process.lock().unwrap() = None;
+    *self.currentProcess.lock().unwrap() = Some(process);
 
     Ok(())
   }
 
   #[allow(non_snake_case)]
   pub async fn speak(&mut self, data: &str, typeSpeak: &str) -> Response {
-    if let Some(mut child) = self.current_process.lock().unwrap().take() {
+    if let Some(mut child) = self.currentProcess.lock().unwrap().take() {
       if let Ok(_) = child.kill() {
-        println!("Killed previous playback process");
+        let _ = child.wait();
       }
     }
 
@@ -77,7 +116,15 @@ impl TtsService {
             match service.textToSpeechFile(data, &tempFile).await {
               Ok(()) => match self.playAudioFile(&tempFile).await {
                 Ok(()) => {
-                  let _ = std::fs::remove_file(&tempFile);
+                  match Self::getWavDuration(&tempFile) {
+                    Ok(duration) => {
+                      tokio::spawn(Self::scheduleFileDeletion(tempFile.clone(), duration));
+                    }
+                    Err(e) => {
+                      eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
+                      let _ = std::fs::remove_file(&tempFile);
+                    }
+                  }
                   Response::success(
                     "Successfully played Character AI TTS audio.".to_string(),
                     Value::Null,
@@ -106,7 +153,15 @@ impl TtsService {
             match service.textToSpeechFile(data, &tempFile).await {
               Ok(()) => match self.playAudioFile(&tempFile).await {
                 Ok(()) => {
-                  let _ = std::fs::remove_file(&tempFile);
+                  match Self::getWavDuration(&tempFile) {
+                    Ok(duration) => {
+                      tokio::spawn(Self::scheduleFileDeletion(tempFile.clone(), duration));
+                    }
+                    Err(e) => {
+                      eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
+                      let _ = std::fs::remove_file(&tempFile);
+                    }
+                  }
                   Response::success(
                     "Successfully played Google TTS audio.".to_string(),
                     Value::Null,
@@ -133,7 +188,15 @@ impl TtsService {
             match service.textToSpeechFile(data, &tempFile).await {
               Ok(()) => match self.playAudioFile(&tempFile).await {
                 Ok(()) => {
-                  let _ = std::fs::remove_file(&tempFile);
+                  match Self::getWavDuration(&tempFile) {
+                    Ok(duration) => {
+                      tokio::spawn(Self::scheduleFileDeletion(tempFile.clone(), duration));
+                    }
+                    Err(e) => {
+                      eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
+                      let _ = std::fs::remove_file(&tempFile);
+                    }
+                  }
                   Response::success(
                     "Successfully played local TTS audio.".to_string(),
                     Value::Null,
@@ -154,18 +217,35 @@ impl TtsService {
 
   #[allow(non_snake_case)]
   pub fn stopSpeech(&self) {
-    println!("Stopping current speech process");
-    let mut locked = self.current_process.lock().unwrap();
+    let mut locked = self.currentProcess.lock().unwrap();
     if let Some(child) = locked.as_mut() {
-      println!("Attempting to kill process with PID {}", child.id());
       match child.kill() {
-        Ok(()) => println!("Successfully sent kill signal to audio process"),
+        Ok(()) => {
+          let _ = child.wait();
+        }
         Err(e) => eprintln!("Failed to kill audio process: {}", e),
       }
     } else {
       println!("No active audio process to stop");
     }
     *locked = None;
+  }
+
+  #[allow(non_snake_case)]
+  pub fn cleanupFinishedProcesses(&self) {
+    let mut locked = self.currentProcess.lock().unwrap();
+    if let Some(child) = locked.as_mut() {
+      match child.try_wait() {
+        Ok(Some(_)) => {
+          *locked = None;
+        }
+        Ok(None) => {}
+        Err(e) => {
+          eprintln!("Error checking process status: {}", e);
+          *locked = None;
+        }
+      }
+    }
   }
 
   #[allow(non_snake_case)]

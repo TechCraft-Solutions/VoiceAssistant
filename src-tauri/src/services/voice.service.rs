@@ -4,10 +4,14 @@ use std::sync::{
   atomic::{AtomicBool, Ordering},
   Arc,
 };
+
 use tauri::{path::BaseDirectory, AppHandle, Emitter, Manager};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::time::{Duration, Instant};
 use vosk::{CompleteResult, DecodingState, Model, Recognizer};
+
+/* helpers */
+use crate::helpers::common::CommonHelper;
 
 /* models */
 use crate::models::{
@@ -20,6 +24,8 @@ use crate::models::{
 use crate::services::{
   ai::AiService, command::CommandService, google_stt::GoogleSTTService, tts::TtsService,
 };
+
+static AI_CANCEL_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone)]
 pub enum VoiceState {
@@ -148,6 +154,9 @@ impl VoiceService {
         eprintln!("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
       }
     }
+
+    AI_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
+
     self.listening.store(true, Ordering::SeqCst);
 
     self
@@ -191,6 +200,11 @@ impl VoiceService {
   pub async fn stopRecognition(&mut self) -> Response {
     self.listening.store(false, Ordering::SeqCst);
     self.state = VoiceState::Standby;
+
+    if let Some(ttsService) = &self.ttsService {
+      let tts = ttsService.lock().await;
+      tts.stopSpeech();
+    }
 
     self
       .appHandle
@@ -392,6 +406,11 @@ async fn voiceRecognitionLoop(
 
     updateStateTimeout(&mut state, config, &appHandle)?;
 
+    {
+      let ttsService = ttsService.lock().await;
+      ttsService.cleanupFinishedProcesses();
+    }
+
     tokio::time::sleep(Duration::from_millis(30)).await;
   }
 
@@ -534,7 +553,7 @@ async fn handleText(
       for cmd in programmaticCommands {
         match cmd.id.as_str() {
           "programmatic-exit-chat" => {
-            *state = VoiceState::Standby;
+            *state = VoiceState::WaitingCommand(Instant::now());
 
             let audioFile = match appHandle
               .path()
@@ -549,31 +568,74 @@ async fn handleText(
             handled = true;
             break;
           }
+          "programmatic-stop-speech" => {
+            let tts = ttsService.lock().await;
+            tts.stopSpeech();
+            println!("Speech stopped successfully");
+            handled = true;
+            break;
+          }
+          "programmatic-stop-ai" => {
+            AI_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
+            println!("AI generation stop requested");
+
+            let audioFile = match appHandle
+              .path()
+              .resolve("audio/roger_that.wav", BaseDirectory::Resource)
+            {
+              Ok(path) => path.to_string_lossy().to_string(),
+              Err(_) => "audio/roger_that.wav".to_string(),
+            };
+
+            let mut tts = ttsService.lock().await;
+            tts.speak(&audioFile, "file").await;
+            handled = true;
+            break;
+          }
           _ => {}
         }
       }
 
       if !handled {
-        if textLower.contains("stop speech") || textLower.contains("stop talking") {
-          let tts = ttsService.lock().await;
-          tts.stopSpeech();
-        } else {
-          let mut aiServiceLock = aiService.lock().await;
-          let response = aiServiceLock.generateText(result).await;
-          drop(aiServiceLock);
+        AI_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
 
-          if let Response {
-            status: Status::Success,
-            data,
-            ..
-          } = response
-          {
-            if let Some(text) = data.as_str() {
-              let mut tts = ttsService.lock().await;
-              tts.speak(text, "text").await;
+        let ai_service = aiService.clone();
+        let tts_service = ttsService.clone();
+        let user_query = result.to_string();
+
+        tokio::spawn(async move {
+          let mut ai_service_lock = ai_service.lock().await;
+          let response = ai_service_lock.generateText(&user_query).await;
+          drop(ai_service_lock);
+
+          if !AI_CANCEL_REQUESTED.load(Ordering::SeqCst) {
+            if let Response {
+              status: Status::Success,
+              data,
+              ..
+            } = response
+            {
+              if let Some(text) = data.as_str() {
+                let cleaned_text = CommonHelper::cleanMarkdownForTts(text);
+                let mut tts = tts_service.lock().await;
+                let speak_result = tts.speak(&cleaned_text, "text").await;
+
+                tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
+
+                if let Response {
+                  status: Status::Error,
+                  message,
+                  ..
+                } = &speak_result
+                {
+                  eprintln!("TTS speak failed in chat mode: {}", message);
+                }
+              }
             }
+          } else {
+            println!("AI response cancelled, not speaking");
           }
-        }
+        });
       }
     }
   }
