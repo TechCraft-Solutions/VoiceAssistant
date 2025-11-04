@@ -80,17 +80,6 @@ impl VoiceService {
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.config.setFromSettings(settings);
     self.initializeSttService(settings);
-
-    if self.listening.load(Ordering::SeqCst) {
-      self.listening.store(false, Ordering::SeqCst);
-
-      std::thread::sleep(std::time::Duration::from_millis(100));
-
-      let rt = tokio::runtime::Runtime::new().unwrap();
-      rt.block_on(async {
-        let _ = self.startRecognition().await;
-      });
-    }
   }
 
   #[allow(non_snake_case)]

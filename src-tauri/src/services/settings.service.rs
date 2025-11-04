@@ -91,12 +91,8 @@ impl SettingsService {
       match *key {
         "currentTheme" => {}
         "selectedVoiceLanguage" => {
-          let voiceServiceClone = self.voiceService.clone();
-          let settingsClone = settings.clone();
-          async_runtime::spawn(async move {
-            let mut voiceServiceLock = voiceServiceClone.lock().await;
-            voiceServiceLock.setFromSettings(&settingsClone);
-          });
+          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
+          voiceServiceLock.setFromSettings(settings);
         }
         "selectedAI" => {
           let aiServiceClone = self.aiService.clone();
@@ -139,12 +135,8 @@ impl SettingsService {
           });
         }
         "selectedSTT" => {
-          let voiceServiceClone = self.voiceService.clone();
-          let settingsClone = settings.clone();
-          async_runtime::spawn(async move {
-            let mut voiceServiceLock = voiceServiceClone.lock().await;
-            voiceServiceLock.setFromSettings(&settingsClone);
-          });
+          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
+          voiceServiceLock.setFromSettings(settings);
         }
         "googleTtsApiKey" => {
           let ttsServiceClone = self.ttsService.clone();
@@ -179,28 +171,16 @@ impl SettingsService {
           });
         }
         "localSttModels" => {
-          let voiceServiceClone = self.voiceService.clone();
-          let settingsClone = settings.clone();
-          async_runtime::spawn(async move {
-            let mut voiceServiceLock = voiceServiceClone.lock().await;
-            voiceServiceLock.setFromSettings(&settingsClone);
-          });
+          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
+          voiceServiceLock.setFromSettings(settings);
         }
         "wakeWord" => {
-          let voiceServiceClone = self.voiceService.clone();
-          let settingsClone = settings.clone();
-          async_runtime::spawn(async move {
-            let mut voiceServiceLock = voiceServiceClone.lock().await;
-            voiceServiceLock.setFromSettings(&settingsClone);
-          });
+          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
+          voiceServiceLock.setFromSettings(settings);
         }
         "listeningTimeoutSeconds" => {
-          let voiceServiceClone = self.voiceService.clone();
-          let settingsClone = settings.clone();
-          async_runtime::spawn(async move {
-            let mut voiceServiceLock = voiceServiceClone.lock().await;
-            voiceServiceLock.setFromSettings(&settingsClone);
-          });
+          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
+          voiceServiceLock.setFromSettings(settings);
         }
         _ => {}
       }
