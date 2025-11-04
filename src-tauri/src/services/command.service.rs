@@ -338,6 +338,40 @@ impl CommandService {
         commandType: "programmatic".to_string(),
         isProgrammatic: true,
       },
+      Command {
+        id: "programmatic-stop-speech".to_string(),
+        name: "Stop speech".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "stop speech".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "остановить речь".to_string(),
+          },
+        ],
+        target: "stop_speech".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-stop-ai".to_string(),
+        name: "Stop AI generation".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "stop think".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "остановить размышление".to_string(),
+          },
+        ],
+        target: "stop_ai".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
     ]
   }
 }
