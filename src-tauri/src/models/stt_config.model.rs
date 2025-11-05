@@ -10,7 +10,7 @@ use crate::traits::stt::{SttServiceFactory, SttServiceTrait};
 /* models */
 use crate::models::{settings::SettingsModel, voice_config::VoiceConfig};
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
 pub enum SttProvider {
   Google,
   Local,
@@ -75,8 +75,6 @@ impl SttConfig {
 
 impl SttServiceFactory for SttConfig {
   fn createService(&self) -> Option<Box<dyn SttServiceTrait>> {
-    // Note: This needs voiceConfig, so perhaps we need to modify the factory to take it.
-    // For simplicity, assume local for now.
-    None // TODO: Fix this
+    None
   }
 }

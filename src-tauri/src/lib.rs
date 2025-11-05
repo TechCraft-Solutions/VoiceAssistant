@@ -24,17 +24,18 @@ use crate::controllers::{
 };
 
 /* helpers */
-use crate::helpers::file::FileHelper;
+use crate::helpers::{common::CommonHelper, file::FileHelper};
 
 /* models */
 use crate::models::{
-  ai_config::AiConfig, settings::SettingsModel, tts_config::TtsConfig, voice_config::VoiceConfig,
+  ai_config::AiConfig, settings::SettingsModel, stt_config::SttConfig, tts_config::TtsConfig,
+  voice_config::VoiceConfig,
 };
 
 /* services */
 use crate::services::{
-  ai::AiService, command::CommandService, settings::SettingsService, tts::TtsService,
-  voice::VoiceService,
+  ai::AiService, command::CommandService, settings::SettingsService, stt::SttService,
+  tts::TtsService, voice::VoiceService,
 };
 
 /* structs */
@@ -56,10 +57,29 @@ pub fn run() {
 
       let commandService = Arc::new(TokioMutex::new(CommandService::new(appHandle.clone())));
 
+      {
+        let commandServiceClone = commandService.clone();
+        let appHandleClone = appHandle.clone();
+        tauri::async_runtime::spawn(async move {
+          let service = commandServiceClone.lock().await;
+          if let Err(e) = service.initialize().await {
+            println!("Failed to initialize command service: {}", e);
+            CommonHelper::emitUserError(
+              &appHandleClone,
+              "Failed to initialize voice commands. Some features may not work properly.",
+            );
+          }
+        });
+      }
+
       let initialSettings = match FileHelper::loadSettingsFromFile(&appHandle) {
         Ok(settings) => settings,
         Err(e) => {
-          println!("Failed to load settings from file, using defaults: {}", e);
+          println!("Failed to load settings from file: {}", e);
+          CommonHelper::emitUserError(
+            &appHandle,
+            "Unable to load your settings. Using default settings instead.",
+          );
           SettingsModel::default()
         }
       };
@@ -72,7 +92,13 @@ pub fn run() {
 
       let aiService = Arc::new(TokioMutex::new(AiService::new(AiConfig::default())));
 
-      let mut voiceService = VoiceService::new(voiceConfig, commandService.clone());
+      let sttService = Arc::new(TokioMutex::new(SttService::new(
+        SttConfig::default(),
+        voiceConfig.clone(),
+      )));
+
+      let mut voiceService =
+        VoiceService::new(voiceConfig, commandService.clone(), sttService.clone());
       voiceService.setFromSettings(&initialSettingsClone);
       voiceService.setServices(appHandle.clone(), ttsService.clone(), aiService.clone());
       let voiceServiceArc = Arc::new(TokioMutex::new(voiceService));

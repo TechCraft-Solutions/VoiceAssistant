@@ -34,3 +34,4 @@ rand = "0.8"
 rodio = "0.19"
 uuid = { version = "1.18.1", features = ["v4"] }
 rfd = "0.14"
+async-trait = "0.1"
