@@ -9,6 +9,9 @@ use crate::services::{
   character_ai_tts::CharacterAiTtsService, google_tts::GoogleTtsService, local_tts::LocalTtsService,
 };
 
+/* traits */
+use crate::traits::tts::{TtsServiceFactory, TtsServiceTrait};
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[allow(non_snake_case)]
 pub struct CharacterAiConfig {
@@ -129,26 +132,40 @@ impl TtsConfig {
   }
 
   #[allow(non_snake_case)]
-  pub fn getCharacterAiService(&self) -> Option<CharacterAiTtsService> {
-    self
-      .characterAiConfig
-      .as_ref()
-      .map(|config| CharacterAiTtsService::new(config.clone()))
+  pub fn getCharacterAiServiceBox(&self) -> Option<Box<dyn TtsServiceTrait>> {
+    self.characterAiConfig.as_ref().map(|config| {
+      Box::new(CharacterAiTtsService::new(config.clone())) as Box<dyn TtsServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
-  pub fn getGoogleTtsService(&self) -> Option<GoogleTtsService> {
+  pub fn getGoogleTtsServiceBox(&self) -> Option<Box<dyn TtsServiceTrait>> {
     self
       .googleConfig
       .as_ref()
-      .map(|config| GoogleTtsService::new(config.clone()))
+      .map(|config| Box::new(GoogleTtsService::new(config.clone())) as Box<dyn TtsServiceTrait>)
   }
 
   #[allow(non_snake_case)]
-  pub fn getLocalTtsService(&self) -> Option<LocalTtsService> {
+  pub fn getLocalTtsServiceBox(&self) -> Option<Box<dyn TtsServiceTrait>> {
     self
       .localConfig
       .as_ref()
-      .map(|config| LocalTtsService::new(config.clone()))
+      .map(|config| Box::new(LocalTtsService::new(config.clone())) as Box<dyn TtsServiceTrait>)
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getCurrentService(&self) -> Option<Box<dyn TtsServiceTrait>> {
+    match self.selectedProvider {
+      TtsProvider::Google => self.getGoogleTtsServiceBox(),
+      TtsProvider::Local => self.getLocalTtsServiceBox(),
+      TtsProvider::CharacterAi => self.getCharacterAiServiceBox(),
+    }
+  }
+}
+
+impl TtsServiceFactory for TtsConfig {
+  fn createService(&self) -> Option<Box<dyn TtsServiceTrait>> {
+    self.getCurrentService()
   }
 }

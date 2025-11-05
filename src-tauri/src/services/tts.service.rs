@@ -7,11 +7,10 @@ use std::sync::{Arc, Mutex};
 use tokio::time::{sleep, Duration};
 
 /* models */
-use crate::models::{
-  response::Response,
-  settings::SettingsModel,
-  tts_config::{TtsConfig, TtsProvider},
-};
+use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
+
+/* traits */
+use crate::traits::tts::TtsServiceFactory;
 
 #[allow(non_snake_case)]
 pub struct TtsService {
@@ -102,115 +101,48 @@ impl TtsService {
         Ok(()) => Response::success("Successfully played file.".to_string(), Value::Null),
         Err(e) => Response::error(format!("Failed to play file: {}", e)),
       },
-      "text" => match self.config.selectedProvider {
-        TtsProvider::CharacterAi => {
-          if let Some(mut service) = self.config.getCharacterAiService() {
-            let tempFile = format!(
-              "/tmp/voice_assistant/chat_{}.wav",
-              std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-            );
+      "text" => {
+        if let Some(mut service) = self.config.createService() {
+          let tempFile = format!(
+            "/tmp/voice_assistant/chat_{}.wav",
+            std::time::SystemTime::now()
+              .duration_since(std::time::UNIX_EPOCH)
+              .unwrap()
+              .as_nanos()
+          );
 
-            match service.textToSpeechFile(data, &tempFile).await {
-              Ok(()) => match self.playAudioFile(&tempFile).await {
-                Ok(()) => {
-                  match Self::getWavDuration(&tempFile) {
-                    Ok(duration) => {
-                      tokio::spawn(Self::scheduleFileDeletion(tempFile.clone(), duration));
-                    }
-                    Err(e) => {
-                      eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
-                      let _ = std::fs::remove_file(&tempFile);
-                    }
+          match service.textToSpeechFile(data, &tempFile).await {
+            Ok(()) => match self.playAudioFile(&tempFile).await {
+              Ok(()) => {
+                match Self::getWavDuration(&tempFile) {
+                  Ok(duration) => {
+                    tokio::spawn(Self::scheduleFileDeletion(tempFile.clone(), duration));
                   }
-                  Response::success(
-                    "Successfully played Character AI TTS audio.".to_string(),
-                    Value::Null,
-                  )
+                  Err(e) => {
+                    eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
+                    let _ = std::fs::remove_file(&tempFile);
+                  }
                 }
-                Err(e) => Response::error(format!("Failed to play TTS file: {}", e)),
-              },
-              Err(e) => {
-                Response::error(format!("Failed to generate Character AI TTS audio: {}", e))
+                Response::success(
+                  format!(
+                    "Successfully played {} TTS audio.",
+                    service.getProviderName()
+                  ),
+                  Value::Null,
+                )
               }
-            }
-          } else {
-            Response::error("Character AI TTS service not configured.".to_string())
+              Err(e) => Response::error(format!("Failed to play TTS file: {}", e)),
+            },
+            Err(e) => Response::error(format!(
+              "Failed to generate {} TTS audio: {}",
+              service.getProviderName(),
+              e
+            )),
           }
+        } else {
+          Response::error("TTS service not configured.".to_string())
         }
-        TtsProvider::Google => {
-          if let Some(service) = self.config.getGoogleTtsService() {
-            let tempFile = format!(
-              "/tmp/voice_assistant/chat_{}.wav",
-              std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-            );
-
-            match service.textToSpeechFile(data, &tempFile).await {
-              Ok(()) => match self.playAudioFile(&tempFile).await {
-                Ok(()) => {
-                  match Self::getWavDuration(&tempFile) {
-                    Ok(duration) => {
-                      tokio::spawn(Self::scheduleFileDeletion(tempFile.clone(), duration));
-                    }
-                    Err(e) => {
-                      eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
-                      let _ = std::fs::remove_file(&tempFile);
-                    }
-                  }
-                  Response::success(
-                    "Successfully played Google TTS audio.".to_string(),
-                    Value::Null,
-                  )
-                }
-                Err(e) => Response::error(format!("Failed to play TTS file: {}", e)),
-              },
-              Err(e) => Response::error(format!("Failed to generate Google TTS audio: {}", e)),
-            }
-          } else {
-            Response::error("Google TTS service not configured.".to_string())
-          }
-        }
-        TtsProvider::Local => {
-          if let Some(mut service) = self.config.getLocalTtsService() {
-            let tempFile = format!(
-              "/tmp/voice_assistant/chat_{}.wav",
-              std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-            );
-
-            match service.textToSpeechFile(data, &tempFile).await {
-              Ok(()) => match self.playAudioFile(&tempFile).await {
-                Ok(()) => {
-                  match Self::getWavDuration(&tempFile) {
-                    Ok(duration) => {
-                      tokio::spawn(Self::scheduleFileDeletion(tempFile.clone(), duration));
-                    }
-                    Err(e) => {
-                      eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
-                      let _ = std::fs::remove_file(&tempFile);
-                    }
-                  }
-                  Response::success(
-                    "Successfully played local TTS audio.".to_string(),
-                    Value::Null,
-                  )
-                }
-                Err(e) => Response::error(format!("Failed to play TTS file: {}", e)),
-              },
-              Err(e) => Response::error(format!("Failed to generate local TTS audio: {}", e)),
-            }
-          } else {
-            Response::error("Local TTS service not configured.".to_string())
-          }
-        }
-      },
+      }
       _ => Response::error(format!("Invalid speak type: {}", typeSpeak)),
     }
   }

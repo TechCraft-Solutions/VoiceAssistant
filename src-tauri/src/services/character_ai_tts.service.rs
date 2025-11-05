@@ -1,4 +1,5 @@
 /* sys lib */
+use async_trait::async_trait;
 use reqwest::Client;
 use serde::Deserialize;
 use serde_json::json;
@@ -8,6 +9,9 @@ use uuid::Uuid;
 
 /* models */
 use crate::models::tts_config::CharacterAiConfig;
+
+/* traits */
+use crate::traits::tts::TtsServiceTrait;
 
 const BASE_URL: &str = "https://beta.character.ai";
 
@@ -205,5 +209,17 @@ impl CharacterAiTtsService {
     }
 
     Ok(())
+  }
+}
+
+#[async_trait]
+impl TtsServiceTrait for CharacterAiTtsService {
+  #[allow(non_snake_case)]
+  async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
+    self.textToSpeechFile(text, outputPath).await
+  }
+
+  fn getProviderName(&self) -> &'static str {
+    "Character AI"
   }
 }

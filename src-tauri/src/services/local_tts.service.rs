@@ -1,9 +1,13 @@
 /* sys lib */
+use async_trait::async_trait;
 use std::fs;
 use tokio::process::Command;
 
 /* models */
 use crate::models::tts_config::LocalTtsConfig;
+
+/* traits */
+use crate::traits::tts::TtsServiceTrait;
 
 pub struct LocalTtsService {
   config: LocalTtsConfig,
@@ -42,5 +46,17 @@ impl LocalTtsService {
       let stderr = String::from_utf8_lossy(&output.stderr);
       Err(format!("Piper failed: {}", stderr))
     }
+  }
+}
+
+#[async_trait]
+impl TtsServiceTrait for LocalTtsService {
+  #[allow(non_snake_case)]
+  async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
+    self.textToSpeechFile(text, outputPath).await
+  }
+
+  fn getProviderName(&self) -> &'static str {
+    "Local TTS"
   }
 }

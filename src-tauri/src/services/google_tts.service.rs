@@ -1,10 +1,14 @@
 /* sys lib */
+use async_trait::async_trait;
 use base64::Engine as _;
 use reqwest::Client;
 use std::fs;
 
 /* models */
 use crate::models::tts_config::GoogleTtsConfig;
+
+/* traits */
+use crate::traits::tts::TtsServiceTrait;
 
 pub struct GoogleTtsService {
   client: Client,
@@ -42,7 +46,7 @@ impl GoogleTtsService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn textToSpeechFile(&self, text: &str, outputPath: &str) -> Result<(), String> {
+  pub async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
     if let Some(parent) = std::path::Path::new(outputPath).parent() {
       fs::create_dir_all(parent)
         .map_err(|e| format!("Failed to create output directory: {}", e))?;
@@ -116,5 +120,17 @@ impl GoogleTtsService {
         status, errorText
       ))
     }
+  }
+}
+
+#[async_trait]
+impl TtsServiceTrait for GoogleTtsService {
+  #[allow(non_snake_case)]
+  async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
+    self.textToSpeechFile(text, outputPath).await
+  }
+
+  fn getProviderName(&self) -> &'static str {
+    "Google TTS"
   }
 }
