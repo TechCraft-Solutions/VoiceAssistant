@@ -1,8 +1,7 @@
 /* sys lib */
 use async_trait::async_trait;
-use std::sync::Arc;
 use tokio::sync::Mutex;
-use vosk::{CompleteResult, DecodingState, Model, Recognizer};
+use vosk::{CompleteResult, DecodingState, Recognizer};
 
 /* traits */
 use crate::traits::stt::SttServiceTrait;
@@ -11,7 +10,6 @@ use crate::traits::stt::SttServiceTrait;
 use crate::models::voice_config::VoiceConfig;
 
 pub struct LocalSTTService {
-  model: Arc<Model>,
   recognizer: Mutex<Recognizer>,
 }
 
@@ -21,7 +19,6 @@ impl LocalSTTService {
     let model = config.loadVoskModel(&config.selectedLanguage)?;
     let recognizer = Recognizer::new(&model, 16000.0).ok_or("Failed to create recognizer")?;
     Ok(LocalSTTService {
-      model,
       recognizer: Mutex::new(recognizer),
     })
   }
