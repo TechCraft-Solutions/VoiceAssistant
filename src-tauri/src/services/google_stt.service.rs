@@ -1,7 +1,11 @@
 /* sys lib */
+use async_trait::async_trait;
 use base64::{engine::general_purpose, Engine as _};
 use reqwest::Client;
 use serde::Deserialize;
+
+/* traits */
+use crate::traits::stt::SttServiceTrait;
 
 #[derive(Debug, Deserialize)]
 struct SpeechResponse {
@@ -36,7 +40,7 @@ impl GoogleSTTService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn recognize_speech(
+  pub async fn recognizeSpeech(
     &self,
     audio_bytes: &[i16],
     language: &str,
@@ -126,5 +130,17 @@ impl GoogleSTTService {
         status, errorText
       ))
     }
+  }
+}
+
+#[async_trait]
+impl SttServiceTrait for GoogleSTTService {
+  #[allow(non_snake_case)]
+  async fn recognizeSpeech(&self, audioBytes: &[i16], language: &str) -> Result<String, String> {
+    self.recognizeSpeech(audioBytes, language).await
+  }
+
+  fn getProviderName(&self) -> &'static str {
+    "Google STT"
   }
 }
