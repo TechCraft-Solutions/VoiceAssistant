@@ -1,9 +1,13 @@
 /* sys lib */
+use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::Value;
 
 /* models */
 use crate::models::ai_config::GoogleGeminiConfig;
+
+/* traits */
+use crate::traits::ai::AiServiceTrait;
 
 pub struct GoogleGeminiService {
   client: Client,
@@ -76,5 +80,16 @@ impl GoogleGeminiService {
         status, errorText
       ))
     }
+  }
+}
+
+#[async_trait]
+impl AiServiceTrait for GoogleGeminiService {
+  async fn generateText(&self, prompt: &str) -> Result<String, String> {
+    self.generateText(prompt).await
+  }
+
+  fn getProviderName(&self) -> &'static str {
+    "Google Gemini"
   }
 }

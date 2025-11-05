@@ -1,9 +1,13 @@
 /* sys lib */
+use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::Value;
 
 /* models */
 use crate::models::ai_config::LmStudioConfig;
+
+/* traits */
+use crate::traits::ai::AiServiceTrait;
 
 pub struct LmStudioService {
   client: Client,
@@ -69,5 +73,16 @@ impl LmStudioService {
         status, errorText
       ))
     }
+  }
+}
+
+#[async_trait]
+impl AiServiceTrait for LmStudioService {
+  async fn generateText(&self, prompt: &str) -> Result<String, String> {
+    self.generateText(prompt).await
+  }
+
+  fn getProviderName(&self) -> &'static str {
+    "LM Studio"
   }
 }

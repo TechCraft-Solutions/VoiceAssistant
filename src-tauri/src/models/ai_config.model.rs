@@ -9,6 +9,9 @@ use crate::services::{
   google_gemini::GoogleGeminiService, lm_studio::LmStudioService, ollama::OllamaService,
 };
 
+/* traits */
+use crate::traits::ai::{AiServiceFactory, AiServiceTrait};
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[allow(non_snake_case)]
 pub struct GoogleGeminiConfig {
@@ -56,7 +59,7 @@ impl Default for AiConfig {
       }),
       ollamaConfig: Some(OllamaConfig {
         address: "http://127.0.0.1:11434".to_string(),
-        model: "llama2".to_string(),
+        model: "llama3:8b".to_string(),
       }),
     }
   }
@@ -125,26 +128,41 @@ impl AiConfig {
   }
 
   #[allow(non_snake_case)]
-  pub fn getGoogleGeminiService(&self) -> Option<GoogleGeminiService> {
+  pub fn getGoogleGeminiService(&self) -> Option<Box<dyn AiServiceTrait>> {
     self
       .googleGeminiConfig
       .as_ref()
-      .map(|config| GoogleGeminiService::new(config.clone()))
+      .map(|config| Box::new(GoogleGeminiService::new(config.clone())) as Box<dyn AiServiceTrait>)
   }
 
   #[allow(non_snake_case)]
-  pub fn getLmStudioService(&self) -> Option<LmStudioService> {
+  pub fn getLmStudioService(&self) -> Option<Box<dyn AiServiceTrait>> {
     self
       .lmStudioConfig
       .as_ref()
-      .map(|config| LmStudioService::new(config.clone()))
+      .map(|config| Box::new(LmStudioService::new(config.clone())) as Box<dyn AiServiceTrait>)
   }
 
   #[allow(non_snake_case)]
-  pub fn getOllamaService(&self) -> Option<OllamaService> {
+  pub fn getOllamaService(&self) -> Option<Box<dyn AiServiceTrait>> {
     self
       .ollamaConfig
       .as_ref()
-      .map(|config| OllamaService::new(config.clone()))
+      .map(|config| Box::new(OllamaService::new(config.clone())) as Box<dyn AiServiceTrait>)
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getCurrentService(&self) -> Option<Box<dyn AiServiceTrait>> {
+    match self.selectedProvider {
+      AiProvider::GoogleGemini => self.getGoogleGeminiService(),
+      AiProvider::LmStudio => self.getLmStudioService(),
+      AiProvider::Ollama => self.getOllamaService(),
+    }
+  }
+}
+
+impl AiServiceFactory for AiConfig {
+  fn createService(&self) -> Option<Box<dyn AiServiceTrait>> {
+    self.getCurrentService()
   }
 }
