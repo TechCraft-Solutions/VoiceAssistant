@@ -6,6 +6,8 @@ pub mod command;
 pub mod response;
 #[path = "settings.model.rs"]
 pub mod settings;
+#[path = "stt_config.model.rs"]
+pub mod stt_config;
 #[path = "tts_config.model.rs"]
 pub mod tts_config;
 #[path = "voice_config.model.rs"]

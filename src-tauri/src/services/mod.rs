@@ -1,24 +1,33 @@
 #[path = "ai.service.rs"]
 pub mod ai;
-#[path = "character_ai_tts.service.rs"]
-pub mod character_ai_tts;
-#[path = "command.service.rs"]
-pub mod command;
 #[path = "google_gemini.service.rs"]
 pub mod google_gemini;
-#[path = "google_stt.service.rs"]
-pub mod google_stt;
-#[path = "google_tts.service.rs"]
-pub mod google_tts;
 #[path = "lm_studio.service.rs"]
 pub mod lm_studio;
-#[path = "local_tts.service.rs"]
-pub mod local_tts;
 #[path = "ollama.service.rs"]
 pub mod ollama;
-#[path = "settings.service.rs"]
-pub mod settings;
+
+#[path = "google_stt.service.rs"]
+pub mod google_stt;
+#[path = "local_stt.service.rs"]
+pub mod local_stt;
+#[path = "stt.service.rs"]
+pub mod stt;
+
+#[path = "character_ai_tts.service.rs"]
+pub mod character_ai_tts;
+#[path = "google_tts.service.rs"]
+pub mod google_tts;
+#[path = "local_tts.service.rs"]
+pub mod local_tts;
 #[path = "tts.service.rs"]
 pub mod tts;
+
 #[path = "voice.service.rs"]
 pub mod voice;
+
+#[path = "command.service.rs"]
+pub mod command;
+
+#[path = "settings.service.rs"]
+pub mod settings;
