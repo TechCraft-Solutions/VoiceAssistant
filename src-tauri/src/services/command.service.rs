@@ -1,291 +1,113 @@
 /* sys lib */
-use serde_json::from_str;
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use serde_json::{from_str, to_string};
+use std::collections::HashMap;
 use std::process::Command as OsCommand;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter};
 
 /* helpers */
-use crate::helpers::file::FileHelper;
+use crate::helpers::{common::CommonHelper, file::FileHelper};
 
 /* models */
 use crate::models::{
   command::{Command, TriggerPhrase},
-  response::{Response, Status},
   voice_config::Language,
 };
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[allow(non_snake_case)]
+pub struct CommandExecutionResult {
+  pub success: bool,
+  pub message: String,
+  pub commandId: String,
+  pub executionTimeMs: u64,
+}
+
+#[async_trait]
+#[allow(non_snake_case)]
+pub trait CommandExecutor: Send + Sync {
+  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String>;
+  fn canExecute(&self, command_type: &str) -> bool;
+  fn supportedPlatforms(&self) -> Vec<&'static str>;
+}
+
+#[async_trait]
+#[allow(non_snake_case)]
+pub trait CommandRepository: Send + Sync {
+  async fn loadCommands(&self) -> Result<Vec<Command>, String>;
+  async fn saveCommands(&self, commands: &[Command]) -> Result<(), String>;
+}
+
+#[async_trait]
+#[allow(non_snake_case)]
+pub trait CommandValidator: Send + Sync {
+  async fn validateCommand(&self, command: &Command) -> Result<(), Vec<String>>;
+  async fn validateTriggerPhrase(&self, phrase: &TriggerPhrase) -> Result<(), String>;
+}
+
+#[allow(non_snake_case)]
+pub struct CommandExecutionContext {
+  pub appHandle: AppHandle,
+  pub language: Language,
+  pub voiceInput: String,
+}
+
 #[allow(non_snake_case)]
 pub struct CommandService {
-  commands: Mutex<Vec<Command>>,
+  repository: Arc<dyn CommandRepository>,
+  executors: HashMap<String, Arc<dyn CommandExecutor>>,
+  validator: Arc<dyn CommandValidator>,
+  commandsCache: Mutex<Vec<Command>>,
   appHandle: AppHandle,
 }
 
-impl CommandService {
+#[allow(non_snake_case)]
+pub struct FileCommandRepository {
+  appHandle: AppHandle,
+}
+
+#[async_trait]
+impl CommandRepository for FileCommandRepository {
   #[allow(non_snake_case)]
-  pub fn new(appHandle: AppHandle) -> Self {
-    let executor = CommandService {
-      commands: Mutex::new(Vec::new()),
-      appHandle,
-    };
-    executor.reloadCommands();
-    executor
-  }
+  async fn loadCommands(&self) -> Result<Vec<Command>, String> {
+    match FileHelper::loadCommandsFromFile(&self.appHandle) {
+      Ok(jsonString) => {
+        let mut commands: Vec<Command> =
+          from_str(&jsonString).map_err(|e| format!("Failed to parse commands JSON: {}", e))?;
 
-  #[allow(non_snake_case)]
-  pub fn reloadCommands(&self) {
-    let mut commandsLock = self.commands.lock().unwrap();
-    let mut loadedCommands = match FileHelper::loadCommandsFromFile(&self.appHandle) {
-      Ok(jsonString) => match from_str(&jsonString) {
-        Ok(cmds) => cmds,
-        Err(e) => {
-          eprintln!("Failed to parse commands from JSON during reload: {}", e);
-          Vec::new()
-        }
-      },
-      Err(e) => {
-        eprintln!("Failed to load commands from file during reload: {}", e);
-        Vec::new()
-      }
-    };
-
-    let programmaticCommands = self.getProgrammaticCommands();
-    let mut hasNewProgrammaticCommands = false;
-
-    for progCmd in &programmaticCommands {
-      if !loadedCommands.iter().any(|c: &Command| c.id == progCmd.id) {
-        loadedCommands.push(progCmd.clone());
-        hasNewProgrammaticCommands = true;
-      }
-    }
-
-    if hasNewProgrammaticCommands {
-      if let Ok(jsonStr) = serde_json::to_string(&loadedCommands) {
-        let _ = FileHelper::saveCommandsToFile(&self.appHandle, &jsonStr);
-      }
-    }
-
-    *commandsLock = loadedCommands;
-  }
-
-  #[allow(non_snake_case)]
-  pub fn setCommands(&self, newCommands: Vec<Command>) {
-    let mut commands = self.commands.lock().unwrap();
-    *commands = newCommands;
-  }
-
-  #[allow(non_snake_case)]
-  pub fn saveCommands(&self, app: AppHandle, commands: Vec<Command>) -> Response<()> {
-    let mut incomingCommands = commands;
-
-    let programmaticCommands = self.getProgrammaticCommands();
-
-    for progCmd in programmaticCommands {
-      if !incomingCommands.iter().any(|c| c.id == progCmd.id) {
-        incomingCommands.push(progCmd);
-      }
-    }
-
-    let mergedCommandsStr = match serde_json::to_string(&incomingCommands) {
-      Ok(jsonStr) => jsonStr,
-      Err(e) => {
-        let response = Response::new(
-          Status::Error,
-          format!("Failed to serialize commands to string: {}", e),
-          (),
-        );
-        let _ = app.emit("ResponseNotification", response.clone());
-        return response;
-      }
-    };
-
-    match FileHelper::saveCommandsToFile(&app, &mergedCommandsStr) {
-      Ok(_) => {
-        self.reloadCommands();
-        let response = Response::new(
-          Status::Success,
-          "Commands saved and reloaded successfully.".to_string(),
-          (),
-        );
-        let _ = app.emit("ResponseNotification", response.clone());
-        response
-      }
-      Err(e) => {
-        let response = Response::new(Status::Error, format!("Failed to save commands: {}", e), ());
-        let _ = app.emit("ResponseNotification", response.clone());
-        return response;
-      }
-    }
-  }
-
-  #[allow(non_snake_case)]
-  pub fn loadCommands(&self, app: AppHandle) -> Response<Vec<Command>> {
-    match FileHelper::loadCommandsFromFile(&app) {
-      Ok(commandsJson) => {
-        let mut commands: Vec<Command> = match from_str(&commandsJson) {
-          Ok(cmds) => cmds,
-          Err(e) => {
-            eprintln!(
-              "Failed to parse commands JSON: {}, initializing with defaults",
-              e
-            );
-            vec![]
-          }
-        };
-
-        let programmaticCommands = self.getProgrammaticCommands();
+        let programmaticCommands = Self::getProgrammaticCommands();
         for progCmd in &programmaticCommands {
           if !commands.iter().any(|c| c.id == progCmd.id) {
             commands.push(progCmd.clone());
           }
         }
 
-        if commands.len() > 0 && commands.iter().any(|c| c.isProgrammatic) {
-          if let Ok(jsonStr) = serde_json::to_string(&commands) {
-            let _ = FileHelper::saveCommandsToFile(&app, &jsonStr);
-          }
-        }
-
-        self.setCommands(commands.clone());
-        let response = Response::new(
-          Status::Success,
-          format!(
-            "Commands loaded successfully. Found {} commands.",
-            commands.len()
-          ),
-          commands,
-        );
-        let _ = app.emit("ResponseNotification", response.clone());
-        response
+        Ok(commands)
       }
-      Err(_e) => {
-        let programmaticCommands = self.getProgrammaticCommands();
-        if let Ok(jsonStr) = serde_json::to_string(&programmaticCommands) {
-          let _ = FileHelper::saveCommandsToFile(&app, &jsonStr);
-        }
-        self.setCommands(programmaticCommands.clone());
-        let response = Response::new(
-          Status::Success,
-          "Commands initialized with default programmable commands.".to_string(),
-          programmaticCommands,
-        );
-        let _ = app.emit("ResponseNotification", response.clone());
-        response
-      }
+      Err(_) => Ok(Self::getProgrammaticCommands()),
     }
   }
 
   #[allow(non_snake_case)]
-  pub fn executeCommand(&self, voiceInput: &str) -> Option<String> {
-    let commands = self.commands.lock().unwrap();
-    for command in commands.iter() {
-      for phrase in &command.triggerPhrases {
-        if voiceInput.to_lowercase() == phrase.phrase.to_lowercase() {
-          return self.executeByType(command);
-        }
-      }
-    }
-    None
+  async fn saveCommands(&self, commands: &[Command]) -> Result<(), String> {
+    let jsonStr =
+      to_string(commands).map_err(|e| format!("Failed to serialize commands: {}", e))?;
+
+    FileHelper::saveCommandsToFile(&self.appHandle, &jsonStr)
+      .map_err(|e| format!("Failed to save commands to file: {}", e))
+  }
+}
+
+impl FileCommandRepository {
+  #[allow(non_snake_case)]
+  pub fn new(appHandle: AppHandle) -> Self {
+    Self { appHandle }
   }
 
   #[allow(non_snake_case)]
-  pub fn getCommands(&self) -> std::sync::MutexGuard<'_, Vec<Command>> {
-    self.commands.lock().unwrap()
-  }
-
-  #[allow(non_snake_case)]
-  fn executeByType(&self, command: &Command) -> Option<String> {
-    match command.commandType.as_str() {
-      "open" => self.executeOpen(command),
-      "close" => self.executeClose(command),
-      "other" => self.executeOther(command),
-      _ => Some(format!("Unknown command type: {}", command.commandType)),
-    }
-  }
-
-  #[allow(non_snake_case)]
-  fn executeOpen(&self, command: &Command) -> Option<String> {
-    let output = match std::env::consts::OS {
-      "windows" => OsCommand::new("cmd")
-        .arg("/C")
-        .arg("start")
-        .arg("")
-        .arg(&command.target)
-        .spawn(),
-      "linux" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
-      "macos" => OsCommand::new("open").arg(&command.target).spawn(),
-      "android" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
-      "ios" => OsCommand::new("open").arg(&command.target).spawn(),
-      _ => {
-        return Some(format!("Unsupported platform: {}", std::env::consts::OS));
-      }
-    };
-
-    match output {
-      Ok(_) => Some(format!(
-        "Successfully opened {}: {}",
-        command.name, command.target
-      )),
-      Err(e) => Some(format!(
-        "Error opening {}: {}. Details: {}",
-        command.name, command.target, e
-      )),
-    }
-  }
-
-  #[allow(non_snake_case)]
-  fn executeClose(&self, command: &Command) -> Option<String> {
-    let output = match std::env::consts::OS {
-      "windows" => OsCommand::new("taskkill")
-        .arg("/IM")
-        .arg(&command.target)
-        .arg("/F")
-        .spawn(),
-      "linux" | "macos" => OsCommand::new("pkill")
-        .arg("-f")
-        .arg(&command.target)
-        .spawn(),
-      "android" => OsCommand::new("am")
-        .arg("force-stop")
-        .arg(&command.target)
-        .spawn(),
-      "ios" => {
-        return Some("Close not implemented for iOS yet".to_string());
-      }
-      _ => {
-        return Some(format!("Unsupported platform: {}", std::env::consts::OS));
-      }
-    };
-
-    match output {
-      Ok(_) => Some(format!(
-        "Successfully closed {}: {}",
-        command.name, command.target
-      )),
-      Err(e) => Some(format!(
-        "Error closing {}: {}. Details: {}",
-        command.name, command.target, e
-      )),
-    }
-  }
-
-  #[allow(non_snake_case)]
-  fn executeOther(&self, command: &Command) -> Option<String> {
-    let output = OsCommand::new("sh").arg("-c").arg(&command.target).spawn();
-
-    match output {
-      Ok(_) => Some(format!(
-        "Successfully executed {}: {}",
-        command.name, command.target
-      )),
-      Err(e) => Some(format!(
-        "Error executing {}: {}. Details: {}",
-        command.name, command.target, e
-      )),
-    }
-  }
-
-  #[allow(non_snake_case)]
-  fn getProgrammaticCommands(&self) -> Vec<Command> {
+  fn getProgrammaticCommands() -> Vec<Command> {
     vec![
       Command {
         id: "programmatic-stop-listening".to_string(),
@@ -373,5 +195,447 @@ impl CommandService {
         isProgrammatic: true,
       },
     ]
+  }
+}
+
+pub struct OpenCommandExecutor;
+
+#[async_trait]
+impl CommandExecutor for OpenCommandExecutor {
+  #[allow(non_snake_case)]
+  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String> {
+    let startTime = std::time::Instant::now();
+
+    let result = match std::env::consts::OS {
+      "windows" => OsCommand::new("cmd")
+        .arg("/C")
+        .arg("start")
+        .arg("")
+        .arg(&command.target)
+        .spawn(),
+      "linux" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
+      "macos" => OsCommand::new("open").arg(&command.target).spawn(),
+      "android" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
+      "ios" => OsCommand::new("open").arg(&command.target).spawn(),
+      _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
+    };
+
+    let executionTime = startTime.elapsed().as_millis() as u64;
+
+    match result {
+      Ok(_) => Ok(CommandExecutionResult {
+        success: true,
+        message: format!("Successfully opened {}: {}", command.name, command.target),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+      Err(e) => Ok(CommandExecutionResult {
+        success: false,
+        message: format!(
+          "Error opening {}: {}. Details: {}",
+          command.name, command.target, e
+        ),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+    }
+  }
+
+  fn canExecute(&self, command_type: &str) -> bool {
+    command_type == "open"
+  }
+
+  fn supportedPlatforms(&self) -> Vec<&'static str> {
+    vec!["windows", "linux", "macos", "android", "ios"]
+  }
+}
+
+pub struct CloseCommandExecutor;
+
+#[async_trait]
+impl CommandExecutor for CloseCommandExecutor {
+  #[allow(non_snake_case)]
+  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String> {
+    let startTime = std::time::Instant::now();
+
+    let result = match std::env::consts::OS {
+      "windows" => OsCommand::new("taskkill")
+        .arg("/IM")
+        .arg(&command.target)
+        .arg("/F")
+        .spawn(),
+      "linux" | "macos" => OsCommand::new("pkill")
+        .arg("-f")
+        .arg(&command.target)
+        .spawn(),
+      "android" => OsCommand::new("am")
+        .arg("force-stop")
+        .arg(&command.target)
+        .spawn(),
+      "ios" => return Err("Close not implemented for iOS yet".to_string()),
+      _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
+    };
+
+    let executionTime = startTime.elapsed().as_millis() as u64;
+
+    match result {
+      Ok(_) => Ok(CommandExecutionResult {
+        success: true,
+        message: format!("Successfully closed {}: {}", command.name, command.target),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+      Err(e) => Ok(CommandExecutionResult {
+        success: false,
+        message: format!(
+          "Error closing {}: {}. Details: {}",
+          command.name, command.target, e
+        ),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+    }
+  }
+
+  fn canExecute(&self, command_type: &str) -> bool {
+    command_type == "close"
+  }
+
+  fn supportedPlatforms(&self) -> Vec<&'static str> {
+    vec!["windows", "linux", "macos", "android"]
+  }
+}
+
+pub struct OtherCommandExecutor;
+
+#[async_trait]
+impl CommandExecutor for OtherCommandExecutor {
+  #[allow(non_snake_case)]
+  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String> {
+    let startTime = std::time::Instant::now();
+
+    let result = OsCommand::new("sh").arg("-c").arg(&command.target).spawn();
+
+    let executionTime = startTime.elapsed().as_millis() as u64;
+
+    match result {
+      Ok(_) => Ok(CommandExecutionResult {
+        success: true,
+        message: format!("Successfully executed {}: {}", command.name, command.target),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+      Err(e) => Ok(CommandExecutionResult {
+        success: false,
+        message: format!(
+          "Error executing {}: {}. Details: {}",
+          command.name, command.target, e
+        ),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+    }
+  }
+
+  fn canExecute(&self, command_type: &str) -> bool {
+    command_type == "other"
+  }
+
+  fn supportedPlatforms(&self) -> Vec<&'static str> {
+    vec!["linux", "macos", "windows", "android", "ios"]
+  }
+}
+
+pub struct ProgrammaticCommandExecutor;
+
+#[async_trait]
+impl CommandExecutor for ProgrammaticCommandExecutor {
+  #[allow(non_snake_case)]
+  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String> {
+    let startTime = std::time::Instant::now();
+
+    let result = match command.target.as_str() {
+      "stop_listening" | "exit_chat" | "stop_speech" | "stop_ai" => Ok(()),
+      _ => Err(format!("Unknown programmatic command: {}", command.target)),
+    };
+
+    let executionTime = startTime.elapsed().as_millis() as u64;
+
+    match result {
+      Ok(_) => Ok(CommandExecutionResult {
+        success: true,
+        message: format!("Programmatic command executed: {}", command.name),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+      Err(e) => Ok(CommandExecutionResult {
+        success: false,
+        message: format!("Programmatic command failed: {}", e),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+    }
+  }
+
+  fn canExecute(&self, command_type: &str) -> bool {
+    command_type == "programmatic"
+  }
+
+  fn supportedPlatforms(&self) -> Vec<&'static str> {
+    vec!["windows", "linux", "macos", "android", "ios"]
+  }
+}
+
+pub struct CommandValidatorImpl;
+
+#[async_trait]
+impl CommandValidator for CommandValidatorImpl {
+  async fn validateCommand(&self, command: &Command) -> Result<(), Vec<String>> {
+    let mut errors = Vec::new();
+
+    if command.name.trim().is_empty() {
+      errors.push("Command name cannot be empty".to_string());
+    }
+
+    if command.triggerPhrases.is_empty() {
+      errors.push("Command must have at least one trigger phrase".to_string());
+    }
+
+    if command.target.trim().is_empty() {
+      errors.push("Command target cannot be empty".to_string());
+    }
+
+    if command.commandType.trim().is_empty() {
+      errors.push("Command type cannot be empty".to_string());
+    }
+
+    for phrase in &command.triggerPhrases {
+      if let Err(phrase_errors) = self.validateTriggerPhrase(phrase).await {
+        errors.push(format!(
+          "Trigger phrase validation failed: {}",
+          phrase_errors
+        ));
+      }
+    }
+
+    if errors.is_empty() {
+      Ok(())
+    } else {
+      Err(errors)
+    }
+  }
+
+  async fn validateTriggerPhrase(&self, phrase: &TriggerPhrase) -> Result<(), String> {
+    if phrase.phrase.trim().is_empty() {
+      return Err("Trigger phrase cannot be empty".to_string());
+    }
+
+    if phrase.phrase.len() < 2 {
+      return Err("Trigger phrase must be at least 2 characters long".to_string());
+    }
+
+    Ok(())
+  }
+}
+
+impl CommandService {
+  #[allow(non_snake_case)]
+  pub fn new(appHandle: AppHandle) -> Self {
+    let repository = Arc::new(FileCommandRepository::new(appHandle.clone()));
+    let validator = Arc::new(CommandValidatorImpl);
+
+    let mut executors = HashMap::new();
+    executors.insert(
+      "open".to_string(),
+      Arc::new(OpenCommandExecutor) as Arc<dyn CommandExecutor>,
+    );
+    executors.insert(
+      "close".to_string(),
+      Arc::new(CloseCommandExecutor) as Arc<dyn CommandExecutor>,
+    );
+    executors.insert(
+      "other".to_string(),
+      Arc::new(OtherCommandExecutor) as Arc<dyn CommandExecutor>,
+    );
+    executors.insert(
+      "programmatic".to_string(),
+      Arc::new(ProgrammaticCommandExecutor) as Arc<dyn CommandExecutor>,
+    );
+
+    Self {
+      repository,
+      executors,
+      validator,
+      commandsCache: Mutex::new(Vec::new()),
+      appHandle,
+    }
+  }
+
+  pub async fn initialize(&self) -> Result<(), String> {
+    let commands = self.repository.loadCommands().await?;
+    *self.commandsCache.lock().unwrap() = commands;
+    Ok(())
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn executeCommand(
+    &self,
+    voiceInput: &str,
+    context: CommandExecutionContext,
+  ) -> Option<CommandExecutionResult> {
+    let commands = self.commandsCache.lock().unwrap().clone();
+
+    for command in commands {
+      for phrase in &command.triggerPhrases {
+        if voiceInput.to_lowercase() == phrase.phrase.to_lowercase()
+          && phrase.language == context.language
+        {
+          if let Some(executor) = self.executors.get(&command.commandType) {
+            match executor.execute(&command).await {
+              Ok(result) => return Some(result),
+              Err(e) => {
+                let user_message = CommonHelper::emitUserFriendlyError(&self.appHandle, &e);
+                let _ = self.appHandle.emit(
+                  "CommandExecutionError",
+                  serde_json::json!({
+                    "commandId": command.id,
+                    "error": e
+                  }),
+                );
+                return Some(CommandExecutionResult {
+                  success: false,
+                  message: user_message,
+                  commandId: command.id,
+                  executionTimeMs: 0,
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+    None
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn addCommand(&self, mut command: Command) -> Result<Command, Vec<String>> {
+    self.validator.validateCommand(&command).await?;
+
+    command.name = command.name.trim().to_string();
+    command.target = command.target.trim().to_string();
+    command.commandType = command.commandType.trim().to_string();
+
+    for phrase in &mut command.triggerPhrases {
+      phrase.phrase = phrase.phrase.trim().to_lowercase();
+    }
+
+    let mut commands = self.commandsCache.lock().unwrap().clone();
+    commands.push(command.clone());
+
+    if let Err(e) = self.repository.saveCommands(&commands).await {
+      return Err(vec![e]);
+    }
+    *self.commandsCache.lock().unwrap() = commands;
+
+    let _ = self.appHandle.emit(
+      "CommandAdded",
+      serde_json::json!({
+        "commandId": command.id,
+        "commandName": command.name
+      }),
+    );
+
+    Ok(command)
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn updateCommand(&self, updated_command: Command) -> Result<(), Vec<String>> {
+    self.validator.validateCommand(&updated_command).await?;
+
+    let mut commands = self.commandsCache.lock().unwrap().clone();
+
+    if let Some(index) = commands.iter().position(|c| c.id == updated_command.id) {
+      if commands[index].isProgrammatic {
+        return Err(vec!["Cannot modify programmatic commands".to_string()]);
+      }
+
+      commands[index] = updated_command.clone();
+      if let Err(e) = self.repository.saveCommands(&commands).await {
+        return Err(vec![e]);
+      }
+      *self.commandsCache.lock().unwrap() = commands;
+
+      let _ = self.appHandle.emit(
+        "CommandUpdated",
+        serde_json::json!({
+          "commandId": updated_command.id
+        }),
+      );
+
+      Ok(())
+    } else {
+      Err(vec!["Command not found".to_string()])
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn deleteCommand(&self, commandId: &str) -> Result<(), String> {
+    let mut commands = self.commandsCache.lock().unwrap().clone();
+
+    if let Some(index) = commands.iter().position(|c| c.id == commandId) {
+      if commands[index].isProgrammatic {
+        return Err("Cannot delete programmatic commands".to_string());
+      }
+
+      commands.remove(index);
+      self.repository.saveCommands(&commands).await?;
+      *self.commandsCache.lock().unwrap() = commands;
+
+      let _ = self.appHandle.emit(
+        "CommandDeleted",
+        serde_json::json!({
+          "commandId": commandId
+        }),
+      );
+
+      Ok(())
+    } else {
+      Err("Command not found".to_string())
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getCommands(&self) -> Vec<Command> {
+    self.commandsCache.lock().unwrap().clone()
+  }
+
+  #[allow(non_snake_case)]
+  pub fn getCommandById(&self, id: &str) -> Option<Command> {
+    self
+      .commandsCache
+      .lock()
+      .unwrap()
+      .iter()
+      .find(|c| c.id == id)
+      .cloned()
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn reloadCommands(&self) -> Result<(), String> {
+    let commands = self.repository.loadCommands().await?;
+    let commandCount = commands.len();
+    *self.commandsCache.lock().unwrap() = commands;
+    let _ = self.appHandle.emit(
+      "CommandsReloaded",
+      serde_json::json!({
+        "commandCount": commandCount
+      }),
+    );
+    Ok(())
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn validateCommand(&self, command: &Command) -> Result<(), Vec<String>> {
+    self.validator.validateCommand(command).await
   }
 }
