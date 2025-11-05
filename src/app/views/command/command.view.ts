@@ -1,8 +1,9 @@
 /* sys lib */
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
+import { Subscription } from "rxjs";
 
 /* angular material */
 import { MatIconModule } from "@angular/material/icon";
@@ -12,7 +13,7 @@ import { ManageCommandComponent } from "@components/manage-command/manage-comman
 import { CommandListComponent } from "@components/command-list/command-list.component";
 
 /* services */
-import { CommandService } from "@services/command.service";
+import { CommandService, CommandError } from "@services/command.service";
 import { SettingsService } from "@services/settings.service";
 
 /* models */
@@ -32,8 +33,9 @@ import { Command, Language } from "@models/command.model";
   ],
   templateUrl: "./command.view.html",
 })
-export class CommandView implements OnInit {
+export class CommandView implements OnInit, OnDestroy {
   commands: Command[] = [];
+  filteredCommands: Command[] = [];
   currentCommand: Command | Omit<Command, "id"> = {
     name: "",
     triggerPhrases: [],
@@ -44,6 +46,10 @@ export class CommandView implements OnInit {
   isEditing: boolean = false;
   showCommandModal: boolean = false;
   selectedLanguage: Language = "English";
+  isLoading: boolean = false;
+  errorMessage: string = "";
+
+  private commandsSubscription: Subscription = new Subscription();
 
   constructor(
     private commandService: CommandService,
@@ -57,26 +63,53 @@ export class CommandView implements OnInit {
     } catch (e) {
       console.error("Failed to load settings", e);
     }
+
+    this.commandsSubscription = this.commandService.getCommandsObservable().subscribe({
+      next: (commands) => {
+        this.commands = commands;
+        this.filteredCommands = commands;
+        this.isLoading = false;
+      },
+      error: (error) => {
+        console.error("Error in commands subscription:", error);
+        this.errorMessage = "Failed to load commands";
+        this.isLoading = false;
+      },
+    });
+
     await this.loadCommands();
   }
 
+  ngOnDestroy(): void {
+    this.commandsSubscription.unsubscribe();
+  }
+
   async loadCommands(): Promise<void> {
+    this.isLoading = true;
+    this.errorMessage = "";
     try {
-      this.commands = await this.commandService.getCommands();
+      await this.commandService.getCommands();
     } catch (error) {
       console.error("Error loading commands in UI:", error);
+      this.errorMessage = error instanceof CommandError ? error.message : "Failed to load commands";
       this.commands = [];
+    } finally {
+      this.isLoading = false;
     }
   }
 
   async onSaveCommand(command: Command | Omit<Command, "id">): Promise<void> {
-    if (this.isEditing) {
-      await this.commandService.updateCommand(command as Command);
-    } else {
-      await this.commandService.addCommand(command);
+    try {
+      if (this.isEditing) {
+        await this.commandService.updateCommand(command as Command);
+      } else {
+        await this.commandService.addCommand(command);
+      }
+      this.closeCommandModal();
+    } catch (error) {
+      console.error("Error saving command:", error);
+      this.errorMessage = error instanceof CommandError ? error.message : "Failed to save command";
     }
-    this.closeCommandModal();
-    await this.loadCommands();
   }
 
   editCommand(command: Command): void {
@@ -87,8 +120,13 @@ export class CommandView implements OnInit {
 
   async deleteCommand(id: string): Promise<void> {
     if (confirm("Are you sure you want to delete this command?")) {
-      await this.commandService.deleteCommand(id);
-      await this.loadCommands();
+      try {
+        await this.commandService.deleteCommand(id);
+      } catch (error) {
+        console.error("Error deleting command:", error);
+        this.errorMessage =
+          error instanceof CommandError ? error.message : "Failed to delete command";
+      }
     }
   }
 
@@ -127,5 +165,35 @@ export class CommandView implements OnInit {
   resetFormAndCloseModal(): void {
     this.resetForm();
     this.closeCommandModal();
+  }
+
+  async refreshCommands(): Promise<void> {
+    await this.commandService.refreshCommands();
+  }
+
+  getProgrammaticCount(): number {
+    return this.commands.filter((c) => c.isProgrammatic).length;
+  }
+
+  getTotalTriggerPhrases(): number {
+    return this.commands.reduce((sum, cmd) => sum + cmd.triggerPhrases.length, 0);
+  }
+
+  getFilteredProgrammaticCount(): number {
+    return this.filteredCommands.filter((c) => c.isProgrammatic).length;
+  }
+
+  searchCommands(query: string): void {
+    if (!query.trim()) {
+      this.filteredCommands = this.commands;
+      return;
+    }
+
+    const lowerQuery = query.toLowerCase();
+    this.filteredCommands = this.commands.filter(
+      (command) =>
+        command.name.toLowerCase().includes(lowerQuery) ||
+        command.triggerPhrases.some((phrase) => phrase.phrase.toLowerCase().includes(lowerQuery))
+    );
   }
 }

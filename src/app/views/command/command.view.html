@@ -1,52 +1,180 @@
-<div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 pb-20">
+<div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 pb-26">
   <div
-    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl mb-6 flex items-center justify-between animate-fade-in"
+    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl mb-6 animate-fade-in"
   >
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Manage Commands</h1>
-      <p class="text-gray-600 dark:text-gray-400">Create and organize voice commands</p>
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Manage Commands</h1>
+        <p class="text-gray-600 dark:text-gray-400">Create and organize voice commands</p>
+      </div>
+      <div class="flex items-center space-x-3">
+        <button
+          (click)="refreshCommands()"
+          [disabled]="isLoading"
+          class="bg-gray-600 hover:bg-gray-700 disabled:bg-gray-400 text-white px-3 py-2 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center space-x-2"
+          title="Refresh commands"
+        >
+          <mat-icon fontIcon="refresh" class="text-lg" [class.animate-spin]="isLoading" />
+        </button>
+        <button
+          (click)="openCommandModal()"
+          class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center space-x-2"
+        >
+          <mat-icon fontIcon="add" class="text-lg" />
+          <span>Add Command</span>
+        </button>
+      </div>
     </div>
-    <button
-      (click)="openCommandModal()"
-      class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center space-x-2"
-    >
-      <mat-icon fontIcon="add" class="text-lg" />
-      <span>Add Command</span>
-    </button>
   </div>
+
+  <div
+    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl mb-6 animate-fade-in delay-100"
+  >
+    <div class="flex items-center justify-center">
+      <div class="relative w-full max-w-md">
+        <mat-icon
+          fontIcon="search"
+          class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+        />
+        <input
+          type="text"
+          placeholder="Search commands..."
+          (input)="searchCommands($event.target.value)"
+          class="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center"
+        />
+      </div>
+    </div>
+  </div>
+
+  @if (errorMessage) {
+    <div
+      class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-4 mb-6 animate-fade-in"
+    >
+      <div class="flex items-center">
+        <mat-icon fontIcon="error" class="text-red-500 mr-3" />
+        <div>
+          <h3 class="text-red-800 dark:text-red-200 font-semibold">Error</h3>
+          <p class="text-red-700 dark:text-red-300">{{ errorMessage }}</p>
+        </div>
+        <button
+          (click)="errorMessage = ''"
+          class="ml-auto text-red-500 hover:text-red-700"
+          title="Dismiss"
+        >
+          <mat-icon fontIcon="close" />
+        </button>
+      </div>
+    </div>
+  }
 
   <div
     class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-200"
   >
-    <h2 class="text-xl font-semibold mb-4 text-gray-900 dark:text-white flex items-center">
-      <mat-icon fontIcon="list" class="mr-2 text-blue-500" />
-      Your Commands
-    </h2>
-    @if (commands.length > 0) {
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center">
+        <mat-icon fontIcon="list" class="mr-2 text-blue-500" />
+        <div>
+          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Your Commands</h2>
+          <p class="text-sm text-gray-600 dark:text-gray-400">
+            {{ filteredCommands.length }} command{{ filteredCommands.length !== 1 ? "s" : "" }}
+            @if (getFilteredProgrammaticCount() > 0) {
+              <span> ({{ getFilteredProgrammaticCount() }} programmatic) </span>
+            }
+          </p>
+        </div>
+      </div>
+    </div>
+
+    @if (isLoading) {
+      <div class="flex items-center justify-center py-12">
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+        <span class="ml-3 text-gray-600 dark:text-gray-400">Loading commands...</span>
+      </div>
+    }
+
+    @if (!isLoading && filteredCommands.length > 0) {
       <app-command-list
-        [commands]="commands"
+        [commands]="filteredCommands"
         [selectedLanguage]="selectedLanguage"
         (edit)="editCommand($event)"
         (delete)="deleteCommand($event)"
         (dropped)="drop($event)"
       />
-    } @else {
-      <div class="text-center py-8">
+    }
+
+    @if (!isLoading && commands.length === 0) {
+      <div class="text-center py-12">
         <mat-icon fontIcon="voice_chat" class="text-6xl text-gray-300 dark:text-gray-600 mb-4" />
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">No commands yet</h3>
-        <p class="text-gray-600 dark:text-gray-400 mb-4">
+        <p class="text-gray-600 dark:text-gray-400 mb-6">
           Get started by adding your first voice command
         </p>
         <button
           (click)="openCommandModal()"
-          class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 inline-flex items-center space-x-2"
+          class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 inline-flex items-center space-x-2"
         >
           <mat-icon fontIcon="add" class="text-lg" />
-          <span>Create Command</span>
+          <span>Create Your First Command</span>
         </button>
       </div>
     }
   </div>
+
+  @if (commands.length > 0 && !isLoading) {
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl"
+      >
+        <div class="flex items-center">
+          <div class="bg-blue-100 dark:bg-blue-900 p-3 rounded-lg !h-12">
+            <mat-icon fontIcon="mic" class="!w-6 !h-6 !text-2xl text-blue-600 dark:text-blue-400" />
+          </div>
+          <div class="ml-4">
+            <p class="text-sm text-gray-600 dark:text-gray-400">Total Commands</p>
+            <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ commands.length }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl"
+      >
+        <div class="flex items-center">
+          <div class="bg-green-100 dark:bg-green-900 p-3 rounded-lg !h-12">
+            <mat-icon
+              fontIcon="settings"
+              class="!w-6 !h-6 !text-2xl text-green-600 dark:text-green-400"
+            />
+          </div>
+          <div class="ml-4">
+            <p class="text-sm text-gray-600 dark:text-gray-400">Programmatic</p>
+            <p class="text-2xl font-bold text-gray-900 dark:text-white">
+              {{ getProgrammaticCount() }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl"
+      >
+        <div class="flex items-center">
+          <div class="bg-purple-100 dark:bg-purple-900 p-3 rounded-lg !h-12">
+            <mat-icon
+              fontIcon="text_fields"
+              class="!w-6 !h-6 !text-2xl text-purple-600 dark:text-purple-400"
+            />
+          </div>
+          <div class="ml-4">
+            <p class="text-sm text-gray-600 dark:text-gray-400">Trigger Phrases</p>
+            <p class="text-2xl font-bold text-gray-900 dark:text-white">
+              {{ getTotalTriggerPhrases() }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
 
   <app-manage-command
     [showModal]="showCommandModal"
