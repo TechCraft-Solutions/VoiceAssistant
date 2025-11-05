@@ -494,7 +494,8 @@ impl CommandService {
             match executor.execute(&command).await {
               Ok(result) => return Some(result),
               Err(e) => {
-                let user_message = CommonHelper::emitUserFriendlyError(&self.appHandle, &e);
+                println!("Command execution error: {}", e);
+                CommonHelper::emitUserError(&self.appHandle, "Failed to execute the command. Please check the command configuration and try again.");
                 let _ = self.appHandle.emit(
                   "CommandExecutionError",
                   serde_json::json!({
@@ -504,7 +505,7 @@ impl CommandService {
                 );
                 return Some(CommandExecutionResult {
                   success: false,
-                  message: user_message,
+                  message: "Command execution failed".to_string(),
                   commandId: command.id,
                   executionTimeMs: 0,
                 });
