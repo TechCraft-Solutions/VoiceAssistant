@@ -1,7 +1,6 @@
 /* sys lib */
 use async_trait::async_trait;
 use tokio::sync::Mutex;
-use vosk::{CompleteResult, DecodingState, Recognizer};
 
 /* traits */
 use crate::traits::stt::SttServiceTrait;
@@ -9,10 +8,20 @@ use crate::traits::stt::SttServiceTrait;
 /* models */
 use crate::models::voice_config::VoiceConfig;
 
+#[cfg(feature = "vosk")]
+use vosk::{CompleteResult, DecodingState, Recognizer};
+
+#[cfg(feature = "vosk")]
 pub struct LocalSTTService {
   recognizer: Mutex<Recognizer>,
 }
 
+#[cfg(not(feature = "vosk"))]
+pub struct LocalSTTService {
+  _placeholder: i32,
+}
+
+#[cfg(feature = "vosk")]
 impl LocalSTTService {
   #[allow(non_snake_case)]
   pub fn new(config: &VoiceConfig) -> Result<Self, String> {
@@ -63,11 +72,36 @@ impl LocalSTTService {
   }
 }
 
+#[cfg(not(feature = "vosk"))]
+impl LocalSTTService {
+  #[allow(non_snake_case)]
+  pub fn new(config: &VoiceConfig) -> Result<Self, String> {
+    Ok(LocalSTTService { _placeholder: 0 })
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn recognizeSpeech(
+    &self,
+    audioBytes: &[i16],
+    _language: &str,
+  ) -> Result<String, String> {
+    Err("Vosk feature not enabled".to_string())
+  }
+}
+
 #[async_trait]
 impl SttServiceTrait for LocalSTTService {
   #[allow(non_snake_case)]
   async fn recognizeSpeech(&self, audioBytes: &[i16], language: &str) -> Result<String, String> {
-    self.recognizeSpeech(audioBytes, language).await
+    #[cfg(feature = "vosk")]
+    {
+      self.recognizeSpeech(audioBytes, language).await
+    }
+    #[cfg(not(feature = "vosk"))]
+    {
+      println!("Local STT not available - vosk feature is disabled");
+      Ok("".to_string())
+    }
   }
 
   fn getProviderName(&self) -> &'static str {

@@ -43,7 +43,12 @@ impl SttService {
         if let Some(service) = self.config.getLocalSttService(&self.voiceConfig) {
           Some(Box::new(service) as Box<dyn SttServiceTrait>)
         } else {
-          None
+          if let Some(google_service) = self.config.getGoogleSttService() {
+            println!("Local STT failed to initialize, falling back to Google STT");
+            Some(Box::new(google_service) as Box<dyn SttServiceTrait>)
+          } else {
+            None
+          }
         }
       }
     };

@@ -13,7 +13,7 @@ use crate::models::{
 };
 
 /* services */
-use crate::services::{ai::AiService, tts::TtsService, voice::VoiceService};
+use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
 
 #[allow(non_snake_case)]
 pub struct SettingsService {
@@ -21,6 +21,7 @@ pub struct SettingsService {
   voiceService: Arc<tokio::sync::Mutex<VoiceService>>,
   ttsService: Arc<TokioMutex<TtsService>>,
   aiService: Arc<TokioMutex<AiService>>,
+  vlmService: Arc<TokioMutex<VlmService>>,
   sharedSettings: Arc<TokioMutex<SettingsModel>>,
 }
 
@@ -31,6 +32,7 @@ impl SettingsService {
     voiceService: Arc<tokio::sync::Mutex<VoiceService>>,
     ttsService: Arc<TokioMutex<TtsService>>,
     aiService: Arc<TokioMutex<AiService>>,
+    vlmService: Arc<TokioMutex<VlmService>>,
     sharedSettings: Arc<TokioMutex<SettingsModel>>,
   ) -> Self {
     Self {
@@ -38,6 +40,7 @@ impl SettingsService {
       voiceService,
       ttsService,
       aiService,
+      vlmService,
       sharedSettings,
     }
   }
@@ -181,6 +184,30 @@ impl SettingsService {
         "listeningTimeoutSeconds" => {
           let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
           voiceServiceLock.setFromSettings(settings);
+        }
+        "selectedVlm" => {
+          let vlmServiceClone = self.vlmService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut vlmServiceLock = vlmServiceClone.lock().await;
+            vlmServiceLock.setFromSettings(&settingsClone);
+          });
+        }
+        "vlmGoogleGeminiApiKey" => {
+          let vlmServiceClone = self.vlmService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut vlmServiceLock = vlmServiceClone.lock().await;
+            vlmServiceLock.setFromSettings(&settingsClone);
+          });
+        }
+        "vlmLmStudioAddress" => {
+          let vlmServiceClone = self.vlmService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut vlmServiceLock = vlmServiceClone.lock().await;
+            vlmServiceLock.setFromSettings(&settingsClone);
+          });
         }
         _ => {}
       }

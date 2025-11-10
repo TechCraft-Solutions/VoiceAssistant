@@ -57,7 +57,15 @@ impl SttConfig {
 
   #[allow(non_snake_case)]
   pub fn getLocalSttService(&self, voiceConfig: &VoiceConfig) -> Option<LocalSTTService> {
-    LocalSTTService::new(voiceConfig).ok()
+    #[cfg(not(feature = "vosk"))]
+    {
+      return None;
+    }
+
+    #[cfg(feature = "vosk")]
+    {
+      return LocalSTTService::new(voiceConfig).ok();
+    }
   }
 
   #[allow(non_snake_case)]

@@ -15,6 +15,7 @@ use tokio::sync::Mutex as TokioMutex;
 use routes::{
   command::{loadCommands, saveCommands},
   settings::{getOllamaAvailableModels, loadSettings, openFolderDialog, saveSettings},
+  vlm::{captureScreen, processVlmRequest, switchToVlmMode},
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
 
@@ -35,7 +36,7 @@ use crate::models::{
 /* services */
 use crate::services::{
   ai::AiService, command::CommandService, settings::SettingsService, stt::SttService,
-  tts::TtsService, voice::VoiceService,
+  tts::TtsService, vlm::VlmService, vlm_command::VlmCommandService, voice::VoiceService,
 };
 
 /* structs */
@@ -44,6 +45,7 @@ pub struct AppState {
   pub settingsController: Arc<TokioMutex<SettingsController>>,
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
+  pub vlmService: Arc<TokioMutex<VlmService>>,
 }
 
 #[cfg_attr(mobile, tauri::mobileEntryPoint)]
@@ -92,6 +94,14 @@ pub fn run() {
 
       let aiService = Arc::new(TokioMutex::new(AiService::new(AiConfig::default())));
 
+      let vlmCommandService = Arc::new(TokioMutex::new(VlmCommandService::new(Some(
+        appHandle.clone(),
+      ))));
+
+      let vlmService = Arc::new(TokioMutex::new(VlmService::new(
+        crate::models::vlm_config::VlmConfig::default(),
+      )));
+
       let sttService = Arc::new(TokioMutex::new(SttService::new(
         SttConfig::default(),
         voiceConfig.clone(),
@@ -100,7 +110,13 @@ pub fn run() {
       let mut voiceService =
         VoiceService::new(voiceConfig, commandService.clone(), sttService.clone());
       voiceService.setFromSettings(&initialSettingsClone);
-      voiceService.setServices(appHandle.clone(), ttsService.clone(), aiService.clone());
+      voiceService.setServices(
+        appHandle.clone(),
+        ttsService.clone(),
+        aiService.clone(),
+        vlmService.clone(),
+        vlmCommandService.clone(),
+      );
       let voiceServiceArc = Arc::new(TokioMutex::new(voiceService));
 
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
@@ -115,6 +131,7 @@ pub fn run() {
         voiceServiceArc.clone(),
         ttsService.clone(),
         aiService.clone(),
+        vlmService.clone(),
         settings.clone(),
       ));
 
@@ -127,6 +144,7 @@ pub fn run() {
         settingsController,
         voiceController,
         commandController,
+        vlmService,
       };
 
       app.manage(appState);
@@ -141,6 +159,9 @@ pub fn run() {
       saveSettings,
       getOllamaAvailableModels,
       openFolderDialog,
+      captureScreen,
+      processVlmRequest,
+      switchToVlmMode,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

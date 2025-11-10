@@ -31,3 +31,12 @@ pub mod command;
 
 #[path = "settings.service.rs"]
 pub mod settings;
+
+#[path = "vlm.service.rs"]
+pub mod vlm;
+#[path = "vlm_command.service.rs"]
+pub mod vlm_command;
+#[path = "vlm_google_gemini.service.rs"]
+pub mod vlm_google_gemini;
+#[path = "vlm_lm_studio.service.rs"]
+pub mod vlm_lm_studio;

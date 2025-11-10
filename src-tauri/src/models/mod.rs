@@ -10,5 +10,7 @@ pub mod settings;
 pub mod stt_config;
 #[path = "tts_config.model.rs"]
 pub mod tts_config;
+#[path = "vlm_config.model.rs"]
+pub mod vlm_config;
 #[path = "voice_config.model.rs"]
 pub mod voice_config;

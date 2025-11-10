@@ -1,0 +1,96 @@
+/* sys lib */
+use async_trait::async_trait;
+use reqwest::Client;
+use serde_json::Value;
+
+/* models */
+use crate::models::vlm_config::VlmLmStudioConfig;
+
+/* traits */
+use crate::traits::vlm::VlmServiceTrait;
+
+pub struct VlmLmStudioService {
+  client: Client,
+  config: VlmLmStudioConfig,
+}
+
+impl VlmLmStudioService {
+  #[allow(non_snake_case)]
+  pub fn new(config: VlmLmStudioConfig) -> Self {
+    VlmLmStudioService {
+      client: Client::new(),
+      config,
+    }
+  }
+
+  #[allow(non_snake_case)]
+  async fn generateWithImage(&self, prompt: &str, image_data: &str) -> Result<String, String> {
+    let apiUrl = format!("{}/v1/chat/completions", self.config.address);
+
+    let requestBody = serde_json::json!({
+      "model": "local-model",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": prompt
+            },
+            {
+              "type": "image_url",
+              "image_url": {
+                "url": format!("data:image/png;base64,{}", image_data)
+              }
+            }
+          ]
+        }
+      ],
+      "temperature": 0.7,
+      "max_tokens": 500
+    });
+
+    let response = self
+      .client
+      .post(&apiUrl)
+      .json(&requestBody)
+      .send()
+      .await
+      .map_err(|e| format!("Failed to send request to LM Studio VLM: {}", e))?;
+
+    if response.status().is_success() {
+      let jsonResponse: Value = response
+        .json()
+        .await
+        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
+
+      let text = jsonResponse["choices"][0]["message"]["content"]
+        .as_str()
+        .ok_or("Missing text in response")?
+        .to_string();
+
+      Ok(text)
+    } else {
+      let status = response.status();
+      let errorText = response
+        .text()
+        .await
+        .unwrap_or_else(|_| "Unknown error".to_string());
+      Err(format!(
+        "LM Studio VLM API returned an error: Status {} - {}",
+        status, errorText
+      ))
+    }
+  }
+}
+
+#[async_trait]
+impl VlmServiceTrait for VlmLmStudioService {
+  async fn generateWithImage(&self, prompt: &str, image_data: &str) -> Result<String, String> {
+    self.generateWithImage(prompt, image_data).await
+  }
+
+  fn getProviderName(&self) -> &'static str {
+    "LM Studio VLM"
+  }
+}

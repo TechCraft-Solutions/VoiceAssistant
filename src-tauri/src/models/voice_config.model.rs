@@ -1,6 +1,8 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+
+#[cfg(feature = "vosk")]
 use vosk::Model;
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
@@ -98,6 +100,7 @@ impl VoiceConfig {
     None
   }
 
+  #[cfg(feature = "vosk")]
   #[allow(non_snake_case)]
   pub fn loadVoskModel(&self, language: &Language) -> Result<Arc<Model>, String> {
     if let Some(path) = self.getModelPath(language) {
@@ -107,5 +110,12 @@ impl VoiceConfig {
     } else {
       Err(format!("No model path for language {:?}", language))
     }
+  }
+
+  #[cfg(not(feature = "vosk"))]
+  #[allow(non_snake_case)]
+  pub fn loadVoskModel(&self, language: &Language) -> Result<String, String> {
+    println!("Vosk feature not available");
+    Err("Vosk feature not available in this build".to_string())
   }
 }

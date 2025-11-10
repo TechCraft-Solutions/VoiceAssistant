@@ -26,6 +26,14 @@ impl VoiceController {
   }
 
   #[allow(non_snake_case)]
+  pub async fn startVoiceRecognitionWithAudioMode(&self, listenToAppAudio: bool) -> Response {
+    let mut recognizer = self.voiceService.lock().await;
+    recognizer
+      .startRecognitionWithAudioMode(listenToAppAudio)
+      .await
+  }
+
+  #[allow(non_snake_case)]
   pub async fn stopVoiceRecognition(&self) -> Response {
     let mut recognizer = self.voiceService.lock().await;
     recognizer.stopRecognition().await

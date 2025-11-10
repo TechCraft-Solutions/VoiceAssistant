@@ -4,3 +4,5 @@ pub mod command;
 pub mod settings;
 #[path = "voice.route.rs"]
 pub mod voice;
+#[path = "vlm.route.rs"]
+pub mod vlm;
