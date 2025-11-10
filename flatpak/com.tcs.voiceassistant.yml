@@ -6,8 +6,17 @@ command: voiceassistant
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.node22
   - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.llvm18
 build-options:
-  append-path: /usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin
+  append-path: /usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/llvm18/bin
+  env:
+    LIBCLANG_PATH: /usr/lib/sdk/llvm18/lib
+    CLANG_PATH: /usr/lib/sdk/llvm18/bin/clang
+    PKG_CONFIG_PATH: /app/lib/pkgconfig:/usr/lib/pkgconfig
+    LD_LIBRARY_PATH: /app/lib
+    LIBRARY_PATH: /app/lib
+    C_INCLUDE_PATH: /app/include
+    CPLUS_INCLUDE_PATH: /app/include
 finish-args:
   - --share=ipc
   - --socket=x11
@@ -18,6 +27,59 @@ finish-args:
   - --socket=pulseaudio
   - --device=all
 modules:
+  - name: dotconf
+    buildsystem: simple
+    build-commands:
+      - autoreconf -fiv
+      - ./configure --prefix=/app --disable-static
+      - make
+      - make install
+    sources:
+      - type: archive
+        url: https://github.com/williamh/dotconf/archive/refs/tags/v1.3.tar.gz
+        sha256: 7f1ecf40de1ad002a065a321582ed34f8c14242309c3547ad59710ae3c805653
+    cleanup:
+      - /bin
+      - /share
+      - '*.a'
+      - '*.la'
+  - name: speech-dispatcher
+    buildsystem: autotools
+    config-opts:
+      - --disable-static
+      - --disable-python
+      - --disable-java
+      - --disable-dotnet
+    sources:
+      - type: archive
+        url: https://github.com/brailcom/speechd/releases/download/0.11.5/speech-dispatcher-0.11.5.tar.gz
+        sha256: 1ce4759ffabbaf1aeb433a5ec0739be0676e9bdfbae9444a7b3be1b2af3ec12b
+    cleanup:
+      - /bin/spd-conf
+      - /bin/spd-say
+      - /bin/spd-speak
+      - /libexec
+      - /sbin
+      - /share
+      - '*.a'
+      - '*.la'
+      - /etc
+      - /var
+      - /usr/share
+      - /usr/bin
+      - /libexec
+  - name: vosk-api
+    buildsystem: simple
+    build-commands:
+      - cd vosk-api/src && make EXTERNAL_KALDI=1
+      - cd vosk-api/src && install -Dm755 libvosk.so /app/lib/libvosk.so
+      - cd vosk-api/src && install -Dm644 vosk_api.h /app/include/vosk_api.h
+    sources:
+      - type: archive
+        url: https://github.com/alphacep/vosk-api/archive/refs/tags/v0.3.45.tar.gz
+        sha256: 179f05d5f9c4980b0efaa2e41b93c40572c4864069a157e0d4be6e702172e22e
+    cleanup:
+      - /share
   - name: voiceassistant
     buildsystem: simple
     build-options:
@@ -52,14 +114,22 @@ modules:
         # Configure pnpm
         /run/build/voiceassistant/.pnpm/pnpm config set store-dir /run/build/voiceassistant/.pnpm-store
         /run/build/voiceassistant/.pnpm/pnpm config set fetch-timeout 600000
-        /run/build/voiceassistant/.pnpm/pnpm config set fetch-retries 5
+        /run/build/voiceassistant/.pnpm/pnpm config set fetch-retries 10
         /run/build/voiceassistant/.pnpm/pnpm config set network-concurrency 1
+        /run/build/voiceassistant/.pnpm/pnpm config set strict-peer-dependencies false
 
-        # Install dependencies
-        /run/build/voiceassistant/.pnpm/pnpm install --frozen-lockfile
+        # Install dependencies with more retries
+        /run/build/voiceassistant/.pnpm/pnpm install --frozen-lockfile --prefer-offline || \
+        (/run/build/voiceassistant/.pnpm/pnpm store prune && /run/build/voiceassistant/.pnpm/pnpm install --frozen-lockfile --prefer-offline)
 
         # Build Tauri app (binary only, no bundles needed for Flatpak)
-        /run/build/voiceassistant/.pnpm/pnpm tauri build --bundles deb
+        # Set environment variables to specify where to find speech-dispatcher library
+        export PKG_CONFIG_PATH="/app/lib/pkgconfig:/usr/lib/pkgconfig:$PKG_CONFIG_PATH"
+        export LD_LIBRARY_PATH="/app/lib:$LD_LIBRARY_PATH"
+        export LIBRARY_PATH="/app/lib:$LIBRARY_PATH"
+        export C_INCLUDE_PATH="/app/include:$C_INCLUDE_PATH"
+        export CPLUS_INCLUDE_PATH="/app/include:$CPLUS_INCLUDE_PATH"
+        cargo build --release --features=flatpak --manifest-path=src-tauri/Cargo.toml
 
       # Install the binary
       - install -Dm755 source/src-tauri/target/release/voiceassistant /app/bin/voiceassistant

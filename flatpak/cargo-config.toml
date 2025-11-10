@@ -1,0 +1,8 @@
+# Configuration to disable system tts backends that require system libraries not available in Flatpak
+[env]
+TTS_DISABLE_SPEECH_DISPATCHER = "1"
+TTS_DISABLE_ESPEAK = "1"
+
+# Use cargo's build-override to limit tts crate features
+[target.'cfg(target_os = "linux")']
+rustflags = ["--cfg=tts_disable_speech_dispatcher", "--cfg=tts_disable_espeak"]
