@@ -33,6 +33,30 @@ impl LocalSTTService {
   }
 
   #[allow(non_snake_case)]
+  fn resampleAudio(&self, audioData: &[i16], inputSamplRate: u32) -> Vec<i16> {
+    if inputSamplRate == 16000 {
+      return audioData.to_vec();
+    }
+
+    let inputLen = audioData.len();
+    let outputLen = (inputLen as f64 * 16000.0 / inputSamplRate as f64) as usize;
+
+    if outputLen == 0 {
+      return vec![];
+    }
+
+    let mut resampled = Vec::with_capacity(outputLen);
+    for i in 0..outputLen {
+      let inputIdx = (i as f64 * inputSamplRate as f64 / 16000.0) as usize;
+      if inputIdx < inputLen {
+        resampled.push(audioData[inputIdx]);
+      }
+    }
+
+    resampled
+  }
+
+  #[allow(non_snake_case)]
   pub async fn recognizeSpeech(
     &self,
     audioBytes: &[i16],

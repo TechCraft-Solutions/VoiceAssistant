@@ -60,23 +60,52 @@ impl AudioLoopbackCapture {
 
     println!("Using device for capture: {:?}", device.name());
 
-    let supported_configs = device
+    let supported_configs: Vec<_> = device
       .supported_input_configs()
-      .map_err(|e| format!("Error querying input configs: {}", e))?;
+      .map_err(|e| format!("Error querying input configs: {}", e))?
+      .collect();
 
-    let supported_config = supported_configs
-      .into_iter()
-      .find(|c| {
-        c.channels() == 1
-          && c.min_sample_rate().0 <= 16000
-          && c.max_sample_rate().0 >= 16000
-          && matches!(c.sample_format(), SampleFormat::F32)
-      })
-      .ok_or("No compatible input config found")?;
+    let (supported_config, actual_sample_rate) = {
+      let preferred_rates = [16000, 44100, 48000];
+
+      let mut result = None;
+      for &rate in &preferred_rates {
+        if let Some(config) = supported_configs.iter().find(|c| {
+          c.channels() == 1
+            && c.min_sample_rate().0 <= rate
+            && c.max_sample_rate().0 >= rate
+            && matches!(
+              c.sample_format(),
+              SampleFormat::F32 | SampleFormat::I16 | SampleFormat::U16
+            )
+        }) {
+          result = Some((config.clone(), rate));
+          break;
+        }
+      }
+
+      if result.is_none() {
+        if let Some(config) = supported_configs.iter().find(|c| {
+          c.channels() == 1
+            && matches!(
+              c.sample_format(),
+              SampleFormat::F32 | SampleFormat::I16 | SampleFormat::U16
+            )
+        }) {
+          result = Some((config.clone(), config.min_sample_rate().0));
+        }
+      }
+
+      if let Some((config, rate)) = result {
+        (config, rate)
+      } else {
+        return Err("No compatible input config found".to_string());
+      }
+    };
 
     let config = StreamConfig {
       channels: supported_config.channels(),
-      sample_rate: cpal::SampleRate(16000),
+      sample_rate: cpal::SampleRate(actual_sample_rate),
       buffer_size: cpal::BufferSize::Default,
     };
 

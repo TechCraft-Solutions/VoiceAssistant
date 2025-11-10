@@ -184,7 +184,7 @@ impl VoiceService {
       commandService: Some(commandService),
       vlmCommandService: None,
       sttService: Some(sttService),
-      audioProcessor: ContinuousSpeechProcessor::new(16000, true), // Start in command mode
+      audioProcessor: ContinuousSpeechProcessor::new(16000, true),
     }
   }
 
@@ -332,23 +332,52 @@ impl VoiceService {
     let host = cpal::default_host();
     let device = host.default_input_device().ok_or("No input device found")?;
 
-    let supportedConfig = device
+    let supported_configs: Vec<_> = device
       .supported_input_configs()
       .map_err(|e| format!("Error querying audio configs: {}", e))?
-      .find(|c| {
-        c.channels() == 1
-          && c.min_sample_rate().0 <= 16000
-          && c.max_sample_rate().0 >= 16000
-          && matches!(
-            c.sample_format(),
-            SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
-          )
-      })
-      .ok_or("No compatible audio config found")?;
+      .collect();
+
+    let (supportedConfig, actual_sample_rate) = {
+      let preferred_rates = [16000, 44100, 48000];
+
+      let mut result = None;
+      for &rate in &preferred_rates {
+        if let Some(config) = supported_configs.iter().find(|c| {
+          c.channels() == 1
+            && c.min_sample_rate().0 <= rate
+            && c.max_sample_rate().0 >= rate
+            && matches!(
+              c.sample_format(),
+              SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
+            )
+        }) {
+          result = Some((config.clone(), rate));
+          break;
+        }
+      }
+
+      if result.is_none() {
+        if let Some(config) = supported_configs.iter().find(|c| {
+          c.channels() == 1
+            && matches!(
+              c.sample_format(),
+              SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
+            )
+        }) {
+          result = Some((config.clone(), config.min_sample_rate().0));
+        }
+      }
+
+      if let Some((config, rate)) = result {
+        (config, rate)
+      } else {
+        return Err("No compatible audio config found".to_string());
+      }
+    };
 
     let audioConfig = cpal::StreamConfig {
       channels: supportedConfig.channels(),
-      sample_rate: cpal::SampleRate(16000),
+      sample_rate: cpal::SampleRate(actual_sample_rate),
       buffer_size: cpal::BufferSize::Default,
     };
 
@@ -431,13 +460,20 @@ impl VoiceService {
     println!("Audio recognition started on device: {:?}", device.name());
 
     let mut state = VoiceState::Standby;
-    let mut audioProcessor = ContinuousSpeechProcessor::new(16000, true);
+
+    let mut audioProcessor = ContinuousSpeechProcessor::new(actual_sample_rate, true);
 
     while listening.load(Ordering::SeqCst) {
       if let Ok(audioChunk) = mainRx.try_recv() {
         let mut stt = sttService.lock().await;
 
-        match stt.recognizeSpeech(&audioChunk).await {
+        let processed_audio_chunk = if actual_sample_rate != 16000 {
+          Self::resample_audio_chunk(&audioChunk, actual_sample_rate)
+        } else {
+          audioChunk.clone()
+        };
+
+        match stt.recognizeSpeech(&processed_audio_chunk).await {
           Ok(recognizedText) if !recognizedText.is_empty() => {
             println!("Recognized from main input: {}", recognizedText);
 
@@ -472,7 +508,13 @@ impl VoiceService {
         if let Ok(audioChunk) = appAudioRx.try_recv() {
           let mut stt = sttService.lock().await;
 
-          match stt.recognizeSpeech(&audioChunk).await {
+          let processed_audio_chunk = if actual_sample_rate != 16000 {
+            Self::resample_audio_chunk(&audioChunk, actual_sample_rate)
+          } else {
+            audioChunk.clone()
+          };
+
+          match stt.recognizeSpeech(&processed_audio_chunk).await {
             Ok(recognizedText) if !recognizedText.is_empty() => {
               println!("Recognized from app audio: {}", recognizedText);
 
@@ -516,6 +558,30 @@ impl VoiceService {
     stream.pause().ok();
     println!("Audio recognition stopped");
     Ok(())
+  }
+
+  #[allow(non_snake_case)]
+  fn resample_audio_chunk(audio_data: &[i16], input_sample_rate: u32) -> Vec<i16> {
+    if input_sample_rate == 16000 {
+      return audio_data.to_vec();
+    }
+
+    let input_len = audio_data.len();
+    let output_len = (input_len as f64 * 16000.0 / input_sample_rate as f64) as usize;
+
+    if output_len == 0 {
+      return vec![];
+    }
+
+    let mut resampled = Vec::with_capacity(output_len);
+    for i in 0..output_len {
+      let input_idx = (i as f64 * input_sample_rate as f64 / 16000.0) as usize;
+      if input_idx < input_len {
+        resampled.push(audio_data[input_idx]);
+      }
+    }
+
+    resampled
   }
 
   #[allow(non_snake_case)]
