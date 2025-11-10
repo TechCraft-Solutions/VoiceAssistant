@@ -1,34 +1,12 @@
 <nav class="bottom-nav">
-  <a
-    routerLink="/home"
-    routerLinkActive="text-blue-500"
-    class="flex flex-col items-center gap-y-2 flex-1 py-3 px-2 transition-colors"
-  >
-    <mat-icon fontIcon="home" class="text-lg" />
-    <span class="text-xs font-medium">Home</span>
-  </a>
-  <a
-    routerLink="/command"
-    routerLinkActive="text-blue-500"
-    class="flex flex-col items-center gap-y-2 flex-1 py-3 px-2 transition-colors"
-  >
-    <mat-icon fontIcon="code" class="text-lg" />
-    <span class="text-xs font-medium">Commands</span>
-  </a>
-  <a
-    routerLink="/settings"
-    routerLinkActive="text-blue-500"
-    class="flex flex-col items-center gap-y-2 flex-1 py-3 px-2 transition-colors"
-  >
-    <mat-icon fontIcon="settings" class="text-lg" />
-    <span class="text-xs font-medium">Settings</span>
-  </a>
-  <a
-    routerLink="/knowledge"
-    routerLinkActive="text-blue-500"
-    class="flex flex-col items-center gap-y-2 flex-1 py-3 px-2 transition-colors"
-  >
-    <mat-icon fontIcon="help_center" class="text-lg" />
-    <span class="text-xs font-medium">Knowledge</span>
-  </a>
+  @for (item of bottomNavItems; track item.url) {
+    <a
+      [routerLink]="item.url"
+      routerLinkActive="text-blue-500"
+      class="flex flex-col items-center gap-y-2 flex-1 py-3 px-2 transition-colors"
+    >
+      <mat-icon [fontIcon]="item.icon" class="text-lg" />
+      <span class="text-xs font-medium">{{ item.label }}</span>
+    </a>
+  }
 </nav>

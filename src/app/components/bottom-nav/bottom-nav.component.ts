@@ -6,10 +6,24 @@ import { RouterLink } from "@angular/router";
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
 
+interface BottomNavItem {
+  url: string;
+  icon: string;
+  label: string;
+}
+
 @Component({
   selector: "app-bottom-nav",
   standalone: true,
   imports: [CommonModule, RouterLink, MatIconModule],
   templateUrl: "./bottom-nav.component.html",
 })
-export class BottomNav {}
+export class BottomNav {
+  bottomNavItems: BottomNavItem[] = [
+    { url: "/home", icon: "home", label: "Home" },
+    { url: "/vlm", icon: "image", label: "VLM" },
+    { url: "/command", icon: "code", label: "Commands" },
+    { url: "/settings", icon: "settings", label: "Settings" },
+    { url: "/knowledge", icon: "help_center", label: "Knowledge" },
+  ];
+}
