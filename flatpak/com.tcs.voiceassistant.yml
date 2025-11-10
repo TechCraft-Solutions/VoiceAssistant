@@ -1,0 +1,82 @@
+app-id: com.tcs.voiceassistant
+runtime: org.gnome.Platform
+runtime-version: "48"
+sdk: org.gnome.Sdk
+command: voiceassistant
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node22
+  - org.freedesktop.Sdk.Extension.rust-stable
+build-options:
+  append-path: /usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --device=dri
+  - --share=network
+  - --filesystem=home
+  - --socket=pulseaudio
+  - --device=all
+modules:
+  - name: voiceassistant
+    buildsystem: simple
+    build-options:
+      build-args:
+        - --share=network
+      env:
+        CARGO_HOME: /run/build/voiceassistant/cargo
+        RUST_BACKTRACE: "1"
+        CI: "true"
+        NPM_CONFIG_LOGLEVEL: info
+        PNPM_HOME: /run/build/voiceassistant/.pnpm
+    sources:
+      - type: dir
+        path: ..
+        dest: source
+      - type: script
+        dest-filename: install-pnpm.sh
+        commands:
+          - mkdir -p /run/build/voiceassistant/.pnpm
+          - curl -fsSL https://github.com/pnpm/pnpm/releases/latest/download/pnpm-linuxstatic-x64 -o /run/build/voiceassistant/.pnpm/pnpm
+          - chmod +x /run/build/voiceassistant/.pnpm/pnpm
+    build-commands:
+      # Setup pnpm (latest version)
+      - chmod +x install-pnpm.sh
+      - ./install-pnpm.sh
+
+      # Install dependencies and build Tauri app
+      - |
+        cd source
+        export PATH="/run/build/voiceassistant/.pnpm:/usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin:$PATH"
+
+        # Configure pnpm
+        /run/build/voiceassistant/.pnpm/pnpm config set store-dir /run/build/voiceassistant/.pnpm-store
+        /run/build/voiceassistant/.pnpm/pnpm config set fetch-timeout 600000
+        /run/build/voiceassistant/.pnpm/pnpm config set fetch-retries 5
+        /run/build/voiceassistant/.pnpm/pnpm config set network-concurrency 1
+
+        # Install dependencies
+        /run/build/voiceassistant/.pnpm/pnpm install --frozen-lockfile
+
+        # Build Tauri app (binary only, no bundles needed for Flatpak)
+        /run/build/voiceassistant/.pnpm/pnpm tauri build --bundles deb
+
+      # Install the binary
+      - install -Dm755 source/src-tauri/target/release/voiceassistant /app/bin/voiceassistant
+
+      # Install icons
+      - install -Dm644 source/src-tauri/icons/128x128.png /app/share/icons/hicolor/128x128/apps/com.tcs.voiceassistant.png
+      - install -Dm644 source/src-tauri/icons/32x32.png /app/share/icons/hicolor/32x32/apps/com.tcs.voiceassistant.png
+
+      # Install desktop file
+      - install -Dm644 /dev/stdin /app/share/applications/com.tcs.voiceassistant.desktop <<EOF
+      - |
+        cat <<EOF > /app/share/applications/com.tcs.voiceassistant.desktop
+        [Desktop Entry]
+        Type=Application
+        Name=Voice Assistant
+        Exec=voiceassistant
+        Icon=com.voiceassistant
+        Categories=Utility;AudioVideo;
+        Terminal=false
+        EOF
