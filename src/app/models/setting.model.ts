@@ -6,11 +6,14 @@ export interface LocalModel {
 export interface SettingsData {
   currentTheme: "light" | "dark";
   selectedAI: string;
+  selectedVlm: string;
   selectedTTS: string;
   selectedSTT: string;
   selectedVoiceLanguage: string;
   googleGeminiApiKey: string;
+  vlmGoogleGeminiApiKey: string;
   lmStudioAddress: string;
+  vlmLmStudioAddress: string;
   ollamaAddress: string;
   selectedOllamaModel: string;
   googleTtsApiKey: string;

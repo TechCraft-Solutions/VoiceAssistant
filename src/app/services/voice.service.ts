@@ -42,6 +42,24 @@ export class VoiceService {
     }
   }
 
+  async startVoiceRecognitionWithAudioMode(listenToAppAudio: boolean): Promise<Response> {
+    try {
+      const response: Response = await invoke("startVoiceRecognition", { listenToAppAudio });
+      if (response.status === "success") {
+        this.isListening$$.next(true);
+      }
+      return response;
+    } catch (error) {
+      console.error("Error starting voice recognition:", error);
+      const errorResponse = {
+        status: "error" as const,
+        message: `Failed to start voice recognition: ${error}`,
+        data: "",
+      };
+      return errorResponse;
+    }
+  }
+
   async stopVoiceRecognition(): Promise<Response> {
     try {
       const response: Response = await invoke("stopVoiceRecognition");

@@ -128,6 +128,60 @@
       class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
     >
       <div class="flex items-center space-x-3 mb-4">
+        <mat-icon fontIcon="image_search" class="text-purple-500" />
+        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Vision Language Model</h2>
+      </div>
+      <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
+        Configure settings for image-based AI processing
+      </p>
+
+      <mat-tab-group
+        animationDuration="0ms"
+        [(selectedIndex)]="selectedVlmIndex"
+        (selectedTabChange)="onVlmChange()"
+        class="bg-gray-50 dark:bg-gray-800 rounded-lg"
+      >
+        <mat-tab label="Google Gemini">
+          <div class="p-4 space-y-4">
+            <mat-form-field class="w-full">
+              <mat-label>API Key</mat-label>
+              <input
+                matInput
+                [(ngModel)]="vlmGoogleGeminiApiKey"
+                (ngModelChange)="onSettingChange()"
+                type="password"
+              />
+              <mat-icon matSuffix fontIcon="key" />
+            </mat-form-field>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              Securely store your Google Gemini API key for Vision Language Model processing
+            </p>
+          </div>
+        </mat-tab>
+        <mat-tab label="LM Studio">
+          <div class="p-4 space-y-4">
+            <mat-form-field class="w-full">
+              <mat-label>Server Address</mat-label>
+              <input
+                matInput
+                [(ngModel)]="vlmLmStudioAddress"
+                (ngModelChange)="onSettingChange()"
+                placeholder="http://localhost:1234"
+              />
+              <mat-icon matSuffix fontIcon="dns" />
+            </mat-form-field>
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              Enter your local LM Studio server address for Vision Language Model processing
+            </p>
+          </div>
+        </mat-tab>
+      </mat-tab-group>
+    </div>
+
+    <div
+      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
+    >
+      <div class="flex items-center space-x-3 mb-4">
         <mat-icon fontIcon="mic" class="text-blue-500" />
         <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Voice Recognition</h2>
       </div>

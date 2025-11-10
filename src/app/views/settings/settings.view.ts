@@ -42,6 +42,10 @@ export class Settings implements OnInit {
   selectedAI: string = this.availableAIs[0];
   selectedAIIndex: number = 0;
 
+  availableVlms: string[] = ["Google Gemini", "LM Studio"];
+  selectedVlm: string = this.availableVlms[0];
+  selectedVlmIndex: number = 0;
+
   availableTTSs: string[] = ["Google TTS", "Local TTS", "Character AI"];
   selectedTTS: string = this.availableTTSs[0];
   selectedTTSIndex: number = 0;
@@ -51,7 +55,9 @@ export class Settings implements OnInit {
   selectedSTTIndex: number = 0;
 
   googleGeminiApiKey: string = "";
+  vlmGoogleGeminiApiKey: string = "";
   lmStudioAddress: string = "";
+  vlmLmStudioAddress: string = "";
   ollamaAddress: string = "";
   selectedOllamaModel: string = "";
   availableOllamaModels: string[] = [];
@@ -85,11 +91,14 @@ export class Settings implements OnInit {
     const settings = await this.settingsService.loadSettings();
     this.currentTheme = settings.currentTheme;
     this.selectedAI = settings.selectedAI;
+    this.selectedVlm = settings.selectedVlm || this.availableVlms[0];
     this.selectedTTS = settings.selectedTTS;
     this.selectedSTT = settings.selectedSTT || this.availableSTTs[0];
     this.selectedVoiceLanguage = settings.selectedVoiceLanguage;
     this.googleGeminiApiKey = settings.googleGeminiApiKey;
+    this.vlmGoogleGeminiApiKey = settings.vlmGoogleGeminiApiKey;
     this.lmStudioAddress = settings.lmStudioAddress;
+    this.vlmLmStudioAddress = settings.vlmLmStudioAddress;
     this.ollamaAddress = settings.ollamaAddress;
     this.selectedOllamaModel = settings.selectedOllamaModel || "";
     this.googleTtsApiKey = settings.googleTtsApiKey;
@@ -109,6 +118,11 @@ export class Settings implements OnInit {
     if (this.selectedAIIndex === -1) {
       this.selectedAIIndex = 0;
       this.selectedAI = this.availableAIs[0];
+    }
+    this.selectedVlmIndex = this.availableVlms.indexOf(this.selectedVlm);
+    if (this.selectedVlmIndex === -1) {
+      this.selectedVlmIndex = 0;
+      this.selectedVlm = this.availableVlms[0];
     }
     this.selectedTTSIndex = this.availableTTSs.indexOf(this.selectedTTS);
     if (this.selectedTTSIndex === -1) {
@@ -132,6 +146,12 @@ export class Settings implements OnInit {
     this.selectedAI = this.availableAIs[this.selectedAIIndex];
     await this.sendSettingsToBackend();
     console.log("Selected AI:", this.selectedAI);
+  }
+
+  async onVlmChange(): Promise<void> {
+    this.selectedVlm = this.availableVlms[this.selectedVlmIndex];
+    await this.sendSettingsToBackend();
+    console.log("Selected VLM:", this.selectedVlm);
   }
 
   async onTTSChange(): Promise<void> {
@@ -192,11 +212,14 @@ export class Settings implements OnInit {
     return this.settingsService.saveSettings({
       currentTheme: this.currentTheme,
       selectedAI: this.selectedAI,
+      selectedVlm: this.selectedVlm,
       selectedTTS: this.selectedTTS,
       selectedSTT: this.selectedSTT,
       selectedVoiceLanguage: this.selectedVoiceLanguage,
       googleGeminiApiKey: this.googleGeminiApiKey,
+      vlmGoogleGeminiApiKey: this.vlmGoogleGeminiApiKey,
       lmStudioAddress: this.lmStudioAddress,
+      vlmLmStudioAddress: this.vlmLmStudioAddress,
       ollamaAddress: this.ollamaAddress,
       selectedOllamaModel: this.selectedOllamaModel,
       googleTtsApiKey: this.googleTtsApiKey,
