@@ -66,9 +66,10 @@ flatpak install --user --noninteractive flathub org.gnome.Platform//48 2>/dev/nu
 flatpak install --user --noninteractive flathub org.gnome.Sdk//48 2>/dev/null || echo "✓ SDK already installed"
 
 # Install SDK extensions for freedesktop 24.08
-echo "Installing Node.js 22 and Rust SDK extensions..."
+echo "Installing Node.js 22, Rust, and LLVM SDK extensions..."
 flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.node22//24.08 2>/dev/null || echo "✓ Node22 extension already installed"
 flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.rust-stable//24.08 2>/dev/null || echo "✓ Rust extension already installed"
+flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.llvm18//24.08 2>/dev/null || echo "✓ LLVM extension already installed"
 
 # Clean previous build
 echo "Cleaning previous builds..."
