@@ -1,6 +1,7 @@
 /* sys lib */
 use crate::AppState;
 use tauri::State;
+use tauri_plugin_dialog::DialogExt;
 
 /* models */
 use crate::models::{response::Response, settings::SettingsModel};
@@ -32,18 +33,24 @@ pub async fn getOllamaAvailableModels(state: State<'_, AppState>) -> Result<Vec<
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn openFolderDialog(
-  _appHandle: tauri::AppHandle,
+  appHandle: tauri::AppHandle,
   defaultPath: Option<String>,
 ) -> Result<Option<String>, String> {
-  let mut dialog = rfd::AsyncFileDialog::new().set_title("Select Model Directory");
-  if let Some(path) = defaultPath.as_ref() {
+  let mut dialog = appHandle.dialog().file();
+
+  if let Some(path) = defaultPath {
     if let Ok(path) = std::path::PathBuf::from(path).canonicalize() {
-      dialog = dialog.set_directory(&path);
+      dialog = dialog.set_directory(path);
     }
   }
-  let selected = dialog.pick_folder().await;
+
+  let selected = dialog.set_title("Select a folder").blocking_pick_folder();
+
   match selected {
-    Some(path) => Ok(Some(path.path().to_string_lossy().to_string())),
+    Some(path) => {
+      let path_str = path.to_string();
+      Ok(Some(path_str))
+    }
     None => Ok(None),
   }
 }
