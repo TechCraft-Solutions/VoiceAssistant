@@ -1,38 +1,47 @@
 # Windows Build Instructions
 
-If you're building this project on Windows and encountering the error:
-```
-LINK : fatal error LNK1181: cannot open input file 'vosk.lib'
-```
+If you're building this project on Windows and encountering errors, this guide will help you resolve them.
 
-This guide will help you resolve this issue.
+## Common Build Errors and Solutions
 
-## The Problem
+### Linker Error: `LNK1181: cannot open input file 'vosk.lib'`
 
-The error occurs because the Rust compiler can't find the Vosk library file (`vosk.lib`) needed for linking on Windows. This is a native library that must be downloaded or built separately.
+This error occurs because the Rust compiler can't find the Vosk library file (`vosk.lib`) needed for linking on Windows. This is a native library that must be downloaded or built separately.
 
-## Solution Options
+### Runtime Error: `STATUS_DLL_NOT_FOUND` (0xc0000135)
 
-### Option 1: Download Pre-built Binaries (Recommended)
+This error occurs when the application builds successfully but can't find the required DLLs at runtime.
+
+## Solution for Both Issues
+
+### Step 1: Download Pre-built Binaries (Recommended)
 
 1. Go to the [Vosk API releases page](https://github.com/alphacep/vosk-api/releases)
 2. Download the Windows binaries appropriate for your architecture (e.g., `vosk-win64-0.3.45.zip`)
 3. Extract the archive
-4. Copy `vosk.lib` and `vosk.dll` from the extracted folder to your project root directory
-5. Ensure both files are in the same directory as your `Cargo.toml`
+4. Create a `libs` folder in your `src-tauri` directory
+5. Copy all DLL files from the extracted folder to `src-tauri\libs\`
+6. Make sure you have both static library (`.lib`) and dynamic library (`.dll`) files
 
-### Option 2: Build from Source
+### Step 2: Setup Required DLLs for Runtime
 
-If you prefer to build Vosk from source:
+To fix the `STATUS_DLL_NOT_FOUND` error:
 
-1. Install MSYS2 from [msys2.org](https://www.msys2.org/)
-2. Open MSYS2 terminal and install build tools:
-   ```bash
-   pacman -S mingw-w64-x86_64-gcc mingw-w64-x86_64-make mingw-w64-x86_64-cmake git
+1. Run the PowerShell script to copy required DLLs to the output directory:
+   ```powershell
+   # In your project root directory
+   powershell -ExecutionPolicy Bypass -File .\copy_dlls.ps1
    ```
-3. Follow the build instructions in `instruction_about_build.md`
 
-## Environment Variables (Optional)
+   Or manually copy these files from `src-tauri\libs\` to `src-tauri\target\debug\`:
+   - `libvosk.dll`
+   - `libgcc_s_seh-1.dll`
+   - `libwinpthread-1.dll`
+   - `libstdc++-6.dll` (if present)
+
+2. Alternatively, you can place all necessary DLLs in the same directory as your executable (`src-tauri\target\debug\voice-assistant.exe`)
+
+### Step 3: Environment Variables (Optional)
 
 If you place the vosk files in a different location, you can set the environment variable:
 
@@ -50,10 +59,10 @@ cargo build --no-default-features
 
 ## Verification
 
-After setting up the library files, you should be able to build the project normally:
+After setting up the library files:
 
-```
-cargo build
-```
+1. Build the project: `cargo build`
+2. Run the PowerShell script to copy DLLs: `powershell -ExecutionPolicy Bypass -File .\copy_dlls.ps1`
+3. Run the application: `cargo run` or `pnpm tauri dev`
 
 If you still encounter issues, the build script will provide additional warnings pointing to the expected locations for the vosk library files.
