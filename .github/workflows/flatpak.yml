@@ -1,0 +1,96 @@
+name: Build Flatpak
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-flatpak:
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: latest
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            flatpak \
+            flatpak-builder
+
+      - name: Create .env file
+        run: |
+          echo "NAME_APP=voice-assistant" > src-tauri/.env
+          echo "APP_HOME_FOLDER=VoiceAssistant" >> src-tauri/.env
+          echo "MONGODB_URI=${{ secrets.MONGODB_URI }}" >> src-tauri/.env
+          echo "MONGODB_NAME=VoiceAssistant" >> src-tauri/.env
+          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> src-tauri/.env
+          echo "JSONDB_NAME=voice_assistant_db" >> src-tauri/.env
+          echo "SMTP_USERNAME=rusnakdima03@gmail.com" >> src-tauri/.env
+          echo "SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}" >> src-tauri/.env
+          echo "SMTP_SERVER=smtp.gmail.com" >> src-tauri/.env
+          echo "SMTP_PORT=587" >> src-tauri/.env
+          echo "RESET_TOKEN_EXPIRY_HOURS=1" >> src-tauri/.env
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Tauri app
+        run: pnpm tauri build --bundles appimage
+
+      - name: Add flathub remote
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+
+      - name: Install Flatpak runtime and SDK
+        run: |
+          flatpak install --user --noninteractive flathub org.gnome.Platform//48
+          flatpak install --user --noninteractive flathub org.gnome.Sdk//48
+
+      - name: Install SDK extensions for Vosk build
+        run: |
+          flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.node22//24.08
+          flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.rust-stable//24.08
+          flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.llvm18//24.08
+
+      - name: Prepare Flatpak build with proper manifest
+        run: |
+          # Build using the flatpak manifest file that already includes Vosk
+          flatpak-builder --force-clean --user flatpak-build flatpak/com.tcs.voiceassistant.yml
+
+      - name: Create Flatpak bundle
+        run: |
+          flatpak build-bundle flatpak-build voiceassistant.flatpak com.tcs.voiceassistant
+
+      - name: Upload to Release
+        uses: softprops/action-gh-release@v1
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: voiceassistant.flatpak
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

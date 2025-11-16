@@ -1,0 +1,126 @@
+name: Build for macOS
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  publish-tauri:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: "macos-latest" # for Arm based macs (M1 and above).
+            args: "--target aarch64-apple-darwin"
+          - platform: "macos-latest" # for Intel based macs.
+            args: "--target x86_64-apple-darwin"
+
+    runs-on: ${{ matrix.platform }}
+    env:
+      NAME_APP: voice-assistant
+      APP_HOME_FOLDER: VoiceAssistant
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      MONGODB_NAME: VoiceAssistant
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      JSONDB_NAME: voice_assistant_db
+      SMTP_USERNAME: rusnakdima03@gmail.com
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      SMTP_SERVER: smtp.gmail.com
+      SMTP_PORT: 587
+      RESET_TOKEN_EXPIRY_HOURS: 1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env file
+        run: |
+          echo "NAME_APP=voice-assistant" > src-tauri/.env
+          echo "APP_HOME_FOLDER=VoiceAssistant" >> src-tauri/.env
+          echo "MONGODB_URI=${{ secrets.MONGODB_URI }}" >> src-tauri/.env
+          echo "MONGODB_NAME=VoiceAssistant" >> src-tauri/.env
+          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> src-tauri/.env
+          echo "JSONDB_NAME=voice_assistant_db" >> src-tauri/.env
+          echo "SMTP_USERNAME=rusnakdima03@gmail.com" >> src-tauri/.env
+          echo "SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}" >> src-tauri/.env
+          echo "SMTP_SERVER=smtp.gmail.com" >> src-tauri/.env
+          echo "SMTP_PORT=587" >> src-tauri/.env
+          echo "RESET_TOKEN_EXPIRY_HOURS=1" >> src-tauri/.env
+
+      - name: Install pnpm
+        run: |
+          npm i -g pnpm
+
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: "pnpm"
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install build dependencies for Vosk
+        run: |
+          # Install Xcode command line tools and Homebrew dependencies
+          xcode-select --install || true
+          if ! command -v brew &> /dev/null; then
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+          fi
+          brew install git opencolorio
+
+      - name: Build Vosk from source
+        run: |
+          # Clone and build Kaldi (Vosk dependency)
+          git clone -b vosk --single-branch --depth=1 https://github.com/alphacep/kaldi ~/kaldi
+          export KALDI_ROOT=~/kaldi
+          cd $KALDI_ROOT/tools
+          make openfst cub
+          ./extras/install_openblas_clapack.sh
+          cd ../src
+          ./configure --mathlib=OPENBLAS_CLAPACK --shared
+          make -j $(sysctl -n hw.ncpu) dependents
+          make -j $(sysctl -n hw.ncpu) online2 lm rnnlm
+
+          # Build Vosk
+          cd $HOME
+          git clone https://github.com/alphacep/vosk-api --depth=1
+          cd vosk-api/src
+          export KALDI_ROOT=~/kaldi
+          make
+
+          # Copy library to project
+          cp libvosk.dylib $GITHUB_WORKSPACE/src-tauri/libvosk.dylib
+
+      - name: Install frontend dependencies
+        run: pnpm install
+
+      - name: Build app
+        shell: bash
+        run: |
+          chmod +x ./build-optimized.sh
+          FORCE_BUILD=true ./build-optimized.sh build desktop release ${{ matrix.args }}
+
+      - name: Upload to Existing Release
+        uses: softprops/action-gh-release@v1
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/macos/*.app.tar.gz
+            src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+            src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app.tar.gz
+            src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
+            src-tauri/target/x86_64-apple-darwin/release/bundle/macos/*.app.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
