@@ -27,7 +27,7 @@ This error occurs when the application builds successfully but can't find the re
 
 To fix the `STATUS_DLL_NOT_FOUND` error:
 
-1. Run the PowerShell script to copy required DLLs to the output directory:
+1. Before running the application, copy the required DLLs to the output directory:
    ```powershell
    # In your project root directory
    powershell -ExecutionPolicy Bypass -File .\copy_dlls.ps1
@@ -41,12 +41,14 @@ To fix the `STATUS_DLL_NOT_FOUND` error:
 
 2. Alternatively, you can place all necessary DLLs in the same directory as your executable (`src-tauri\target\debug\voice-assistant.exe`)
 
-### Step 3: Environment Variables (Optional)
+### Step 3: Environment Variables (Optional, for Runtime only)
 
-If you place the vosk files in a different location, you can set the environment variable:
+Do NOT set the VOSK_DLL_PATH environment variable during the build process for development.
+The build script already searches in common locations. Only use environment variables for standalone applications if needed.
 
+For runtime (if needed), you can set:
 ```
-set VOSK_DLL_PATH=C:\path\to\your\vosk\files
+set PATH=%PATH%;C:\path\to\your\vosk\files
 ```
 
 ## Alternative: Disable Vosk Feature
