@@ -13,14 +13,14 @@ struct SpeechResponse {
 }
 
 #[derive(Debug, Deserialize)]
-struct SpeechResult {
-  alternatives: Vec<Alternative>,
-}
-
-#[derive(Debug, Deserialize)]
 struct Alternative {
   transcript: String,
   confidence: f32,
+}
+
+#[derive(Debug, Deserialize)]
+struct SpeechResult {
+  alternatives: Vec<Alternative>,
 }
 
 #[derive(Clone)]
@@ -51,10 +51,10 @@ impl GoogleSTTService {
     let bitsPerSample = 16u16;
     let byteRate = (sampleRate * channels as u32 * (bitsPerSample / 8) as u32) as u32;
     let blockAlign = (channels * (bitsPerSample / 8)) as u16;
-    let data_size = (audio_bytes.len() * 2) as u32;
+    let dataSize = (audio_bytes.len() * 2) as u32;
 
     wavData.extend_from_slice(b"RIFF");
-    wavData.extend_from_slice(&(36 + data_size).to_le_bytes());
+    wavData.extend_from_slice(&(36 + dataSize).to_le_bytes());
     wavData.extend_from_slice(b"WAVE");
     wavData.extend_from_slice(b"fmt ");
     wavData.extend_from_slice(&16u32.to_le_bytes());
@@ -65,7 +65,7 @@ impl GoogleSTTService {
     wavData.extend_from_slice(&blockAlign.to_le_bytes());
     wavData.extend_from_slice(&(bitsPerSample as u16).to_le_bytes());
     wavData.extend_from_slice(b"data");
-    wavData.extend_from_slice(&data_size.to_le_bytes());
+    wavData.extend_from_slice(&dataSize.to_le_bytes());
 
     for &sample in audio_bytes {
       wavData.extend_from_slice(&sample.to_le_bytes());
@@ -112,9 +112,9 @@ impl GoogleSTTService {
         .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
 
       if let Some(results) = jsonResponse.results {
-        if let Some(first_result) = results.first() {
-          if let Some(first_alt) = first_result.alternatives.first() {
-            return Ok(first_alt.transcript.clone());
+        if let Some(firstResult) = results.first() {
+          if let Some(firstAlt) = firstResult.alternatives.first() {
+            return Ok(firstAlt.transcript.clone());
           }
         }
       }

@@ -16,11 +16,6 @@ pub struct LocalSTTService {
   recognizer: Mutex<Recognizer>,
 }
 
-#[cfg(not(feature = "vosk"))]
-pub struct LocalSTTService {
-  _placeholder: i32,
-}
-
 #[cfg(feature = "vosk")]
 impl LocalSTTService {
   #[allow(non_snake_case)]
@@ -30,30 +25,6 @@ impl LocalSTTService {
     Ok(LocalSTTService {
       recognizer: Mutex::new(recognizer),
     })
-  }
-
-  #[allow(non_snake_case)]
-  fn resampleAudio(&self, audioData: &[i16], inputSamplRate: u32) -> Vec<i16> {
-    if inputSamplRate == 16000 {
-      return audioData.to_vec();
-    }
-
-    let inputLen = audioData.len();
-    let outputLen = (inputLen as f64 * 16000.0 / inputSamplRate as f64) as usize;
-
-    if outputLen == 0 {
-      return vec![];
-    }
-
-    let mut resampled = Vec::with_capacity(outputLen);
-    for i in 0..outputLen {
-      let inputIdx = (i as f64 * inputSamplRate as f64 / 16000.0) as usize;
-      if inputIdx < inputLen {
-        resampled.push(audioData[inputIdx]);
-      }
-    }
-
-    resampled
   }
 
   #[allow(non_snake_case)]
@@ -93,23 +64,6 @@ impl LocalSTTService {
         Err(format!("Recognition error: {:?}", e))
       }
     }
-  }
-}
-
-#[cfg(not(feature = "vosk"))]
-impl LocalSTTService {
-  #[allow(non_snake_case)]
-  pub fn new(config: &VoiceConfig) -> Result<Self, String> {
-    Ok(LocalSTTService { _placeholder: 0 })
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn recognizeSpeech(
-    &self,
-    audioBytes: &[i16],
-    _language: &str,
-  ) -> Result<String, String> {
-    Err("Vosk feature not enabled".to_string())
   }
 }
 
