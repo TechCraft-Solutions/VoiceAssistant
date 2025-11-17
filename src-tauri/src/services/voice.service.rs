@@ -7,8 +7,7 @@ use std::sync::{
   Arc,
 };
 use tauri::{path::BaseDirectory, AppHandle, Emitter, Manager};
-use tokio::sync::mpsc;
-use tokio::sync::Mutex as TokioMutex;
+use tokio::sync::{mpsc, Mutex as TokioMutex};
 use tokio::time::{Duration, Instant};
 
 /* helpers */
@@ -40,6 +39,30 @@ pub enum VoiceState {
   VlmWaitingCommand(tokio::time::Instant),
   VlmProcessing,
   VlmChat,
+}
+
+#[derive(Debug, Clone)]
+#[allow(non_snake_case)]
+pub struct VlmCaptureState {
+  pub windowId: Option<u32>,
+  pub captureMode: CaptureMode,
+}
+
+#[derive(Debug, Clone)]
+#[allow(non_snake_case)]
+pub enum CaptureMode {
+  EntireScreen,
+  SpecificWindow,
+}
+
+#[allow(non_snake_case)]
+impl VlmCaptureState {
+  pub fn new() -> Self {
+    Self {
+      windowId: None,
+      captureMode: CaptureMode::EntireScreen,
+    }
+  }
 }
 
 #[async_trait::async_trait]
@@ -164,6 +187,7 @@ pub struct VoiceService {
   vlmCommandService: Option<Arc<TokioMutex<VlmCommandService>>>,
   sttService: Option<Arc<TokioMutex<SttService>>>,
   audioProcessor: ContinuousSpeechProcessor,
+  vlmCaptureState: Arc<TokioMutex<VlmCaptureState>>,
 }
 
 impl VoiceService {
@@ -185,6 +209,7 @@ impl VoiceService {
       vlmCommandService: None,
       sttService: Some(sttService),
       audioProcessor: ContinuousSpeechProcessor::new(16000, true),
+      vlmCaptureState: Arc::new(TokioMutex::new(VlmCaptureState::new())),
     }
   }
 
@@ -202,6 +227,23 @@ impl VoiceService {
     self.aiService = Some(aiService);
     self.vlmService = Some(vlmService);
     self.vlmCommandService = Some(vlmCommandService);
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn setVlmCaptureState(&self, windowId: Option<u32>, captureMode: CaptureMode) {
+    let mut state = self.vlmCaptureState.lock().await;
+    state.windowId = windowId;
+    state.captureMode = captureMode;
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn getVlmCaptureState(&self) -> VlmCaptureState {
+    self.vlmCaptureState.lock().await.clone()
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn setVlmModeState(&mut self) {
+    self.state = VoiceState::VlmStandby;
   }
 
   #[allow(non_snake_case)]
@@ -251,6 +293,9 @@ impl VoiceService {
     let vlmCommandService = self.vlmCommandService.as_ref().unwrap().clone();
     let sttService = self.sttService.as_ref().unwrap().clone();
 
+    let initialState = self.state.clone();
+    let vlmCaptureState = self.getVlmCaptureState().await;
+
     std::thread::spawn(move || {
       let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -268,6 +313,8 @@ impl VoiceService {
           commandService,
           vlmCommandService,
           sttService,
+          initialState,
+          vlmCaptureState,
           listenToAppAudio,
         )
         .await
@@ -327,22 +374,24 @@ impl VoiceService {
     commandService: Arc<TokioMutex<CommandService>>,
     vlmCommandService: Arc<TokioMutex<VlmCommandService>>,
     sttService: Arc<TokioMutex<SttService>>,
+    initialState: VoiceState,
+    vlmCaptureState: VlmCaptureState,
     listenToAppAudio: bool,
   ) -> Result<(), String> {
     let host = cpal::default_host();
     let device = host.default_input_device().ok_or("No input device found")?;
 
-    let supported_configs: Vec<_> = device
+    let supportedConfigs: Vec<_> = device
       .supported_input_configs()
       .map_err(|e| format!("Error querying audio configs: {}", e))?
       .collect();
 
-    let (supportedConfig, actual_sample_rate) = {
-      let preferred_rates = [16000, 44100, 48000];
+    let (supportedConfig, actualSampleRate) = {
+      let preferredRates = [16000, 44100, 48000];
 
       let mut result = None;
-      for &rate in &preferred_rates {
-        if let Some(config) = supported_configs.iter().find(|c| {
+      for &rate in &preferredRates {
+        if let Some(config) = supportedConfigs.iter().find(|c| {
           c.channels() == 1
             && c.min_sample_rate().0 <= rate
             && c.max_sample_rate().0 >= rate
@@ -357,7 +406,7 @@ impl VoiceService {
       }
 
       if result.is_none() {
-        if let Some(config) = supported_configs.iter().find(|c| {
+        if let Some(config) = supportedConfigs.iter().find(|c| {
           c.channels() == 1
             && matches!(
               c.sample_format(),
@@ -377,7 +426,7 @@ impl VoiceService {
 
     let audioConfig = cpal::StreamConfig {
       channels: supportedConfig.channels(),
-      sample_rate: cpal::SampleRate(actual_sample_rate),
+      sample_rate: cpal::SampleRate(actualSampleRate),
       buffer_size: cpal::BufferSize::Default,
     };
 
@@ -459,21 +508,21 @@ impl VoiceService {
       .map_err(|e| format!("Failed to start audio stream: {}", e))?;
     println!("Audio recognition started on device: {:?}", device.name());
 
-    let mut state = VoiceState::Standby;
+    let mut state = initialState;
 
-    let mut audioProcessor = ContinuousSpeechProcessor::new(actual_sample_rate, true);
+    let mut audioProcessor = ContinuousSpeechProcessor::new(actualSampleRate, true);
 
     while listening.load(Ordering::SeqCst) {
       if let Ok(audioChunk) = mainRx.try_recv() {
         let mut stt = sttService.lock().await;
 
-        let processed_audio_chunk = if actual_sample_rate != 16000 {
-          Self::resample_audio_chunk(&audioChunk, actual_sample_rate)
+        let processedAudioChunk = if actualSampleRate != 16000 {
+          Self::resampleAudioChunk(&audioChunk, actualSampleRate)
         } else {
           audioChunk.clone()
         };
 
-        match stt.recognizeSpeech(&processed_audio_chunk).await {
+        match stt.recognizeSpeech(&processedAudioChunk).await {
           Ok(recognizedText) if !recognizedText.is_empty() => {
             println!("Recognized from main input: {}", recognizedText);
 
@@ -492,6 +541,7 @@ impl VoiceService {
               &commandService,
               &vlmCommandService,
               &listening,
+              vlmCaptureState.clone(),
             )
             .await?;
           }
@@ -508,13 +558,13 @@ impl VoiceService {
         if let Ok(audioChunk) = appAudioRx.try_recv() {
           let mut stt = sttService.lock().await;
 
-          let processed_audio_chunk = if actual_sample_rate != 16000 {
-            Self::resample_audio_chunk(&audioChunk, actual_sample_rate)
+          let processedAudioChunk = if actualSampleRate != 16000 {
+            Self::resampleAudioChunk(&audioChunk, actualSampleRate)
           } else {
             audioChunk.clone()
           };
 
-          match stt.recognizeSpeech(&processed_audio_chunk).await {
+          match stt.recognizeSpeech(&processedAudioChunk).await {
             Ok(recognizedText) if !recognizedText.is_empty() => {
               println!("Recognized from app audio: {}", recognizedText);
 
@@ -533,6 +583,7 @@ impl VoiceService {
                 &commandService,
                 &vlmCommandService,
                 &listening,
+                vlmCaptureState.clone(),
               )
               .await?;
             }
@@ -561,23 +612,23 @@ impl VoiceService {
   }
 
   #[allow(non_snake_case)]
-  fn resample_audio_chunk(audio_data: &[i16], input_sample_rate: u32) -> Vec<i16> {
-    if input_sample_rate == 16000 {
-      return audio_data.to_vec();
+  fn resampleAudioChunk(audioData: &[i16], inputSampleRate: u32) -> Vec<i16> {
+    if inputSampleRate == 16000 {
+      return audioData.to_vec();
     }
 
-    let input_len = audio_data.len();
-    let output_len = (input_len as f64 * 16000.0 / input_sample_rate as f64) as usize;
+    let inputLen = audioData.len();
+    let outputLen = (inputLen as f64 * 16000.0 / inputSampleRate as f64) as usize;
 
-    if output_len == 0 {
+    if outputLen == 0 {
       return vec![];
     }
 
-    let mut resampled = Vec::with_capacity(output_len);
-    for i in 0..output_len {
-      let input_idx = (i as f64 * input_sample_rate as f64 / 16000.0) as usize;
-      if input_idx < input_len {
-        resampled.push(audio_data[input_idx]);
+    let mut resampled = Vec::with_capacity(outputLen);
+    for i in 0..outputLen {
+      let inputIdx = (i as f64 * inputSampleRate as f64 / 16000.0) as usize;
+      if inputIdx < inputLen {
+        resampled.push(audioData[inputIdx]);
       }
     }
 
@@ -596,6 +647,7 @@ impl VoiceService {
     commandService: &Arc<TokioMutex<CommandService>>,
     vlmCommandService: &Arc<TokioMutex<VlmCommandService>>,
     listening: &Arc<AtomicBool>,
+    vlmCaptureState: VlmCaptureState,
   ) -> Result<(), String> {
     let textLower = text.to_lowercase();
 
@@ -650,6 +702,7 @@ impl VoiceService {
           vlmCommandService,
           commandService,
           listening,
+          vlmCaptureState,
         )
         .await?;
       }
@@ -664,6 +717,7 @@ impl VoiceService {
           vlmService,
           vlmCommandService,
           commandService,
+          vlmCaptureState,
         )
         .await?;
       }
@@ -719,6 +773,11 @@ impl VoiceService {
         "programmatic-switch-chat" => {
           *state = VoiceState::Chat;
           Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          return Ok(());
+        }
+        "programmatic-stop-speech" => {
+          ttsService.lock().await.stopSpeech();
+          println!("Speech stopped successfully");
           return Ok(());
         }
         _ => {
@@ -840,6 +899,7 @@ impl VoiceService {
     vlmCommandService: &Arc<TokioMutex<VlmCommandService>>,
     commandService: &Arc<TokioMutex<CommandService>>,
     listening: &Arc<AtomicBool>,
+    vlmCaptureState: VlmCaptureState,
   ) -> Result<(), String> {
     let commands = commandService.lock().await.getCommands();
 
@@ -902,38 +962,43 @@ impl VoiceService {
     }
 
     if !matchedCommands.is_empty() {
-      if let Ok(imageData) = ScreenshotHelper::captureScreen().await {
-        let _context = CommandExecutionContext {
-          appHandle: appHandle.clone(),
-          language: config.selectedLanguage.clone(),
-          voiceInput: text.to_string(),
-        };
+      let imageData = match vlmCaptureState.captureMode {
+        CaptureMode::SpecificWindow => {
+          ScreenshotHelper::captureWindow(vlmCaptureState.windowId).await?
+        }
+        CaptureMode::EntireScreen => ScreenshotHelper::captureScreen().await?,
+      };
 
-        let vlmServiceClone = vlmService.clone();
-        let vlmCommandServiceClone = vlmCommandService.clone();
-        let ttsServiceClone = ttsService.clone();
-        let userCommand = text.to_string();
-        let imageData = imageData.clone();
+      let _context = CommandExecutionContext {
+        appHandle: appHandle.clone(),
+        language: config.selectedLanguage.clone(),
+        voiceInput: text.to_string(),
+      };
 
-        tokio::spawn(async move {
-          let mut vlmLock = vlmServiceClone.lock().await;
-          let response = vlmLock.generateWithImage(&userCommand, &imageData).await;
+      let vlmServiceClone = vlmService.clone();
+      let vlmCommandServiceClone = vlmCommandService.clone();
+      let ttsServiceClone = ttsService.clone();
+      let userCommand = text.to_string();
+      let imageData = imageData.clone();
 
-          if let crate::models::response::Response {
-            status: crate::models::response::Status::Success,
-            data: textResponse,
-            ..
-          } = response
-          {
-            let vlmCommandServiceLock = vlmCommandServiceClone.lock().await;
-            let _ = vlmCommandServiceLock.executeCommand(&textResponse).await;
+      tokio::spawn(async move {
+        let mut vlmLock = vlmServiceClone.lock().await;
+        let response = vlmLock.generateWithImage(&userCommand, &imageData).await;
 
-            let cleanedText = CommonHelper::cleanMarkdownForTts(&textResponse);
-            let mut ttsLock = ttsServiceClone.lock().await;
-            let _ = ttsLock.speak(&cleanedText, "text").await;
-          }
-        });
-      }
+        if let crate::models::response::Response {
+          status: crate::models::response::Status::Success,
+          data: textResponse,
+          ..
+        } = response
+        {
+          let vlmCommandServiceLock = vlmCommandServiceClone.lock().await;
+          let _ = vlmCommandServiceLock.executeCommand(&textResponse).await;
+
+          let cleanedText = CommonHelper::cleanMarkdownForTts(&textResponse);
+          let mut ttsLock = ttsServiceClone.lock().await;
+          let _ = ttsLock.speak(&cleanedText, "text").await;
+        }
+      });
 
       Self::playAudioFile(ttsService, appHandle, "audio/command_executed.wav").await?;
     }
@@ -952,6 +1017,7 @@ impl VoiceService {
     vlmService: &Arc<TokioMutex<VlmService>>,
     vlmCommandService: &Arc<TokioMutex<VlmCommandService>>,
     commandService: &Arc<TokioMutex<CommandService>>,
+    vlmCaptureState: VlmCaptureState,
   ) -> Result<(), String> {
     let commands = commandService.lock().await.getCommands();
 
@@ -967,11 +1033,6 @@ impl VoiceService {
                 Self::playAudioFile(ttsService, appHandle, "audio/exit_vlm_chat.wav").await?;
                 return Ok(());
               }
-              "programmatic-exit-chat" => {
-                *state = VoiceState::VlmStandby;
-                Self::playAudioFile(ttsService, appHandle, "audio/exit_chat.wav").await?;
-                return Ok(());
-              }
               "programmatic-stop-speech" => {
                 ttsService.lock().await.stopSpeech();
                 println!("Speech stopped successfully");
@@ -985,32 +1046,37 @@ impl VoiceService {
       }
     }
 
-    if let Ok(imageData) = ScreenshotHelper::captureScreen().await {
-      let vlmServiceClone = vlmService.clone();
-      let vlmCommandServiceClone = vlmCommandService.clone();
-      let ttsServiceClone = ttsService.clone();
-      let userQuery = text.to_string();
-      let imageData = imageData.clone();
+    let imageData = match vlmCaptureState.captureMode {
+      CaptureMode::SpecificWindow => {
+        ScreenshotHelper::captureWindow(vlmCaptureState.windowId).await?
+      }
+      CaptureMode::EntireScreen => ScreenshotHelper::captureScreen().await?,
+    };
 
-      tokio::spawn(async move {
-        let mut vlmLock = vlmServiceClone.lock().await;
-        let response = vlmLock.generateWithImage(&userQuery, &imageData).await;
+    let vlmServiceClone = vlmService.clone();
+    let vlmCommandServiceClone = vlmCommandService.clone();
+    let ttsServiceClone = ttsService.clone();
+    let userQuery = text.to_string();
+    let imageData = imageData.clone();
 
-        if let crate::models::response::Response {
-          status: crate::models::response::Status::Success,
-          data: textResponse,
-          ..
-        } = response
-        {
-          let vlmCommandServiceLock = vlmCommandServiceClone.lock().await;
-          let _ = vlmCommandServiceLock.executeCommand(&textResponse).await;
+    tokio::spawn(async move {
+      let mut vlmLock = vlmServiceClone.lock().await;
+      let response = vlmLock.generateWithImage(&userQuery, &imageData).await;
 
-          let cleanedText = CommonHelper::cleanMarkdownForTts(&textResponse);
-          let mut ttsLock = ttsServiceClone.lock().await;
-          let _ = ttsLock.speak(&cleanedText, "text").await;
-        }
-      });
-    }
+      if let crate::models::response::Response {
+        status: crate::models::response::Status::Success,
+        data: textResponse,
+        ..
+      } = response
+      {
+        let vlmCommandServiceLock = vlmCommandServiceClone.lock().await;
+        let _ = vlmCommandServiceLock.executeCommand(&textResponse).await;
+
+        let cleanedText = CommonHelper::cleanMarkdownForTts(&textResponse);
+        let mut ttsLock = ttsServiceClone.lock().await;
+        let _ = ttsLock.speak(&cleanedText, "text").await;
+      }
+    });
 
     Ok(())
   }
