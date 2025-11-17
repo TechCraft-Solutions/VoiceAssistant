@@ -144,6 +144,23 @@ impl FileCommandRepository {
         isProgrammatic: true,
       },
       Command {
+        id: "programmatic-switch-vlm-chat".to_string(),
+        name: "Switching to VLM chat".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "switching to vision chat".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "переключиться в зрительный чат".to_string(),
+          },
+        ],
+        target: "switch_vlm_chat".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
         id: "programmatic-exit-chat".to_string(),
         name: "Exit from chat".to_string(),
         triggerPhrases: vec![
@@ -154,6 +171,23 @@ impl FileCommandRepository {
           TriggerPhrase {
             language: Language::Russian,
             phrase: "выйти из чата".to_string(),
+          },
+        ],
+        target: "exit_chat".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-exit-vlm-chat".to_string(),
+        name: "Exit from chat".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "exit from vision chat".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "выйти из зрительного чата".to_string(),
           },
         ],
         target: "exit_chat".to_string(),
