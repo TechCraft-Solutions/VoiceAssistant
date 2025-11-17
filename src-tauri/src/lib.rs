@@ -15,7 +15,7 @@ use tokio::sync::Mutex as TokioMutex;
 use routes::{
   command::{loadCommands, saveCommands},
   settings::{getOllamaAvailableModels, loadSettings, openFolderDialog, saveSettings},
-  vlm::{captureScreen, processVlmRequest, switchToVlmMode},
+  vlm::{listWindows, processVlmRequest, switchToVlmMode},
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
 
@@ -135,6 +135,14 @@ pub fn run() {
         settings.clone(),
       ));
 
+      {
+        let settingsService = settingsService.clone();
+        let initialSettingsClone = initialSettingsClone.clone();
+        tauri::async_runtime::spawn(async move {
+          settingsService.updateServices(&initialSettingsClone, &SettingsModel::default());
+        });
+      }
+
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
         settingsService.clone(),
         aiService.clone(),
@@ -159,7 +167,7 @@ pub fn run() {
       saveSettings,
       getOllamaAvailableModels,
       openFolderDialog,
-      captureScreen,
+      listWindows,
       processVlmRequest,
       switchToVlmMode,
     ])
