@@ -74,11 +74,11 @@ impl TtsConfig {
       match settings.selectedTTS.as_str() {
         "Google TTS" => (
           TtsProvider::Google,
-          if settings.googleTtsApiKey.is_empty() {
+          if settings.googleGeminiApiKey.is_empty() {
             None
           } else {
             Some(GoogleTtsConfig {
-              apiKey: settings.googleTtsApiKey.clone(),
+              apiKey: settings.googleGeminiApiKey.clone(),
             })
           },
           self.localConfig.clone(),
@@ -113,11 +113,11 @@ impl TtsConfig {
         ),
         _ => (
           TtsProvider::Google,
-          if settings.googleTtsApiKey.is_empty() {
+          if settings.googleGeminiApiKey.is_empty() {
             None
           } else {
             Some(GoogleTtsConfig {
-              apiKey: settings.googleTtsApiKey.clone(),
+              apiKey: settings.googleGeminiApiKey.clone(),
             })
           },
           self.localConfig.clone(),

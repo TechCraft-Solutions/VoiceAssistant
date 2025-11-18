@@ -59,11 +59,11 @@ impl VlmConfig {
     {
       "Google Gemini" => (
         VlmProvider::GoogleGemini,
-        if settings.vlmGoogleGeminiApiKey.is_empty() {
+        if settings.googleGeminiApiKey.is_empty() {
           None
         } else {
           Some(VlmGoogleGeminiConfig {
-            apiKey: settings.vlmGoogleGeminiApiKey.clone(),
+            apiKey: settings.googleGeminiApiKey.clone(),
           })
         },
         self.lmStudioConfig.clone(),
@@ -81,11 +81,11 @@ impl VlmConfig {
       ),
       _ => (
         VlmProvider::GoogleGemini,
-        if settings.vlmGoogleGeminiApiKey.is_empty() {
+        if settings.googleGeminiApiKey.is_empty() {
           None
         } else {
           Some(VlmGoogleGeminiConfig {
-            apiKey: settings.vlmGoogleGeminiApiKey.clone(),
+            apiKey: settings.googleGeminiApiKey.clone(),
           })
         },
         self.lmStudioConfig.clone(),

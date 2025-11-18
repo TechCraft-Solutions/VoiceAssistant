@@ -105,7 +105,47 @@ impl SettingsService {
             aiServiceLock.setFromSettings(&settingsClone);
           });
         }
+        "openAiApiKey" => {
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
+        }
         "googleGeminiApiKey" => {
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
+        }
+        "anthropicApiKey" => {
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
+        }
+        "grokApiKey" => {
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
+        }
+        "deepseekApiKey" => {
+          let aiServiceClone = self.aiService.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            let mut aiServiceLock = aiServiceClone.lock().await;
+            aiServiceLock.setFromSettings(&settingsClone);
+          });
+        }
+        "qwenApiKey" => {
           let aiServiceClone = self.aiService.clone();
           let settingsClone = settings.clone();
           async_runtime::spawn(async move {
