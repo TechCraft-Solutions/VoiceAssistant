@@ -228,6 +228,40 @@ impl FileCommandRepository {
         commandType: "programmatic".to_string(),
         isProgrammatic: true,
       },
+      Command {
+        id: "programmatic-switch-to-vlm-mode".to_string(),
+        name: "Switch to Vision Mode".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "switching to vision mode".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "переключиться в режим зрения".to_string(),
+          },
+        ],
+        target: "switch_to_vlm_mode".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-switch-to-normal-mode".to_string(),
+        name: "Switch to Normal Mode".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "switching to simple mode".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "переключиться в простой режим".to_string(),
+          },
+        ],
+        target: "switch_to_normal_mode".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
     ]
   }
 }
@@ -389,7 +423,7 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
     let startTime = std::time::Instant::now();
 
     let result = match command.target.as_str() {
-      "stop_listening" | "exit_chat" | "stop_speech" | "stop_ai" => Ok(()),
+      "stop_listening" | "exit_chat" | "stop_speech" | "stop_ai" | "switch_to_vlm_mode" | "switch_to_normal_mode" => Ok(()),
       _ => Err(format!("Unknown programmatic command: {}", command.target)),
     };
 

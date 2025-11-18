@@ -780,6 +780,16 @@ impl VoiceService {
           println!("Speech stopped successfully");
           return Ok(());
         }
+        "programmatic-switch-to-vlm-mode" => {
+          *state = VoiceState::VlmStandby;
+          Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          return Ok(());
+        }
+        "programmatic-switch-to-normal-mode" => {
+          *state = VoiceState::Standby;
+          Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          return Ok(());
+        }
         _ => {
           let context = CommandExecutionContext {
             appHandle: appHandle.clone(),
@@ -940,6 +950,16 @@ impl VoiceService {
         }
         "programmatic-switch-chat" => {
           *state = VoiceState::Chat;
+          Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          return Ok(());
+        }
+        "programmatic-stop-speech" => {
+          ttsService.lock().await.stopSpeech();
+          println!("Speech stopped successfully");
+          return Ok(());
+        }
+        "programmatic-switch-to-normal-mode" => {
+          *state = VoiceState::Standby;
           Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
           return Ok(());
         }
