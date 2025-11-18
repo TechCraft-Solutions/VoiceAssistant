@@ -37,328 +37,498 @@
     </div>
 
     <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
+      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1 transition-all duration-300 hover:shadow-xl animate-slide-up delay-300"
     >
-      <div class="flex items-center space-x-3 mb-4">
-        <mat-icon fontIcon="smart_toy" class="text-blue-500" />
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">AI Text Generation</h2>
-      </div>
-      <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
-        Configure settings for different AI text generation services
-      </p>
+      <mat-accordion>
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title class="flex items-center space-x-3">
+              <mat-icon fontIcon="key" class="text-purple-500"></mat-icon>
+              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">API Keys</h2>
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-panel-description class="text-xs text-gray-600 dark:text-gray-400">
+            Manage your API keys for AI services
+          </mat-panel-description>
 
-      <mat-tab-group
-        animationDuration="0ms"
-        [(selectedIndex)]="selectedAIIndex"
-        (selectedTabChange)="onAIChange()"
-        class="bg-gray-50 dark:bg-gray-800 rounded-lg"
-      >
-        <mat-tab label="Google Gemini">
-          <div class="p-4 space-y-4">
-            <mat-form-field class="w-full">
-              <mat-label>API Key</mat-label>
-              <input
-                matInput
-                [(ngModel)]="googleGeminiApiKey"
-                (ngModelChange)="onSettingChange()"
-                type="password"
-              />
-              <mat-icon matSuffix fontIcon="key" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              Securely store your Google Gemini API key for text generation
-            </p>
-          </div>
-        </mat-tab>
-        <mat-tab label="LM Studio">
-          <div class="p-4 space-y-4">
-            <mat-form-field class="w-full">
-              <mat-label>Server Address</mat-label>
-              <input
-                matInput
-                [(ngModel)]="lmStudioAddress"
-                (ngModelChange)="onSettingChange()"
-                placeholder="http://localhost:1234"
-              />
-              <mat-icon matSuffix fontIcon="dns" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              Enter your local LM Studio server address for text generation
-            </p>
-          </div>
-        </mat-tab>
-        <mat-tab label="Ollama">
-          <div class="p-4 space-y-4">
-            <mat-form-field class="w-full">
-              <mat-label>Server Address</mat-label>
-              <input
-                matInput
-                [(ngModel)]="ollamaAddress"
-                (ngModelChange)="onSettingChange()"
-                placeholder="http://localhost:11434"
-              />
-              <mat-icon matSuffix fontIcon="dns" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              Enter your local Ollama server address for text generation
-            </p>
-
-            <mat-form-field class="w-full">
-              <mat-label>Model</mat-label>
-              <mat-select
-                [(ngModel)]="selectedOllamaModel"
-                (ngModelChange)="onSettingChange()"
-                placeholder="Select a model"
-              >
-                @for (model of availableOllamaModels; track $index) {
-                  <mat-option [value]="model">
-                    {{ model }}
-                  </mat-option>
-                }
-              </mat-select>
-              <mat-icon matSuffix fontIcon="smart_toy" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">Select an available Ollama model</p>
-          </div>
-        </mat-tab>
-      </mat-tab-group>
-    </div>
-
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
-    >
-      <div class="flex items-center space-x-3 mb-4">
-        <mat-icon fontIcon="image_search" class="text-purple-500" />
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Vision Language Model</h2>
-      </div>
-      <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
-        Configure settings for image-based AI processing
-      </p>
-
-      <mat-tab-group
-        animationDuration="0ms"
-        [(selectedIndex)]="selectedVlmIndex"
-        (selectedTabChange)="onVlmChange()"
-        class="bg-gray-50 dark:bg-gray-800 rounded-lg"
-      >
-        <mat-tab label="Google Gemini">
-          <div class="p-4 space-y-4">
-            <mat-form-field class="w-full">
-              <mat-label>API Key</mat-label>
-              <input
-                matInput
-                [(ngModel)]="vlmGoogleGeminiApiKey"
-                (ngModelChange)="onSettingChange()"
-                type="password"
-              />
-              <mat-icon matSuffix fontIcon="key" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              Securely store your Google Gemini API key for Vision Language Model processing
-            </p>
-          </div>
-        </mat-tab>
-        <mat-tab label="LM Studio">
-          <div class="p-4 space-y-4">
-            <mat-form-field class="w-full">
-              <mat-label>Server Address</mat-label>
-              <input
-                matInput
-                [(ngModel)]="vlmLmStudioAddress"
-                (ngModelChange)="onSettingChange()"
-                placeholder="http://localhost:1234"
-              />
-              <mat-icon matSuffix fontIcon="dns" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              Enter your local LM Studio server address for Vision Language Model processing
-            </p>
-          </div>
-        </mat-tab>
-      </mat-tab-group>
-    </div>
-
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
-    >
-      <div class="flex items-center space-x-3 mb-4">
-        <mat-icon fontIcon="mic" class="text-blue-500" />
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Voice Recognition</h2>
-      </div>
-      <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
-        Configure settings for voice recognition
-      </p>
-
-      <div class="space-y-4">
-        <mat-tab-group
-          animationDuration="0ms"
-          [(selectedIndex)]="selectedSTTIndex"
-          (selectedTabChange)="onSTTChange()"
-          class="bg-gray-50 dark:bg-gray-800 rounded-lg"
-        >
-          <mat-tab label="Google STT">
-            <div class="p-4 space-y-4">
+          <div class="p-2 space-y-6">
+            <!-- OpenAI API Key -->
+            <div class="space-y-4">
               <mat-form-field class="w-full">
-                <mat-label>Language</mat-label>
-                <mat-select
-                  [(ngModel)]="selectedVoiceLanguage"
-                  (ngModelChange)="onVoiceLanguageChange()"
-                >
-                  <mat-option value="English">English</mat-option>
-                  <mat-option value="Russian">Russian</mat-option>
-                </mat-select>
-                <mat-icon matSuffix fontIcon="language" />
-              </mat-form-field>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                Select the language for Google Gemini STT (requires API key in AI settings)
-              </p>
-            </div>
-          </mat-tab>
-          <mat-tab label="Local STT">
-            <div class="p-4 space-y-4">
-              <mat-form-field class="w-full">
-                <mat-label>Language</mat-label>
-                <mat-select
-                  [(ngModel)]="selectedVoiceLanguage"
-                  (ngModelChange)="onVoiceLanguageChange()"
-                >
-                  <mat-option value="English">English</mat-option>
-                  <mat-option value="Russian">Russian</mat-option>
-                </mat-select>
-                <mat-icon matSuffix fontIcon="language" />
-              </mat-form-field>
-              <mat-form-field class="w-full">
-                <mat-label>Model Path</mat-label>
+                <mat-label>OpenAI GPT API Key</mat-label>
                 <input
                   matInput
-                  [(ngModel)]="currentModelPath"
-                  (ngModelChange)="onModelPathChange()"
-                  placeholder="/path/to/model"
+                  [(ngModel)]="openAiApiKey"
+                  (ngModelChange)="onSettingChange()"
+                  type="password"
+                  placeholder="Enter your OpenAI API key"
                 />
-                <mat-icon
-                  matSuffix
-                  fontIcon="folder"
-                  class="cursor-pointer"
-                  (click)="$event.stopPropagation(); openFolderDialog()"
-                />
+                <mat-icon matSuffix fontIcon="key"></mat-icon>
               </mat-form-field>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Securely store your OpenAI GPT API key for text generation
+              </p>
             </div>
-          </mat-tab>
-        </mat-tab-group>
 
-        <mat-form-field class="w-full">
-          <mat-label>Wake Word</mat-label>
-          <input
-            matInput
-            [(ngModel)]="wakeWord"
-            (ngModelChange)="onSettingChange()"
-            placeholder="ella"
-          />
-          <mat-icon matSuffix fontIcon="voice_chat" />
-        </mat-form-field>
-        <p class="text-xs text-gray-500 dark:text-gray-400">
-          The word or phrase to activate voice recognition. Say this to start listening for
-          commands.
-        </p>
+            <!-- Google Gemini API Key -->
+            <div class="space-y-4">
+              <mat-form-field class="w-full">
+                <mat-label>Google Gemini API Key</mat-label>
+                <input
+                  matInput
+                  [(ngModel)]="googleGeminiApiKey"
+                  (ngModelChange)="onSettingChange()"
+                  type="password"
+                  placeholder="Enter your Google Gemini API key"
+                />
+                <mat-icon matSuffix fontIcon="key"></mat-icon>
+              </mat-form-field>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Securely store your Google Gemini API key for text generation and vision
+              </p>
+            </div>
 
-        <mat-form-field class="w-full">
-          <mat-label>Listening Timeout (seconds)</mat-label>
-          <input
-            matInput
-            [(ngModel)]="listeningTimeoutSeconds"
-            (ngModelChange)="onSettingChange()"
-            type="number"
-            min="1"
-            max="300"
-            placeholder="30"
-          />
-          <mat-icon matSuffix fontIcon="timer" />
-        </mat-form-field>
-        <p class="text-xs text-gray-500 dark:text-gray-400">
-          How long to listen for commands after wake word activation (1-300 seconds).
-        </p>
-      </div>
+            <!-- Anthropic Claude API Key -->
+            <div class="space-y-4">
+              <mat-form-field class="w-full">
+                <mat-label>Anthropic Claude API Key</mat-label>
+                <input
+                  matInput
+                  [(ngModel)]="anthropicApiKey"
+                  (ngModelChange)="onSettingChange()"
+                  type="password"
+                  placeholder="Enter your Anthropic Claude API key"
+                />
+                <mat-icon matSuffix fontIcon="key"></mat-icon>
+              </mat-form-field>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Securely store your Anthropic Claude API key for text generation
+              </p>
+            </div>
+
+            <!-- Grok API Key -->
+            <div class="space-y-4">
+              <mat-form-field class="w-full">
+                <mat-label>Grok API Key</mat-label>
+                <input
+                  matInput
+                  [(ngModel)]="grokApiKey"
+                  (ngModelChange)="onSettingChange()"
+                  type="password"
+                  placeholder="Enter your Grok API key"
+                />
+                <mat-icon matSuffix fontIcon="key"></mat-icon>
+              </mat-form-field>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Securely store your Grok API key for text generation
+              </p>
+            </div>
+
+            <!-- Deepseek API Key -->
+            <div class="space-y-4">
+              <mat-form-field class="w-full">
+                <mat-label>Deepseek API Key</mat-label>
+                <input
+                  matInput
+                  [(ngModel)]="deepseekApiKey"
+                  (ngModelChange)="onSettingChange()"
+                  type="password"
+                  placeholder="Enter your Deepseek API key"
+                />
+                <mat-icon matSuffix fontIcon="key"></mat-icon>
+              </mat-form-field>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Securely store your Deepseek API key for text generation
+              </p>
+            </div>
+
+            <!-- Qwen API Key -->
+            <div class="space-y-4">
+              <mat-form-field class="w-full">
+                <mat-label>Qwen API Key</mat-label>
+                <input
+                  matInput
+                  [(ngModel)]="qwenApiKey"
+                  (ngModelChange)="onSettingChange()"
+                  type="password"
+                  placeholder="Enter your Qwen API key"
+                />
+                <mat-icon matSuffix fontIcon="key"></mat-icon>
+              </mat-form-field>
+              <p class="text-xs text-gray-500 dark:text-gray-400">
+                Securely store your Qwen API key for text generation
+              </p>
+            </div>
+          </div>
+        </mat-expansion-panel>
+      </mat-accordion>
     </div>
 
     <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-800"
+      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
     >
-      <div class="flex items-center space-x-3 mb-4">
-        <mat-icon fontIcon="volume_up" class="text-green-500" />
-        <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
-          Text-to-Speech Providers
-        </h2>
-      </div>
-      <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
-        Configure settings for different TTS services
-      </p>
+      <mat-accordion>
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title class="flex items-center space-x-3">
+              <mat-icon fontIcon="smart_toy" class="text-blue-500"></mat-icon>
+              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
+                AI Text Generation
+              </h2>
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-panel-description class="text-xs text-gray-600 dark:text-gray-400">
+            Configure settings for different AI text generation services
+          </mat-panel-description>
 
-      <mat-tab-group
-        animationDuration="0ms"
-        [(selectedIndex)]="selectedTTSIndex"
-        (selectedTabChange)="onTTSChange()"
-        class="bg-gray-50 dark:bg-gray-800 rounded-lg"
-      >
-        <mat-tab label="Google TTS">
-          <div class="p-4 space-y-4">
+          <div class="p-2 space-y-6">
+            <mat-tab-group
+              animationDuration="0ms"
+              [(selectedIndex)]="selectedAIIndex"
+              (selectedTabChange)="onAIChange()"
+              class="bg-gray-50 dark:bg-gray-800 rounded-lg"
+            >
+              <mat-tab label="OpenAI GPT">
+                <div class="p-4 space-y-4">
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    OpenAI GPT uses the API key from the API Keys section above
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Google Gemini">
+                <div class="p-4 space-y-4">
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Google Gemini uses the API key from the API Keys section above
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Anthropic Claude">
+                <div class="p-4 space-y-4">
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Anthropic Claude uses the API key from the API Keys section above
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Grok">
+                <div class="p-4 space-y-4">
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Grok uses the API key from the API Keys section above
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Deepseek">
+                <div class="p-4 space-y-4">
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Deepseek uses the API key from the API Keys section above
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Qwen">
+                <div class="p-4 space-y-4">
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Qwen uses the API key from the API Keys section above
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="LM Studio">
+                <div class="p-4 space-y-4">
+                  <mat-form-field class="w-full">
+                    <mat-label>Server Address</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="lmStudioAddress"
+                      (ngModelChange)="onSettingChange()"
+                      placeholder="http://localhost:1234"
+                    />
+                    <mat-icon matSuffix fontIcon="dns" />
+                  </mat-form-field>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Enter your local LM Studio server address for text generation
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Ollama">
+                <div class="p-4 space-y-4">
+                  <mat-form-field class="w-full">
+                    <mat-label>Server Address</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="ollamaAddress"
+                      (ngModelChange)="onSettingChange()"
+                      placeholder="http://localhost:11434"
+                    />
+                    <mat-icon matSuffix fontIcon="dns" />
+                  </mat-form-field>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Enter your local Ollama server address for text generation
+                  </p>
+
+                  <mat-form-field class="w-full">
+                    <mat-label>Model</mat-label>
+                    <mat-select
+                      [(ngModel)]="selectedOllamaModel"
+                      (ngModelChange)="onSettingChange()"
+                      placeholder="Select a model"
+                    >
+                      @for (model of availableOllamaModels; track $index) {
+                        <mat-option [value]="model">
+                          {{ model }}
+                        </mat-option>
+                      }
+                    </mat-select>
+                    <mat-icon matSuffix fontIcon="smart_toy" />
+                  </mat-form-field>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Select an available Ollama model
+                  </p>
+                </div>
+              </mat-tab>
+            </mat-tab-group>
+          </div>
+        </mat-expansion-panel>
+      </mat-accordion>
+    </div>
+
+    <div
+      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
+    >
+      <mat-accordion>
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title class="flex items-center space-x-3">
+              <mat-icon fontIcon="image_search" class="text-purple-500"></mat-icon>
+              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
+                Vision Language Model
+              </h2>
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-panel-description class="text-xs text-gray-600 dark:text-gray-400">
+            Configure settings for image-based AI processing
+          </mat-panel-description>
+
+          <div class="p-2 space-y-6">
+            <mat-tab-group
+              animationDuration="0ms"
+              [(selectedIndex)]="selectedVlmIndex"
+              (selectedTabChange)="onVlmChange()"
+              class="bg-gray-50 dark:bg-gray-800 rounded-lg"
+            >
+              <mat-tab label="Google Gemini">
+                <div class="p-4 space-y-4">
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Google Gemini uses the API key from the API Keys section above
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="LM Studio">
+                <div class="p-4 space-y-4">
+                  <mat-form-field class="w-full">
+                    <mat-label>Server Address</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="vlmLmStudioAddress"
+                      (ngModelChange)="onSettingChange()"
+                      placeholder="http://localhost:1234"
+                    />
+                    <mat-icon matSuffix fontIcon="dns" />
+                  </mat-form-field>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Enter your local LM Studio server address for Vision Language Model processing
+                  </p>
+                </div>
+              </mat-tab>
+            </mat-tab-group>
+          </div>
+        </mat-expansion-panel>
+      </mat-accordion>
+    </div>
+
+    <div
+      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1 transition-all duration-300 hover:shadow-xl animate-slide-up delay-500"
+    >
+      <mat-accordion>
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title class="flex items-center space-x-3">
+              <mat-icon fontIcon="mic" class="text-blue-500"></mat-icon>
+              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Voice Recognition</h2>
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-panel-description class="text-xs text-gray-600 dark:text-gray-400">
+            Configure settings for voice recognition
+          </mat-panel-description>
+
+          <div class="p-2 space-y-6">
+            <mat-tab-group
+              animationDuration="0ms"
+              [(selectedIndex)]="selectedSTTIndex"
+              (selectedTabChange)="onSTTChange()"
+              class="bg-gray-50 dark:bg-gray-800 rounded-lg"
+            >
+              <mat-tab label="Google STT">
+                <div class="p-4 space-y-4">
+                  <mat-form-field class="w-full">
+                    <mat-label>Language</mat-label>
+                    <mat-select
+                      [(ngModel)]="selectedVoiceLanguage"
+                      (ngModelChange)="onVoiceLanguageChange()"
+                    >
+                      <mat-option value="English">English</mat-option>
+                      <mat-option value="Russian">Russian</mat-option>
+                    </mat-select>
+                    <mat-icon matSuffix fontIcon="language" />
+                  </mat-form-field>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Select the language for Google STT (requires API key from API Keys section
+                    above)
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Local STT">
+                <div class="p-4 space-y-4">
+                  <mat-form-field class="w-full">
+                    <mat-label>Language</mat-label>
+                    <mat-select
+                      [(ngModel)]="selectedVoiceLanguage"
+                      (ngModelChange)="onVoiceLanguageChange()"
+                    >
+                      <mat-option value="English">English</mat-option>
+                      <mat-option value="Russian">Russian</mat-option>
+                    </mat-select>
+                    <mat-icon matSuffix fontIcon="language" />
+                  </mat-form-field>
+                  <mat-form-field class="w-full">
+                    <mat-label>Model Path</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="currentModelPath"
+                      (ngModelChange)="onModelPathChange()"
+                      placeholder="/path/to/model"
+                    />
+                    <mat-icon
+                      matSuffix
+                      fontIcon="folder"
+                      class="cursor-pointer"
+                      (click)="$event.stopPropagation(); openFolderDialog()"
+                    />
+                  </mat-form-field>
+                </div>
+              </mat-tab>
+            </mat-tab-group>
+
             <mat-form-field class="w-full">
-              <mat-label>API Key</mat-label>
+              <mat-label>Wake Word</mat-label>
               <input
                 matInput
-                [(ngModel)]="googleTtsApiKey"
+                [(ngModel)]="wakeWord"
                 (ngModelChange)="onSettingChange()"
-                type="password"
+                placeholder="ella"
               />
-              <mat-icon matSuffix fontIcon="key" />
+              <mat-icon matSuffix fontIcon="voice_chat" />
             </mat-form-field>
             <p class="text-xs text-gray-500 dark:text-gray-400">
-              Securely store your Google TTS API key for text-to-speech
+              The word or phrase to activate voice recognition. Say this to start listening for
+              commands.
             </p>
-          </div>
-        </mat-tab>
-        <mat-tab label="Local TTS">
-          <div class="p-4 space-y-4">
+
             <mat-form-field class="w-full">
-              <mat-label>Server Address</mat-label>
+              <mat-label>Listening Timeout (seconds)</mat-label>
               <input
                 matInput
-                [(ngModel)]="localTtsAddress"
+                [(ngModel)]="listeningTimeoutSeconds"
                 (ngModelChange)="onSettingChange()"
-                placeholder="http://localhost:5002"
+                type="number"
+                min="1"
+                max="300"
+                placeholder="30"
               />
-              <mat-icon matSuffix fontIcon="dns" />
+              <mat-icon matSuffix fontIcon="timer" />
             </mat-form-field>
             <p class="text-xs text-gray-500 dark:text-gray-400">
-              Enter your local TTS server address
+              How long to listen for commands after wake word activation (1-300 seconds).
             </p>
           </div>
-        </mat-tab>
-        <mat-tab label="Character AI">
-          <div class="p-4 space-y-4">
-            <mat-form-field class="w-full">
-              <mat-label>User Token</mat-label>
-              <input
-                matInput
-                [(ngModel)]="characterAiTtsUserToken"
-                (ngModelChange)="onSettingChange()"
-              />
-              <mat-icon matSuffix fontIcon="person" />
-            </mat-form-field>
-            <mat-form-field class="w-full">
-              <mat-label>Character ID</mat-label>
-              <input
-                matInput
-                [(ngModel)]="characterAiTtsCharacterId"
-                (ngModelChange)="onSettingChange()"
-              />
-              <mat-icon matSuffix fontIcon="account_circle" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              Provide your Character AI TTS credentials
-            </p>
+        </mat-expansion-panel>
+      </mat-accordion>
+    </div>
+
+    <div
+      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1 transition-all duration-300 hover:shadow-xl animate-slide-up delay-800"
+    >
+      <mat-accordion>
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title class="flex items-center space-x-3">
+              <mat-icon fontIcon="volume_up" class="text-green-500"></mat-icon>
+              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
+                Text-to-Speech Providers
+              </h2>
+            </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-panel-description class="text-xs text-gray-600 dark:text-gray-400">
+            Configure settings for different TTS services
+          </mat-panel-description>
+
+          <div class="p-2 space-y-6">
+            <mat-tab-group
+              animationDuration="0ms"
+              [(selectedIndex)]="selectedTTSIndex"
+              (selectedTabChange)="onTTSChange()"
+              class="bg-gray-50 dark:bg-gray-800 rounded-lg"
+            >
+              <mat-tab label="Google TTS">
+                <div class="p-4 space-y-4">
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Google TTS uses the API key from the API Keys section above
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Local TTS">
+                <div class="p-4 space-y-4">
+                  <mat-form-field class="w-full">
+                    <mat-label>Model Path</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="localTtsAddress"
+                      (ngModelChange)="onSettingChange()"
+                      placeholder="/path/to/model"
+                    />
+                    <mat-icon matSuffix fontIcon="folder" />
+                  </mat-form-field>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Enter the path to your local TTS model file
+                  </p>
+                </div>
+              </mat-tab>
+              <mat-tab label="Character AI">
+                <div class="p-4 space-y-4">
+                  <mat-form-field class="w-full">
+                    <mat-label>User Token</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="characterAiTtsUserToken"
+                      (ngModelChange)="onSettingChange()"
+                    />
+                    <mat-icon matSuffix fontIcon="person" />
+                  </mat-form-field>
+                  <mat-form-field class="w-full">
+                    <mat-label>Character ID</mat-label>
+                    <input
+                      matInput
+                      [(ngModel)]="characterAiTtsCharacterId"
+                      (ngModelChange)="onSettingChange()"
+                    />
+                    <mat-icon matSuffix fontIcon="account_circle" />
+                  </mat-form-field>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Provide your Character AI TTS credentials
+                  </p>
+                </div>
+              </mat-tab>
+            </mat-tab-group>
           </div>
-        </mat-tab>
-      </mat-tab-group>
+        </mat-expansion-panel>
+      </mat-accordion>
     </div>
   </div>
 </div>

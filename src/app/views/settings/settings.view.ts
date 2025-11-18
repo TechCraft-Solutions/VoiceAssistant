@@ -10,6 +10,7 @@ import { MatTabsModule } from "@angular/material/tabs";
 import { MatInputModule } from "@angular/material/input";
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
+import { MatExpansionModule } from "@angular/material/expansion";
 
 /* models */
 import { Response } from "@models/response.model";
@@ -32,13 +33,23 @@ import { SettingsService } from "@services/settings.service";
     MatInputModule,
     MatIconModule,
     MatButtonModule,
+    MatExpansionModule,
   ],
   templateUrl: "./settings.view.html",
 })
 export class Settings implements OnInit {
   currentTheme: "light" | "dark" = "light";
 
-  availableAIs: string[] = ["Google Gemini", "LM Studio", "Ollama"];
+  availableAIs: string[] = [
+    "OpenAI GPT",
+    "Google Gemini",
+    "Anthropic Claude",
+    "Grok",
+    "Deepseek",
+    "Qwen",
+    "LM Studio",
+    "Ollama",
+  ];
   selectedAI: string = this.availableAIs[0];
   selectedAIIndex: number = 0;
 
@@ -56,6 +67,11 @@ export class Settings implements OnInit {
 
   googleGeminiApiKey: string = "";
   vlmGoogleGeminiApiKey: string = "";
+  openAiApiKey: string = "";
+  anthropicApiKey: string = "";
+  grokApiKey: string = "";
+  deepseekApiKey: string = "";
+  qwenApiKey: string = "";
   lmStudioAddress: string = "";
   vlmLmStudioAddress: string = "";
   ollamaAddress: string = "";
@@ -75,6 +91,7 @@ export class Settings implements OnInit {
   currentModelPath: string = "";
   wakeWord: string = "ella";
   listeningTimeoutSeconds: number = 30;
+  listenToAppAudio: boolean = false;
 
   constructor(
     private themeService: ThemeService,
@@ -95,13 +112,16 @@ export class Settings implements OnInit {
     this.selectedTTS = settings.selectedTTS;
     this.selectedSTT = settings.selectedSTT || this.availableSTTs[0];
     this.selectedVoiceLanguage = settings.selectedVoiceLanguage;
+    this.openAiApiKey = settings.openAiApiKey;
     this.googleGeminiApiKey = settings.googleGeminiApiKey;
-    this.vlmGoogleGeminiApiKey = settings.vlmGoogleGeminiApiKey;
+    this.anthropicApiKey = settings.anthropicApiKey;
+    this.grokApiKey = settings.grokApiKey;
+    this.deepseekApiKey = settings.deepseekApiKey;
+    this.qwenApiKey = settings.qwenApiKey;
     this.lmStudioAddress = settings.lmStudioAddress;
     this.vlmLmStudioAddress = settings.vlmLmStudioAddress;
     this.ollamaAddress = settings.ollamaAddress;
     this.selectedOllamaModel = settings.selectedOllamaModel || "";
-    this.googleTtsApiKey = settings.googleTtsApiKey;
     this.localTtsAddress = settings.localTtsAddress;
     this.characterAiTtsUserToken = settings.characterAiTtsUserToken;
     this.characterAiTtsCharacterId = settings.characterAiTtsCharacterId;
@@ -109,6 +129,7 @@ export class Settings implements OnInit {
     this.currentModelPath = this.getCurrentLocalModelPath() || "";
     this.wakeWord = settings.wakeWord;
     this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
+    this.listenToAppAudio = settings.listenToAppAudio;
     this.updateIndices();
     await this.loadOllamaModels();
   }
@@ -145,36 +166,30 @@ export class Settings implements OnInit {
   async onAIChange(): Promise<void> {
     this.selectedAI = this.availableAIs[this.selectedAIIndex];
     await this.sendSettingsToBackend();
-    console.log("Selected AI:", this.selectedAI);
   }
 
   async onVlmChange(): Promise<void> {
     this.selectedVlm = this.availableVlms[this.selectedVlmIndex];
     await this.sendSettingsToBackend();
-    console.log("Selected VLM:", this.selectedVlm);
   }
 
   async onTTSChange(): Promise<void> {
     this.selectedTTS = this.availableTTSs[this.selectedTTSIndex];
     await this.sendSettingsToBackend();
-    console.log("Selected TTS:", this.selectedTTS);
   }
 
   async onSTTChange(): Promise<void> {
     this.selectedSTT = this.availableSTTs[this.selectedSTTIndex];
     await this.sendSettingsToBackend();
-    console.log("Selected STT:", this.selectedSTT);
   }
 
   async onVoiceLanguageChange(): Promise<void> {
     this.currentModelPath = this.getCurrentLocalModelPath() || "";
     await this.sendSettingsToBackend();
-    console.log("Voice language set to:", this.selectedVoiceLanguage);
   }
 
   async onSettingChange(): Promise<void> {
     await this.sendSettingsToBackend();
-    console.log("Settings updated successfully");
   }
 
   async loadOllamaModels(): Promise<void> {
@@ -216,19 +231,23 @@ export class Settings implements OnInit {
       selectedTTS: this.selectedTTS,
       selectedSTT: this.selectedSTT,
       selectedVoiceLanguage: this.selectedVoiceLanguage,
+      openAiApiKey: this.openAiApiKey,
       googleGeminiApiKey: this.googleGeminiApiKey,
-      vlmGoogleGeminiApiKey: this.vlmGoogleGeminiApiKey,
+      anthropicApiKey: this.anthropicApiKey,
+      grokApiKey: this.grokApiKey,
+      deepseekApiKey: this.deepseekApiKey,
+      qwenApiKey: this.qwenApiKey,
       lmStudioAddress: this.lmStudioAddress,
       vlmLmStudioAddress: this.vlmLmStudioAddress,
       ollamaAddress: this.ollamaAddress,
       selectedOllamaModel: this.selectedOllamaModel,
-      googleTtsApiKey: this.googleTtsApiKey,
       localTtsAddress: this.localTtsAddress,
       characterAiTtsUserToken: this.characterAiTtsUserToken,
       characterAiTtsCharacterId: this.characterAiTtsCharacterId,
       localSttModels: this.localSttModels,
       wakeWord: this.wakeWord,
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
+      listenToAppAudio: this.listenToAppAudio,
     });
   }
 

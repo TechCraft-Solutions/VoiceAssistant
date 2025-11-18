@@ -10,17 +10,21 @@ export interface SettingsData {
   selectedTTS: string;
   selectedSTT: string;
   selectedVoiceLanguage: string;
+  openAiApiKey: string;
   googleGeminiApiKey: string;
-  vlmGoogleGeminiApiKey: string;
+  anthropicApiKey: string;
+  grokApiKey: string;
+  deepseekApiKey: string;
+  qwenApiKey: string;
   lmStudioAddress: string;
   vlmLmStudioAddress: string;
   ollamaAddress: string;
   selectedOllamaModel: string;
-  googleTtsApiKey: string;
   localTtsAddress: string;
   characterAiTtsUserToken: string;
   characterAiTtsCharacterId: string;
   localSttModels: LocalModel[];
   wakeWord: string;
   listeningTimeoutSeconds: number;
+  listenToAppAudio: boolean;
 }
