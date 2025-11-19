@@ -54,6 +54,10 @@ export class ManageCommandComponent implements OnChanges {
       this.englishPhrase = "";
       this.russianPhrase = "";
     }
+
+    if (this.currentCommand.isProgrammatic) {
+      this.currentCommand.commandType = "programmatic";
+    }
   }
 
   onSubmit(): void {
@@ -61,6 +65,11 @@ export class ManageCommandComponent implements OnChanges {
       { language: "English", phrase: this.englishPhrase },
       { language: "Russian", phrase: this.russianPhrase },
     ];
+
+    if (this.currentCommand.isProgrammatic) {
+      this.currentCommand.commandType = "programmatic";
+    }
+
     this.save.emit(this.currentCommand);
   }
 
