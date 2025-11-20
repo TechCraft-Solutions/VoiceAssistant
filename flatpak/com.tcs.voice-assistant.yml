@@ -1,0 +1,38 @@
+id: com.tcs.voice-assistant
+runtime: org.gnome.Platform
+runtime-version: "48"
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.node22
+command: voice-assistant
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=ipc
+  - --share=network
+  - --filesystem=home
+
+modules:
+  - name: voice-assistant
+    buildsystem: simple
+    build-commands:
+      # Copy the pre-built application binary and other files that have been copied to the build directory
+      - install -Dm755 voice-assistant /app/bin/voice-assistant
+      - install -Dm644 com.tcs.voice-assistant.desktop /app/share/applications/com.tcs.voice-assistant.desktop
+      - install -Dm644 icon.png /app/share/icons/hicolor/128x128/apps/com.tcs.voice-assistant.png
+      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/com.tcs.voice-assistant.png
+      - install -Dm644 com.tcs.voice-assistant.metainfo.xml /app/share/metainfo/com.tcs.voice-assistant.metainfo.xml
+    sources:
+      # Use the pre-built binary from its build location (relative to project root where flatpak-builder runs)
+      - type: file
+        path: ../src-tauri/target/release/voice-assistant
+      - type: file
+        path: com.tcs.voice-assistant.desktop
+      - type: file
+        path: com.tcs.voice-assistant.metainfo.xml
+      - type: file
+        path: ../src-tauri/icons/icon.png
+    cleanup:
+      - /share/man

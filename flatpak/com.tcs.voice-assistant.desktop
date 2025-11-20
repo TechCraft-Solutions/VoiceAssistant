@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Voice Assistant
+Comment=A comprehensive voice assistant application
+Icon=com.tcs.voice-assistant
+Exec=voice-assistant
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=voice;assistant;speech;recognition;
+StartupWMClass=voice-assistant
+StartupNotify=true
