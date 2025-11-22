@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "identifier": "com.tcs.voice-assistant",
   "build": {
-    "beforeDevCommand": "pnpm start",
+    "beforeDevCommand": "bun run start",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm build",
+    "beforeBuildCommand": "bun run build",
     "frontendDist": "../dist/voice-assistant/browser"
   },
   "app": {
