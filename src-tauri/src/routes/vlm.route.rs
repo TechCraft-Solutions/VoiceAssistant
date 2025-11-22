@@ -6,12 +6,12 @@ use tauri::State;
 use crate::models::response::Response;
 
 /* helpers */
-use crate::helpers::screenshot::{ScreenshotHelper, WindowInfo};
+use crate::helpers::window_helper::{WindowHelper, WindowInfo};
 
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn listWindows() -> Result<Response<Vec<WindowInfo>>, String> {
-  match ScreenshotHelper::listWindows().await {
+  match WindowHelper::listWindows().await {
     Ok(windows) => Ok(Response::success(
       "Windows listed successfully".to_string(),
       windows,

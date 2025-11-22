@@ -1,12 +1,10 @@
+/* sys lib */
 import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { Response } from "@models/response.model";
 
-export interface WindowInfo {
-  id: number;
-  title: string;
-  app_name: string;
-}
+/* models */
+import { WindowInfo } from "@models/window.model";
 
 @Injectable({
   providedIn: "root",
