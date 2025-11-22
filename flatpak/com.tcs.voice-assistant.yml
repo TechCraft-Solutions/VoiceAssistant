@@ -13,26 +13,68 @@ finish-args:
   - --share=ipc
   - --share=network
   - --filesystem=home
+  - --env=LD_LIBRARY_PATH=/app/lib
 
 modules:
-  - name: voice-assistant
+  - name: vosk
     buildsystem: simple
     build-commands:
-      # Copy the pre-built application binary and other files that have been copied to the build directory
-      - install -Dm755 voice-assistant /app/bin/voice-assistant
-      - install -Dm644 com.tcs.voice-assistant.desktop /app/share/applications/com.tcs.voice-assistant.desktop
-      - install -Dm644 icon.png /app/share/icons/hicolor/128x128/apps/com.tcs.voice-assistant.png
-      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/com.tcs.voice-assistant.png
-      - install -Dm644 com.tcs.voice-assistant.metainfo.xml /app/share/metainfo/com.tcs.voice-assistant.metainfo.xml
+      - mkdir -p /app/lib
+      - cp libvosk.so /app/lib/libvosk.so
+      - chmod 755 /app/lib/libvosk.so
     sources:
-      # Use the pre-built binary from its build location (relative to project root where flatpak-builder runs)
-      - type: file
-        path: ../src-tauri/target/release/voice-assistant
-      - type: file
-        path: com.tcs.voice-assistant.desktop
-      - type: file
-        path: com.tcs.voice-assistant.metainfo.xml
-      - type: file
-        path: ../src-tauri/icons/icon.png
+      - type: archive
+        url: https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-linux-x86_64-0.3.45.zip
+        sha256: bbdc8ed85c43979f6443142889770ea95cbfbc56cffb5c5dcd73afa875c5fbb2
+        strip-components: 1
+
+  - name: voice-assistant
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/node22/bin:/usr/lib/sdk/rust-stable/bin
+      env:
+        PATH: /app/bin:/usr/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
+        NODE_VERSION: 22
+        VOSK_SO_PATH: /app/lib
+        LD_LIBRARY_PATH: /app/lib:$LD_LIBRARY_PATH
+        LIBRARY_PATH: /app/lib
+        PKG_CONFIG_PATH: /app/lib/pkgconfig
+        CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        BUN_INSTALL: $HOME/.bun
+    build-commands:
+      # Install bun from official website using the environment variable
+      - curl -fsSL https://bun.sh/install | bash
+      - export PATH="$BUN_INSTALL/bin:$PATH" && echo $PATH
+      - export PATH="$BUN_INSTALL/bin:$PATH" && bun --version
+      - export PATH="$BUN_INSTALL/bin:$PATH" && bun install --frozen-lockfile
+      - export PATH="$BUN_INSTALL/bin:$PATH" && bun run tauri:build:fast
+      # Metadata
+      - install -Dm644 flatpak/com.tcs.allinonetoolkitv2.desktop /app/share/applications/com.tcs.allinonetoolkitv2.desktop
+      - install -Dm644 flatpak/com.tcs.allinonetoolkitv2.metainfo.xml /app/share/metainfo/com.tcs.allinonetoolkitv2.metainfo.xml
+      # Binary
+      - install -Dm755 src-tauri/target/release/allinonetoolkitv2 /app/bin/allinonetoolkitv2
+      # Icons
+      - |
+        for size in 128x128 256x256; do
+          install -Dm644 src-tauri/icons/icon.png /app/share/icons/hicolor/$size/apps/com.tcs.allinonetoolkitv2.png
+        done
+      - install -Dm644 src-tauri/icons/icon.png /app/share/icons/hicolor/scalable/apps/com.tcs.allinonetoolkitv2.svg
+
+    sources:
+      - type: dir
+        path: ".."
+        skip:
+          - .git
+          - node_modules
+          - .angular
+          - .flatpak-builder
+          - build-dir
+          - flatpak/.flatpak-builder
+          - flatpak/build-dir
+          - target
+          - src-tauri/target
+          - dist
+          - coverage
+
     cleanup:
       - /share/man

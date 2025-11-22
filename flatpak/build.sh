@@ -2,6 +2,9 @@
 
 # Build script for Flatpak on Manjaro Linux
 # This script builds your Tauri app as a Flatpak package using optimized build process
+# Usage: ./build.sh [dev|prod]
+#   dev: Fast build for development (default)
+#   prod: Full build for production/store publication
 
 set -e # Exit on error
 
@@ -9,13 +12,26 @@ set -e # Exit on error
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+# Parse command line argument
+BUILD_TYPE="${1:-dev}" # Default to 'dev' if no argument provided
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-echo -e "${GREEN}=== Voice Assistant Flatpak Builder with Optimized Build ===${NC}"
+if [ "$BUILD_TYPE" = "prod" ]; then
+	echo -e "${GREEN}=== Voice Assistant Flatpak Builder - Production Build ===${NC}"
+	echo "Building for store publication with full validation..."
+elif [ "$BUILD_TYPE" = "dev" ]; then
+	echo -e "${GREEN}=== Voice Assistant Flatpak Builder - Development Build ===${NC}"
+	echo "Building with optimizations for fast iteration using pre-built binary..."
+else
+	echo -e "${RED}Error: Invalid build type '$BUILD_TYPE'${NC}"
+	echo "Usage: $0 [dev|prod]"
+	exit 1
+fi
 
 # Check if flatpak and flatpak-builder are installed
 if ! command -v flatpak &>/dev/null; then
@@ -30,16 +46,23 @@ if ! command -v flatpak-builder &>/dev/null; then
 	exit 1
 fi
 
-# Check if pnpm is installed
-if ! command -v pnpm &>/dev/null; then
-	echo -e "${RED}Error: pnpm is not installed${NC}"
-	echo "Install it with: npm install -g pnpm"
+# Check if bun is installed
+if ! command -v bun &>/dev/null; then
+	echo -e "${RED}Error: bun is not installed for development build${NC}"
+	echo "Install it with: curl -fsSL https://bun.sh/install | bash"
 	exit 1
 fi
 
 # Variables - CUSTOMIZE THESE
 APP_ID="com.tcs.voice-assistant"
-MANIFEST="com.tcs.voice-assistant.yml"
+
+# Select manifest based on build type
+if [ "$BUILD_TYPE" = "dev" ]; then
+	MANIFEST="${APP_ID}.local.yml"
+else
+	MANIFEST="${APP_ID}.yml"
+fi
+
 BUILD_DIR="./build"
 REPO_DIR="./repo"
 
@@ -47,11 +70,15 @@ echo -e "${YELLOW}Step 1: Installing required runtimes...${NC}"
 flatpak install -y --user flathub org.gnome.Platform//48 org.gnome.Sdk//48 || true
 
 echo -e "${YELLOW}Step 2: Building Tauri app with optimized build process (no bundle)...${NC}"
-# Use the optimized build script from package.json with --no-bundle to avoid linuxdeploy
 
-cd ..
-pnpm tauri:build:fast
-cd "$SCRIPT_DIR"
+if [ "$BUILD_TYPE" = "dev" ]; then
+	# For development, build the app with bun first
+	cd ..
+	echo "Building Tauri app with bun..."
+	bun run tauri:build:fast
+	echo "App built. Proceeding with Flatpak packaging using local manifest..."
+	cd "$SCRIPT_DIR"
+fi
 
 echo -e "${YELLOW}Step 3: Building Flatpak...${NC}"
 flatpak-builder \
@@ -62,22 +89,18 @@ flatpak-builder \
 	"${BUILD_DIR}" \
 	"${MANIFEST}"
 
-echo -e "${GREEN}Step 4: Creating Flatpak bundle for installation...${NC}"
+echo -e "${YELLOW}Step 4: Creating Flatpak bundle...${NC}"
 flatpak build-bundle "${REPO_DIR}" "${APP_ID}.flatpak" "${APP_ID}"
-
-echo -e "${GREEN}Step 5: Installing Flatpak locally from bundle...${NC}"
-flatpak install -y --user "./${APP_ID}.flatpak"
-
 echo -e "${GREEN}=== Build Complete! ===${NC}"
 echo ""
 echo "To run your app:"
 echo -e "  ${YELLOW}flatpak run ${APP_ID}${NC}"
 echo ""
-echo "To create a single-file bundle for distribution:"
-echo -e "  ${YELLOW}flatpak build-bundle ${REPO_DIR} ${APP_ID}.flatpak ${APP_ID}${NC}"
+echo "To install the bundle:"
+echo -e "  ${YELLOW}flatpak install ${APP_ID}.flatpak${NC}"
 echo ""
-echo "To update the app:"
-echo -e "  ${YELLOW}flatpak -y --user update ${APP_ID}${NC}"
+echo "Created bundle: ${APP_ID}.flatpak"
 echo ""
+echo "Build type: ${BUILD_TYPE}"
 echo "To uninstall:"
 echo -e "  ${YELLOW}flatpak uninstall --user ${APP_ID}${NC}"
