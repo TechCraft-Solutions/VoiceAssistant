@@ -6,3 +6,5 @@ pub mod settings;
 pub mod voice;
 #[path = "vlm.route.rs"]
 pub mod vlm;
+#[path = "character_window.route.rs"]
+pub mod character_window;

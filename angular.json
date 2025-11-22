@@ -52,6 +52,11 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "character.html",
+                "input": "src",
+                "output": "/"
               }
             ],
             "styles": ["src/styles.css"]

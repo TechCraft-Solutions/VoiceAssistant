@@ -13,7 +13,13 @@ use crate::helpers::{common::CommonHelper, file::FileHelper};
 /* models */
 use crate::models::{
   command::{Command, TriggerPhrase},
+  settings::SettingsModel,
   voice_config::Language,
+};
+
+/* routes */
+use crate::routes::character_window::{
+  createCharacterWindow, hideCharacterWindow, setCharacterEmotion, showCharacterWindow,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -28,7 +34,11 @@ pub struct CommandExecutionResult {
 #[async_trait]
 #[allow(non_snake_case)]
 pub trait CommandExecutor: Send + Sync {
-  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String>;
+  async fn execute(
+    &self,
+    command: &Command,
+    app_handle: &AppHandle,
+  ) -> Result<CommandExecutionResult, String>;
   fn canExecute(&self, command_type: &str) -> bool;
   fn supportedPlatforms(&self) -> Vec<&'static str>;
 }
@@ -262,6 +272,112 @@ impl FileCommandRepository {
         commandType: "programmatic".to_string(),
         isProgrammatic: true,
       },
+      Command {
+        id: "programmatic-show-character".to_string(),
+        name: "Show Character".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "show yourself".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "покажи себя".to_string(),
+          },
+        ],
+        target: "show_character".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-hide-character".to_string(),
+        name: "Hide Character".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "hide yourself".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "спрячься".to_string(),
+          },
+        ],
+        target: "hide_character".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-character-happy".to_string(),
+        name: "Character Happy Emotion".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "you make me happy".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "show happiness".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "покажи радость".to_string(),
+          },
+        ],
+        target: "emotion_happy".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-character-sad".to_string(),
+        name: "Character Sad Emotion".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "show sadness".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "покажи грусть".to_string(),
+          },
+        ],
+        target: "emotion_sad".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-character-surprised".to_string(),
+        name: "Character Surprised Emotion".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "show surprise".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "покажи удивление".to_string(),
+          },
+        ],
+        target: "emotion_surprised".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-character-thinking".to_string(),
+        name: "Character Thinking Emotion".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "show thinking".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "покажи размышление".to_string(),
+          },
+        ],
+        target: "emotion_thinking".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
     ]
   }
 }
@@ -271,7 +387,11 @@ pub struct OpenCommandExecutor;
 #[async_trait]
 impl CommandExecutor for OpenCommandExecutor {
   #[allow(non_snake_case)]
-  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String> {
+  async fn execute(
+    &self,
+    command: &Command,
+    _appHandle: &AppHandle,
+  ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
     let result = match std::env::consts::OS {
@@ -323,7 +443,11 @@ pub struct CloseCommandExecutor;
 #[async_trait]
 impl CommandExecutor for CloseCommandExecutor {
   #[allow(non_snake_case)]
-  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String> {
+  async fn execute(
+    &self,
+    command: &Command,
+    _appHandle: &AppHandle,
+  ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
     let result = match std::env::consts::OS {
@@ -379,7 +503,11 @@ pub struct OtherCommandExecutor;
 #[async_trait]
 impl CommandExecutor for OtherCommandExecutor {
   #[allow(non_snake_case)]
-  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String> {
+  async fn execute(
+    &self,
+    command: &Command,
+    _appHandle: &AppHandle,
+  ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
     let result = OsCommand::new("sh").arg("-c").arg(&command.target).spawn();
@@ -419,11 +547,81 @@ pub struct ProgrammaticCommandExecutor;
 #[async_trait]
 impl CommandExecutor for ProgrammaticCommandExecutor {
   #[allow(non_snake_case)]
-  async fn execute(&self, command: &Command) -> Result<CommandExecutionResult, String> {
+  async fn execute(
+    &self,
+    command: &Command,
+    app_handle: &AppHandle,
+  ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
     let result = match command.target.as_str() {
-      "stop_listening" | "exit_chat" | "stop_speech" | "stop_ai" | "switch_to_vlm_mode" | "switch_to_normal_mode" => Ok(()),
+      "stop_listening"
+      | "exit_chat"
+      | "stop_speech"
+      | "stop_ai"
+      | "switch_to_vlm_mode"
+      | "switch_to_normal_mode" => Ok(()),
+      "show_character" => {
+        let mut settings = SettingsModel::default();
+        if let Ok(currentSettings) = FileHelper::loadSettingsFromFile(app_handle) {
+          settings = currentSettings;
+        }
+        settings.showCharacterWindow = true;
+
+        if let Err(e) = FileHelper::saveSettingsToFile(app_handle, &settings) {
+          eprintln!("Error updating settings to show character window: {}", e);
+          return Err(e.to_string());
+        }
+
+        if let Err(e) = createCharacterWindow(app_handle.clone()).await {
+          eprintln!("Error creating character window: {}", e);
+        }
+        if let Err(e) = showCharacterWindow().await {
+          eprintln!("Error showing character window: {}", e);
+        }
+        Ok(())
+      }
+      "hide_character" => {
+        let mut settings = SettingsModel::default();
+        if let Ok(currentSettings) = FileHelper::loadSettingsFromFile(app_handle) {
+          settings = currentSettings;
+        }
+        settings.showCharacterWindow = false;
+
+        if let Err(e) = FileHelper::saveSettingsToFile(app_handle, &settings) {
+          eprintln!("Error updating settings to hide character window: {}", e);
+          return Err(e.to_string());
+        }
+
+        if let Err(e) = hideCharacterWindow().await {
+          eprintln!("Error hiding character window: {}", e);
+        }
+        Ok(())
+      }
+      "emotion_happy" => {
+        if let Err(e) = setCharacterEmotion("happy".to_string()).await {
+          eprintln!("Error setting happy emotion: {}", e);
+        }
+        Ok(())
+      }
+      "emotion_sad" => {
+        if let Err(e) = setCharacterEmotion("sad".to_string()).await {
+          eprintln!("Error setting sad emotion: {}", e);
+        }
+        Ok(())
+      }
+      "emotion_surprised" => {
+        if let Err(e) = setCharacterEmotion("surprised".to_string()).await {
+          eprintln!("Error setting surprised emotion: {}", e);
+        }
+        Ok(())
+      }
+      "emotion_thinking" => {
+        if let Err(e) = setCharacterEmotion("thinking".to_string()).await {
+          eprintln!("Error setting thinking emotion: {}", e);
+        }
+        Ok(())
+      }
       _ => Err(format!("Unknown programmatic command: {}", command.target)),
     };
 
@@ -559,12 +757,12 @@ impl CommandService {
           && phrase.language == context.language
         {
           if let Some(executor) = self.executors.get(&command.commandType) {
-            match executor.execute(&command).await {
+            match executor.execute(&command, &context.appHandle).await {
               Ok(result) => return Some(result),
               Err(e) => {
                 println!("Command execution error: {}", e);
-                CommonHelper::emitUserError(&self.appHandle, "Failed to execute the command. Please check the command configuration and try again.");
-                let _ = self.appHandle.emit(
+                CommonHelper::emitUserError(&context.appHandle, "Failed to execute the command. Please check the command configuration and try again.");
+                let _ = context.appHandle.emit(
                   "CommandExecutionError",
                   serde_json::json!({
                     "commandId": command.id,

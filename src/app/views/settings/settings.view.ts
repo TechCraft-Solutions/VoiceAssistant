@@ -92,6 +92,7 @@ export class Settings implements OnInit {
   wakeWord: string = "ella";
   listeningTimeoutSeconds: number = 30;
   listenToAppAudio: boolean = false;
+  showCharacterWindow: boolean = false;
 
   constructor(
     private themeService: ThemeService,
@@ -130,6 +131,7 @@ export class Settings implements OnInit {
     this.wakeWord = settings.wakeWord;
     this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     this.listenToAppAudio = settings.listenToAppAudio;
+    this.showCharacterWindow = settings.showCharacterWindow;
     this.updateIndices();
     await this.loadOllamaModels();
   }
@@ -248,6 +250,7 @@ export class Settings implements OnInit {
       wakeWord: this.wakeWord,
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
       listenToAppAudio: this.listenToAppAudio,
+      showCharacterWindow: this.showCharacterWindow,
     });
   }
 

@@ -34,6 +34,7 @@ pub struct SettingsModel {
   pub wakeWord: String,
   pub listeningTimeoutSeconds: u64,
   pub listenToAppAudio: bool,
+  pub showCharacterWindow: bool,
 }
 
 impl Default for SettingsModel {
@@ -62,13 +63,14 @@ impl Default for SettingsModel {
       wakeWord: "ella".to_string(),
       listeningTimeoutSeconds: 30,
       listenToAppAudio: false,
+      showCharacterWindow: false,
     }
   }
 }
 
 impl SettingsModel {
   #[allow(non_snake_case)]
-  pub fn getKeys(&self) -> [&'static str; 23] {
+  pub fn getKeys(&self) -> [&'static str; 24] {
     let keys = [
       "currentTheme",
       "selectedAI",
@@ -93,6 +95,7 @@ impl SettingsModel {
       "wakeWord",
       "listeningTimeoutSeconds",
       "listenToAppAudio",
+      "showCharacterWindow",
     ];
     keys
   }

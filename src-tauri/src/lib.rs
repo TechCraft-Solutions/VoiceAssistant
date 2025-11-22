@@ -13,6 +13,10 @@ use tokio::sync::Mutex as TokioMutex;
 
 /* routes */
 use routes::{
+  character_window::{
+    closeCharacterWindow, createCharacterWindow, getCharacterWindowPosition, hideCharacterWindow,
+    setCharacterEmotion, setCharacterWindowPosition, showCharacterWindow, toggleCharacterWindow,
+  },
   command::{loadCommands, saveCommands},
   settings::{getOllamaAvailableModels, loadSettings, openFolderDialog, saveSettings},
   vlm::{listWindows, processVlmRequest, switchToVlmMode},
@@ -155,10 +159,33 @@ pub fn run() {
         vlmService,
       };
 
+      let appHandle = app.handle().clone();
+      let settingsForInit = settings.clone();
+      tauri::async_runtime::spawn(async move {
+        let settingsGuard = settingsForInit.lock().await;
+        if settingsGuard.showCharacterWindow {
+          if let Err(e) = createCharacterWindow(appHandle).await {
+            println!("Failed to create character window: {}", e);
+          } else {
+            if let Err(e) = showCharacterWindow().await {
+              println!("Failed to show character window: {}", e);
+            }
+          }
+        }
+      });
+
       app.manage(appState);
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
+      closeCharacterWindow,
+      createCharacterWindow,
+      getCharacterWindowPosition,
+      setCharacterWindowPosition,
+      showCharacterWindow,
+      hideCharacterWindow,
+      toggleCharacterWindow,
+      setCharacterEmotion,
       startVoiceRecognition,
       stopVoiceRecognition,
       saveCommands,

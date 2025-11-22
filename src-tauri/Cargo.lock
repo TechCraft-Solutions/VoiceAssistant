@@ -5614,6 +5614,7 @@ dependencies = [
  "cpal",
  "hound",
  "image",
+ "lazy_static",
  "rand 0.8.5",
  "reqwest",
  "rodio",

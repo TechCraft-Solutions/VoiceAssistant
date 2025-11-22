@@ -15,6 +15,11 @@ use crate::models::{
 /* services */
 use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
 
+/* routes */
+use crate::routes::character_window::{
+  createCharacterWindow, hideCharacterWindow, showCharacterWindow,
+};
+
 #[allow(non_snake_case)]
 pub struct SettingsService {
   appHandle: AppHandle,
@@ -247,6 +252,25 @@ impl SettingsService {
           async_runtime::spawn(async move {
             let mut vlmServiceLock = vlmServiceClone.lock().await;
             vlmServiceLock.setFromSettings(&settingsClone);
+          });
+        }
+        "showCharacterWindow" => {
+          let appHandle = self.appHandle.clone();
+          let settingsClone = settings.clone();
+          async_runtime::spawn(async move {
+            if settingsClone.showCharacterWindow {
+              if let Err(e) = createCharacterWindow(appHandle.clone()).await {
+                println!("Failed to create character window: {}", e);
+              } else {
+                if let Err(e) = showCharacterWindow().await {
+                  println!("Failed to show character window: {}", e);
+                }
+              }
+            } else {
+              if let Err(e) = hideCharacterWindow().await {
+                println!("Failed to hide character window: {}", e);
+              }
+            }
           });
         }
         _ => {}
