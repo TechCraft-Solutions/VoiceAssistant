@@ -9,88 +9,76 @@ jobs:
   build-flatpak:
     permissions:
       contents: write
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest # Using newer Ubuntu for better support
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v3
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
         with:
-          version: latest
+          bun-version: latest
 
-      - name: Setup Rust
+      - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
 
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            build-essential \
-            curl \
-            wget \
-            file \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
             flatpak \
-            flatpak-builder
+            flatpak-builder \
+            patchelf \
+            libwebkit2gtk-4.1-dev \
+            librsvg2-dev \
+            libayatana-appindicator3-dev \
+            cargo \
+            rustc
 
-      - name: Create .env file
-        run: |
-          echo "NAME_APP=voice-assistant" > src-tauri/.env
-          echo "APP_HOME_FOLDER=VoiceAssistant" >> src-tauri/.env
-          echo "MONGODB_URI=${{ secrets.MONGODB_URI }}" >> src-tauri/.env
-          echo "MONGODB_NAME=VoiceAssistant" >> src-tauri/.env
-          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> src-tauri/.env
-          echo "JSONDB_NAME=voice_assistant_db" >> src-tauri/.env
-          echo "SMTP_USERNAME=rusnakdima03@gmail.com" >> src-tauri/.env
-          echo "SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}" >> src-tauri/.env
-          echo "SMTP_SERVER=smtp.gmail.com" >> src-tauri/.env
-          echo "SMTP_PORT=587" >> src-tauri/.env
-          echo "RESET_TOKEN_EXPIRY_HOURS=1" >> src-tauri/.env
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build Tauri app
-        run: pnpm tauri build --bundles appimage
+      - name: Install Node.js dependencies
+        run: bun install
 
       - name: Add flathub remote
         run: |
-          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 
       - name: Install Flatpak runtime and SDK
         run: |
-          flatpak install --user --noninteractive flathub org.gnome.Platform//48
-          flatpak install --user --noninteractive flathub org.gnome.Sdk//48
+          flatpak install --noninteractive flathub org.gnome.Platform//48
+          flatpak install --noninteractive flathub org.gnome.Sdk//48
+          flatpak install --noninteractive flathub org.freedesktop.Sdk.Extension.node22//24.08
+          flatpak install --noninteractive flathub org.freedesktop.Sdk.Extension.rust-stable//24.08
 
-      - name: Install SDK extensions for Vosk build
+      - name: Build Tauri application
         run: |
-          flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.node22//24.08
-          flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.rust-stable//24.08
-          flatpak install --user --noninteractive flathub org.freedesktop.Sdk.Extension.llvm18//24.08
+          pnpm tauri:build:fast
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
 
-      - name: Prepare Flatpak build with proper manifest
+      - name: Build Flatpak using manifest
         run: |
-          # Build using the flatpak manifest file that already includes Vosk
-          flatpak-builder --force-clean --user flatpak-build flatpak/com.tcs.voiceassistant.yml
+          flatpak-builder --force-clean --repo=repo --install-deps-from=flathub build-dir flatpak/com.tcs.voice-assistant.yml
 
       - name: Create Flatpak bundle
         run: |
-          flatpak build-bundle flatpak-build voiceassistant.flatpak com.tcs.voiceassistant
+          flatpak build-bundle repo voice-assistant.flatpak com.tcs.voice-assistant
 
       - name: Upload to Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: voiceassistant.flatpak
+          files: voice-assistant.flatpak
+          name: Release ${{ github.ref_name }}
+          draft: false
+          prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
