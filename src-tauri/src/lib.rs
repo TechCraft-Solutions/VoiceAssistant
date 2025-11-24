@@ -7,7 +7,9 @@ pub mod services;
 pub mod traits;
 
 /* sys lib */
+use std::collections::HashSet;
 use std::sync::Arc;
+use tauri::AppHandle;
 use tauri::Manager;
 use tokio::sync::Mutex as TokioMutex;
 
@@ -25,7 +27,11 @@ use crate::controllers::{
 };
 
 /* helpers */
-use crate::helpers::{common::CommonHelper, file::FileHelper};
+use crate::helpers::{
+  common::CommonHelper,
+  debug_logger::{enableDebugWindow, Logger},
+  file::FileHelper,
+};
 
 /* models */
 use crate::models::{
@@ -46,6 +52,9 @@ pub struct AppState {
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
   pub vlmService: Arc<TokioMutex<VlmService>>,
+  pub logger: Logger,
+  pub subwindows: Arc<TokioMutex<HashSet<String>>>,
+  pub appHandle: Arc<TokioMutex<AppHandle>>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -57,15 +66,18 @@ pub fn run() {
     .setup(move |app| {
       let appHandle = app.handle().clone();
 
+      let logger = Logger::new(appHandle.clone());
+
       let commandService = Arc::new(TokioMutex::new(CommandService::new(appHandle.clone())));
 
       {
         let commandServiceClone = commandService.clone();
         let appHandleClone = appHandle.clone();
+        let loggerClone = logger.clone();
         tauri::async_runtime::spawn(async move {
           let service = commandServiceClone.lock().await;
           if let Err(e) = service.initialize().await {
-            println!("Failed to initialize command service: {}", e);
+            loggerClone.error(&format!("Failed to initialize command service: {}", e));
             CommonHelper::emitUserError(
               &appHandleClone,
               "Failed to initialize voice commands. Some features may not work properly.",
@@ -77,7 +89,7 @@ pub fn run() {
       let initialSettings = match FileHelper::loadSettingsFromFile(&appHandle) {
         Ok(settings) => settings,
         Err(e) => {
-          println!("Failed to load settings from file: {}", e);
+          logger.error(&format!("Failed to load settings from file: {}", e));
           CommonHelper::emitUserError(
             &appHandle,
             "Unable to load your settings. Using default settings instead.",
@@ -148,14 +160,41 @@ pub fn run() {
         aiService.clone(),
       )));
 
+      let subwindows = Arc::new(TokioMutex::new(HashSet::new()));
+      let appHandleClone = appHandle.clone();
+
       let appState = AppState {
         settingsController,
         voiceController,
         commandController,
         vlmService,
+        logger,
+        subwindows: subwindows.clone(),
+        appHandle: Arc::new(TokioMutex::new(appHandle.clone())),
       };
 
       app.manage(appState);
+
+      if let Some(mainWindow) = app.get_webview_window("main") {
+        let subwindowsClone = subwindows.clone();
+
+        mainWindow.on_window_event(move |event| {
+          if let tauri::WindowEvent::CloseRequested { .. } = event {
+            let subwindowsClone = subwindowsClone.clone();
+            let appHandleClone = appHandleClone.clone();
+
+            tauri::async_runtime::spawn(async move {
+              let subwindows = subwindowsClone.lock().await;
+              for window_label in subwindows.iter() {
+                if let Some(window) = appHandleClone.get_webview_window(window_label) {
+                  let _ = window.close();
+                }
+              }
+            });
+          }
+        });
+      }
+
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
@@ -170,6 +209,7 @@ pub fn run() {
       listWindows,
       processVlmRequest,
       switchToVlmMode,
+      enableDebugWindow,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

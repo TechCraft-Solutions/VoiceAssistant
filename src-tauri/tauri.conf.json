@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Voice Assistant",
         "width": 500,
         "height": 800

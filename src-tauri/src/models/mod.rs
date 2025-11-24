@@ -14,3 +14,5 @@ pub mod tts_config;
 pub mod vlm_config;
 #[path = "voice_config.model.rs"]
 pub mod voice_config;
+#[path = "log_entry.model.rs"]
+pub mod log_entry;

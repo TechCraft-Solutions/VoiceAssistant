@@ -2,7 +2,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-#[derive(Serialize, Clone)]
+#[derive(Serialize, Clone, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
   Success,

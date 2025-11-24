@@ -4,7 +4,7 @@ use tauri::{async_runtime, AppHandle, Emitter};
 use tokio::sync::Mutex as TokioMutex;
 
 /* helpers */
-use crate::helpers::file::FileHelper;
+use crate::helpers::{debug_logger::enableDebugWindow, file::FileHelper};
 
 /* models */
 use crate::models::{
@@ -92,7 +92,13 @@ impl SettingsService {
 
     for key in &keys {
       match *key {
-        "currentTheme" => {}
+        "currentTheme" => {
+          let appHandle = self.appHandle.clone();
+          let theme = settings.currentTheme.clone();
+          async_runtime::spawn(async move {
+            let _ = appHandle.emit("theme-change", serde_json::json!({ "theme": theme }));
+          });
+        }
         "selectedVoiceLanguage" => {
           let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
           voiceServiceLock.setFromSettings(settings);
@@ -248,6 +254,14 @@ impl SettingsService {
             let mut vlmServiceLock = vlmServiceClone.lock().await;
             vlmServiceLock.setFromSettings(&settingsClone);
           });
+        }
+        "debugWindowEnabled" => {
+          if settings.debugWindowEnabled {
+            let appHandle = self.appHandle.clone();
+            async_runtime::spawn(async move {
+              let _ = enableDebugWindow(appHandle).await;
+            });
+          }
         }
         _ => {}
       }
