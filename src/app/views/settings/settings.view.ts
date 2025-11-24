@@ -20,6 +20,7 @@ import { LocalModel } from "@models/setting.model";
 import { ThemeService } from "@services/theme.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
+import { DebugService } from "@services/debug.service";
 
 @Component({
   selector: "app-settings",
@@ -92,11 +93,13 @@ export class Settings implements OnInit {
   wakeWord: string = "ella";
   listeningTimeoutSeconds: number = 30;
   listenToAppAudio: boolean = false;
+  debugWindowEnabled: boolean = false;
 
   constructor(
     private themeService: ThemeService,
     private voiceService: VoiceService,
-    private settingsService: SettingsService
+    private settingsService: SettingsService,
+    private debugService: DebugService
   ) {}
 
   ngOnInit(): void {
@@ -130,6 +133,12 @@ export class Settings implements OnInit {
     this.wakeWord = settings.wakeWord;
     this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     this.listenToAppAudio = settings.listenToAppAudio;
+    this.debugWindowEnabled = settings.debugWindowEnabled || false;
+
+    // Apply the theme from settings to the theme service
+    this.themeService.initializeTheme(settings.currentTheme);
+    this.currentTheme = settings.currentTheme;
+
     this.updateIndices();
     await this.loadOllamaModels();
   }
@@ -248,6 +257,7 @@ export class Settings implements OnInit {
       wakeWord: this.wakeWord,
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
       listenToAppAudio: this.listenToAppAudio,
+      debugWindowEnabled: this.debugWindowEnabled,
     });
   }
 
@@ -262,6 +272,33 @@ export class Settings implements OnInit {
       }
     } catch (error) {
       console.error("Error opening folder dialog:", error);
+    }
+  }
+
+  async toggleDebugWindow(): Promise<void> {
+    this.debugWindowEnabled = !this.debugWindowEnabled;
+    await this.sendSettingsToBackend();
+
+    if (this.debugWindowEnabled) {
+      try {
+        await this.debugService.openDebugWindow();
+      } catch (error) {
+        console.error("Error opening debug window:", error);
+      }
+    }
+  }
+
+  async openTtsFolderDialog(): Promise<void> {
+    try {
+      const selected = await this.settingsService.openFolderDialog(
+        this.localTtsAddress || undefined
+      );
+      if (selected) {
+        this.localTtsAddress = selected;
+        await this.onSettingChange();
+      }
+    } catch (error) {
+      console.error("Error opening TTS folder dialog:", error);
     }
   }
 }

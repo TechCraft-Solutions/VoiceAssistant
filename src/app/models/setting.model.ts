@@ -27,4 +27,5 @@ export interface SettingsData {
   wakeWord: string;
   listeningTimeoutSeconds: number;
   listenToAppAudio: boolean;
+  debugWindowEnabled?: boolean;
 }

@@ -37,6 +37,34 @@
     </div>
 
     <div
+      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-200"
+    >
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center space-x-3">
+          <mat-icon fontIcon="bug_report" class="text-red-500" />
+          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Debug Window</h2>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input
+            type="checkbox"
+            class="sr-only peer"
+            [checked]="debugWindowEnabled"
+            (change)="toggleDebugWindow()"
+          />
+          <div
+            class="w-12 h-6 bg-gray-200 rounded-full peer focus:outline-none focus:ring-4 focus:ring-blue-300 dark:bg-gray-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"
+          ></div>
+          <span class="ml-3 text-sm font-medium text-gray-900 dark:text-gray-300">
+            {{ debugWindowEnabled ? "Enabled" : "Disabled" }}
+          </span>
+        </label>
+      </div>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        Toggle the debug window to view application logs
+      </p>
+    </div>
+
+    <div
       class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1 transition-all duration-300 hover:shadow-xl animate-slide-up delay-300"
     >
       <mat-accordion>
@@ -493,7 +521,12 @@
                       (ngModelChange)="onSettingChange()"
                       placeholder="/path/to/model"
                     />
-                    <mat-icon matSuffix fontIcon="folder" />
+                    <mat-icon
+                      matSuffix
+                      fontIcon="folder"
+                      class="cursor-pointer"
+                      (click)="$event.stopPropagation(); openTtsFolderDialog()"
+                    />
                   </mat-form-field>
                   <p class="text-xs text-gray-500 dark:text-gray-400">
                     Enter the path to your local TTS model file
