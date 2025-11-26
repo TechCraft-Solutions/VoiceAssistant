@@ -1,27 +1,29 @@
-<div class="notification-container group">
-  @for (notification of notifications; track $index) {
+<div
+  class="fixed flex flex-col top-5 right-5 gap-2 z-[9999] group"
+  [class.container-focused]="isFocused"
+  (mouseenter)="onContainerMouseEnter()"
+  (mouseleave)="onContainerMouseLeave()"
+>
+  @for (notification of notifications; track notification.id; let i = $index) {
     <div
-      [class]="
-        'absolute notification-item !mt-[' +
-        $index * 15 +
-        'px] group-hover:!mt-0 group-hover:!relative'
-      "
-      (click)="dismiss(notification.id)"
+      class="notification-item absolute right-0 group-hover:relative"
+      [ngClass]="notification.status + ' !mt-[' + i * 15 + 'px] group-hover:!mt-0'"
+      [style.margin-top]="i * 15 + 'px'"
     >
       <mat-icon
-        class="notification-icon"
-        [style.color]="getIconColor(notification.status)"
+        class="w-5 h-5 text-sm"
+        [ngClass]="getIconColor(notification.status)"
         [fontIcon]="getIcon(notification.status)"
       />
-      <div class="notification-content">
-        <p class="notification-message">{{ notification.message }}</p>
+      <div class="flex-1">
+        <p class="m-0 text-sm">{{ notification.message }}</p>
       </div>
       <button
         class="notification-dismiss"
         (click)="dismiss(notification.id); $event.stopPropagation()"
         aria-label="Dismiss"
       >
-        <mat-icon fontIcon="close" />
+        <mat-icon class="!w-5 !h-5 !text-xl" fontIcon="close" />
       </button>
     </div>
   }
