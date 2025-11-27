@@ -540,3 +540,49 @@ mat-label.mdc-floating-label--float-above {
 mat-icon {
   @apply !leading-none;
 }
+
+/* Debug Log Styles */
+.debug-log-entry {
+  @apply flex items-start py-1 border-b border-gray-200 dark:border-gray-700;
+}
+
+.debug-log-entry.debug,
+.debug-color {
+  @apply text-cyan-300;
+}
+
+.debug-log-entry.info,
+.info-color {
+  @apply text-blue-500;
+}
+
+.debug-log-entry.warn,
+.warn-color {
+  @apply text-yellow-500;
+}
+
+.debug-log-entry.error,
+.error-color {
+  @apply text-red-500;
+}
+
+.debug-log-entry.success,
+.success-color {
+  @apply text-green-500;
+}
+
+.debug-hidden {
+  @apply !hidden;
+}
+
+.debug-log-timestamp {
+  @apply w-20 flex-shrink-0 text-gray-600 dark:text-gray-300;
+}
+
+.debug-log-level {
+  @apply w-16 flex-shrink-0 font-bold;
+}
+
+.debug-log-message {
+  @apply flex-1;
+}

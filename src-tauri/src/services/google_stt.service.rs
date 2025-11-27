@@ -7,6 +7,9 @@ use serde::Deserialize;
 /* traits */
 use crate::traits::stt::SttServiceTrait;
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 #[derive(Debug, Deserialize)]
 struct SpeechResponse {
   results: Option<Vec<SpeechResult>>,
@@ -28,14 +31,16 @@ struct SpeechResult {
 pub struct GoogleSTTService {
   client: Client,
   apiKey: String,
+  logger: Logger,
 }
 
 impl GoogleSTTService {
   #[allow(non_snake_case)]
-  pub fn new(apiKey: String) -> Self {
+  pub fn new(apiKey: String, logger: Logger) -> Self {
     GoogleSTTService {
       client: Client::new(),
       apiKey,
+      logger,
     }
   }
 
@@ -45,6 +50,12 @@ impl GoogleSTTService {
     audio_bytes: &[i16],
     language: &str,
   ) -> Result<String, String> {
+    self.logger.debug(&format!(
+      "Google STT Service: Starting speech recognition with audio length: {} samples, language: {}",
+      audio_bytes.len(),
+      language
+    ));
+
     let mut wavData = Vec::new();
     let channels = 1u16;
     let sampleRate = 16000u32;
@@ -79,6 +90,12 @@ impl GoogleSTTService {
       _ => "en-US",
     };
 
+    self.logger.debug(&format!(
+      "Google STT Service: Prepared WAV data with {} bytes, language code: {}",
+      wavData.len(),
+      languageCode
+    ));
+
     let requestBody = serde_json::json!({
       "config": {
       "encoding": "LINEAR16",
@@ -97,27 +114,48 @@ impl GoogleSTTService {
       self.apiKey
     );
 
+    self
+      .logger
+      .debug("Google STT Service: Sending request to Google Speech API");
+
     let response = self
       .client
       .post(&url)
       .json(&requestBody)
       .send()
       .await
-      .map_err(|e| format!("Failed to send request to Google Speech API: {}", e))?;
+      .map_err(|e| {
+        self.logger.error(&format!(
+          "Google STT Service: Failed to send request to Google Speech API: {}",
+          e
+        ));
+        format!("Failed to send request to Google Speech API: {}", e)
+      })?;
 
     if response.status().is_success() {
-      let jsonResponse: SpeechResponse = response
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
+      let jsonResponse: SpeechResponse = response.json().await.map_err(|e| {
+        self.logger.error(&format!(
+          "Google STT Service: Failed to parse JSON response: {}",
+          e
+        ));
+        format!("Failed to parse JSON response: {}", e)
+      })?;
 
       if let Some(results) = jsonResponse.results {
         if let Some(firstResult) = results.first() {
           if let Some(firstAlt) = firstResult.alternatives.first() {
+            self.logger.success(&format!(
+              "Google STT Service: Successfully recognized speech: '{}'",
+              firstAlt.transcript
+            ));
             return Ok(firstAlt.transcript.clone());
           }
         }
       }
+
+      self
+        .logger
+        .error("Google STT Service: No transcription found in response");
       Err("No transcription found in response".to_string())
     } else {
       let status = response.status();
@@ -125,6 +163,12 @@ impl GoogleSTTService {
         .text()
         .await
         .unwrap_or_else(|_| "Unknown error".to_string());
+
+      self.logger.error(&format!(
+        "Google STT Service: Google Speech API returned an error: Status {} - {}",
+        status, errorText
+      ));
+
       Err(format!(
         "Google Speech API returned an error: Status {} - {}",
         status, errorText

@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 
@@ -7,66 +7,14 @@ import { FormsModule } from "@angular/forms";
 import { MatIconModule } from "@angular/material/icon";
 import { MatCheckboxModule } from "@angular/material/checkbox";
 
+/* services */
+import { DebugService } from "@services/debug.service";
+
 @Component({
   selector: "app-debug",
   standalone: true,
   imports: [CommonModule, FormsModule, MatIconModule, MatCheckboxModule],
   templateUrl: "./debug.view.html",
-  styles: [
-    `
-      .debug-color {
-        color: #9cdcfe;
-      }
-      .info-color {
-        color: #569cd6;
-      }
-      .warn-color {
-        color: #dcc600;
-      }
-      .error-color {
-        color: #f44336;
-      }
-      .success-color {
-        color: #4caf50;
-      }
-
-      .dark .debug-color {
-        color: #9cdcfe;
-      }
-      .dark .info-color {
-        color: #569cd6;
-      }
-      .dark .warn-color {
-        color: #dcc600;
-      }
-      .dark .error-color {
-        color: #f44336;
-      }
-      .dark .success-color {
-        color: #4caf50;
-      }
-
-      .light .debug-color {
-        color: #0066cc;
-      }
-      .light .info-color {
-        color: #0066cc;
-      }
-      .light .warn-color {
-        color: #ff9800;
-      }
-      .light .error-color {
-        color: #f44336;
-      }
-      .light .success-color {
-        color: #2e7d32;
-      }
-
-      .hidden {
-        display: none !important;
-      }
-    `,
-  ],
 })
 export class DebugView implements OnInit, OnDestroy {
   logs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
@@ -79,28 +27,43 @@ export class DebugView implements OnInit, OnDestroy {
     success: true,
   };
 
-  ngOnInit(): void {
+  private windowCloseListener: any = null;
+
+  constructor(
+    private debugService: DebugService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  async ngOnInit(): Promise<void> {
     this.setupLogListener();
+    this.setupWindowCloseListener();
   }
 
-  ngOnDestroy(): void {}
+  ngOnDestroy(): void {
+    this.cleanup();
+  }
 
-  setupLogListener(): void {
-    const win = window as any;
+  private async setupLogListener(): Promise<void> {
+    this.debugService.startLogListening((event: any) => {
+      const logEntry = event.payload;
+      this.addLogEntry(logEntry);
+    });
+  }
 
-    if (win.__TAURI__) {
-      win.__TAURI__.event.listen("app-log", (event: any) => {
-        const logEntry = event.payload;
-        this.addLogEntry(logEntry);
-      });
-    } else {
-      console.warn("Tauri API not available. Running in browser mode.");
+  private async setupWindowCloseListener(): Promise<void> {
+    if ((window as any).__TAURI__) {
+      const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const currentWindow = getCurrentWebviewWindow();
 
-      this.addLogEntry({
-        level: "INFO",
-        message: "Tauri API not available. Running in browser mode.",
-        timestamp: new Date().toISOString(),
-      });
+      this.windowCloseListener = currentWindow.onCloseRequested(async () => {});
+    }
+  }
+
+  private cleanup(): void {
+    this.debugService.stopLogListening();
+    if (this.windowCloseListener) {
+      this.windowCloseListener();
+      this.windowCloseListener = null;
     }
   }
 
@@ -117,15 +80,41 @@ export class DebugView implements OnInit, OnDestroy {
 
   updateLogVisibility(): void {
     this.filteredLogs = this.logs.filter((log) => this.isLogVisible(log.level));
+    this.cdr.detectChanges();
+  }
+
+  setIsLogVisible(level: string, isVisible: boolean): void {
+    const filterLevel = level.toLowerCase();
+    if (filterLevel in this.filters) {
+      this.filters[filterLevel as keyof typeof this.filters] = isVisible;
+    }
+  }
+
+  getLogVisibility(): Record<string, boolean> {
+    return this.filters;
   }
 
   isLogVisible(level: string): boolean {
-    return this.filters[level.toLowerCase() as keyof typeof this.filters] ?? true;
+    const filterLevel = level.toLowerCase();
+    if (filterLevel in this.filters) {
+      return this.filters[filterLevel as keyof typeof this.filters];
+    }
+    return true;
+  }
+
+  toggleFilter(level: string): void {
+    const filterLevel = level.toLowerCase();
+    if (filterLevel in this.filters) {
+      this.filters[filterLevel as keyof typeof this.filters] =
+        !this.filters[filterLevel as keyof typeof this.filters];
+      this.updateLogVisibility();
+    }
   }
 
   clearLogs(): void {
     this.logs = [];
     this.filteredLogs = [];
+    this.cdr.detectChanges();
   }
 
   copyLogs(): void {
@@ -141,5 +130,13 @@ export class DebugView implements OnInit, OnDestroy {
       .catch((err) => {
         console.error("Failed to copy logs:", err);
       });
+  }
+
+  onClearLogs(): void {
+    this.clearLogs();
+  }
+
+  onCopyLogs(): void {
+    this.copyLogs();
   }
 }

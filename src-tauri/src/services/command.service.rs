@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter};
 
 /* helpers */
-use crate::helpers::{common::CommonHelper, file::FileHelper};
+use crate::helpers::{common::CommonHelper, debug_logger::Logger, file::FileHelper};
 
 /* models */
 use crate::models::{
@@ -61,6 +61,7 @@ pub struct CommandService {
   validator: Arc<dyn CommandValidator>,
   commandsCache: Mutex<Vec<Command>>,
   appHandle: AppHandle,
+  logger: Logger,
 }
 
 #[allow(non_snake_case)]
@@ -423,7 +424,12 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
     let startTime = std::time::Instant::now();
 
     let result = match command.target.as_str() {
-      "stop_listening" | "exit_chat" | "stop_speech" | "stop_ai" | "switch_to_vlm_mode" | "switch_to_normal_mode" => Ok(()),
+      "stop_listening"
+      | "exit_chat"
+      | "stop_speech"
+      | "stop_ai"
+      | "switch_to_vlm_mode"
+      | "switch_to_normal_mode" => Ok(()),
       _ => Err(format!("Unknown programmatic command: {}", command.target)),
     };
 
@@ -508,7 +514,7 @@ impl CommandValidator for CommandValidatorImpl {
 
 impl CommandService {
   #[allow(non_snake_case)]
-  pub fn new(appHandle: AppHandle) -> Self {
+  pub fn new(appHandle: AppHandle, logger: Logger) -> Self {
     let repository = Arc::new(FileCommandRepository::new(appHandle.clone()));
     let validator = Arc::new(CommandValidatorImpl);
 
@@ -536,12 +542,25 @@ impl CommandService {
       validator,
       commandsCache: Mutex::new(Vec::new()),
       appHandle,
+      logger,
     }
   }
 
+  #[allow(non_snake_case)]
   pub async fn initialize(&self) -> Result<(), String> {
+    self
+      .logger
+      .debug("Command Service: Starting initialization");
+
     let commands = self.repository.loadCommands().await?;
+    let commandCount = commands.len();
     *self.commandsCache.lock().unwrap() = commands;
+
+    self.logger.success(&format!(
+      "Command Service: Initialized with {} commands",
+      commandCount
+    ));
+
     Ok(())
   }
 
@@ -551,6 +570,11 @@ impl CommandService {
     voiceInput: &str,
     context: CommandExecutionContext,
   ) -> Option<CommandExecutionResult> {
+    self.logger.debug(&format!(
+      "Command Service: Attempting to execute command from voice input of {} characters",
+      voiceInput.len()
+    ));
+
     let commands = self.commandsCache.lock().unwrap().clone();
 
     for command in commands {
@@ -558,10 +582,27 @@ impl CommandService {
         if voiceInput.to_lowercase() == phrase.phrase.to_lowercase()
           && phrase.language == context.language
         {
+          self.logger.debug(&format!(
+            "Command Service: Found matching command '{}' for phrase '{}'",
+            command.name, phrase.phrase
+          ));
+
           if let Some(executor) = self.executors.get(&command.commandType) {
             match executor.execute(&command).await {
-              Ok(result) => return Some(result),
+              Ok(result) => {
+                self.logger.success(&format!(
+                  "Command Service: Successfully executed command '{}', success: {}",
+                  command.name, result.success
+                ));
+
+                return Some(result);
+              }
               Err(e) => {
+                self.logger.error(&format!(
+                  "Command Service: Failed to execute command '{}': {}",
+                  command.name, e
+                ));
+
                 println!("Command execution error: {}", e);
                 CommonHelper::emitUserError(&self.appHandle, "Failed to execute the command. Please check the command configuration and try again.");
                 let _ = self.appHandle.emit(
@@ -571,6 +612,7 @@ impl CommandService {
                     "error": e
                   }),
                 );
+
                 return Some(CommandExecutionResult {
                   success: false,
                   message: "Command execution failed".to_string(),
@@ -579,15 +621,48 @@ impl CommandService {
                 });
               }
             }
+          } else {
+            self.logger.error(&format!(
+              "Command Service: No executor found for command type: {}",
+              command.commandType
+            ));
+
+            println!(
+              "No executor found for command type: {}",
+              command.commandType
+            );
+            let _ = self.appHandle.emit(
+              "CommandExecutionError",
+              serde_json::json!({
+                "commandId": command.id,
+                "error": format!("No executor found for command type: {}", command.commandType),
+              }),
+            );
+
+            return Some(CommandExecutionResult {
+              success: false,
+              message: "No executor found".to_string(),
+              commandId: command.id,
+              executionTimeMs: 0,
+            });
           }
         }
       }
     }
+
+    self
+      .logger
+      .debug("Command Service: No matching command found for voice input");
+
     None
   }
 
   #[allow(non_snake_case)]
   pub async fn addCommand(&self, mut command: Command) -> Result<Command, Vec<String>> {
+    self.logger.debug(&format!(
+      "Command Service: Adding new command '{}'",
+      command.name
+    ));
     self.validator.validateCommand(&command).await?;
 
     command.name = command.name.trim().to_string();
@@ -602,9 +677,18 @@ impl CommandService {
     commands.push(command.clone());
 
     if let Err(e) = self.repository.saveCommands(&commands).await {
+      self.logger.error(&format!(
+        "Command Service: Failed to save commands after adding '{}': {}",
+        command.name, e
+      ));
       return Err(vec![e]);
     }
     *self.commandsCache.lock().unwrap() = commands;
+
+    self.logger.success(&format!(
+      "Command Service: Successfully added command '{}' with ID {}",
+      command.name, command.id
+    ));
 
     let _ = self.appHandle.emit(
       "CommandAdded",
@@ -619,20 +703,37 @@ impl CommandService {
 
   #[allow(non_snake_case)]
   pub async fn updateCommand(&self, updated_command: Command) -> Result<(), Vec<String>> {
+    self.logger.debug(&format!(
+      "Command Service: Updating command '{}' with ID {}",
+      updated_command.name, updated_command.id
+    ));
     self.validator.validateCommand(&updated_command).await?;
 
     let mut commands = self.commandsCache.lock().unwrap().clone();
 
     if let Some(index) = commands.iter().position(|c| c.id == updated_command.id) {
       if commands[index].isProgrammatic {
+        self.logger.warn(&format!(
+          "Command Service: Attempted to update programmatic command '{}' with ID {}",
+          updated_command.name, updated_command.id
+        ));
         return Err(vec!["Cannot modify programmatic commands".to_string()]);
       }
 
       commands[index] = updated_command.clone();
       if let Err(e) = self.repository.saveCommands(&commands).await {
+        self.logger.error(&format!(
+          "Command Service: Failed to save commands after updating '{}': {}",
+          updated_command.name, e
+        ));
         return Err(vec![e]);
       }
       *self.commandsCache.lock().unwrap() = commands;
+
+      self.logger.success(&format!(
+        "Command Service: Successfully updated command '{}' with ID {}",
+        updated_command.name, updated_command.id
+      ));
 
       let _ = self.appHandle.emit(
         "CommandUpdated",
@@ -643,22 +744,46 @@ impl CommandService {
 
       Ok(())
     } else {
+      self.logger.error(&format!(
+        "Command Service: Command not found for update with ID {}",
+        updated_command.id
+      ));
       Err(vec!["Command not found".to_string()])
     }
   }
 
   #[allow(non_snake_case)]
   pub async fn deleteCommand(&self, commandId: &str) -> Result<(), String> {
+    self.logger.debug(&format!(
+      "Command Service: Deleting command with ID {}",
+      commandId
+    ));
     let mut commands = self.commandsCache.lock().unwrap().clone();
 
     if let Some(index) = commands.iter().position(|c| c.id == commandId) {
+      let command_name = commands[index].name.clone();
       if commands[index].isProgrammatic {
+        self.logger.warn(&format!(
+          "Command Service: Attempted to delete programmatic command '{}' with ID {}",
+          command_name, commandId
+        ));
         return Err("Cannot delete programmatic commands".to_string());
       }
 
       commands.remove(index);
-      self.repository.saveCommands(&commands).await?;
+      if let Err(e) = self.repository.saveCommands(&commands).await {
+        self.logger.error(&format!(
+          "Command Service: Failed to save commands after deleting '{}': {}",
+          command_name, e
+        ));
+        return Err(e);
+      }
       *self.commandsCache.lock().unwrap() = commands;
+
+      self.logger.success(&format!(
+        "Command Service: Successfully deleted command '{}' with ID {}",
+        command_name, commandId
+      ));
 
       let _ = self.appHandle.emit(
         "CommandDeleted",
@@ -669,31 +794,70 @@ impl CommandService {
 
       Ok(())
     } else {
+      self.logger.error(&format!(
+        "Command Service: Command not found for deletion with ID {}",
+        commandId
+      ));
       Err("Command not found".to_string())
     }
   }
 
   #[allow(non_snake_case)]
   pub fn getCommands(&self) -> Vec<Command> {
-    self.commandsCache.lock().unwrap().clone()
+    let commands = self.commandsCache.lock().unwrap().clone();
+    self.logger.debug(&format!(
+      "Command Service: Retrieved {} commands from cache",
+      commands.len()
+    ));
+    commands
   }
 
   #[allow(non_snake_case)]
   pub fn getCommandById(&self, id: &str) -> Option<Command> {
-    self
+    self.logger.debug(&format!(
+      "Command Service: Retrieving command with ID {}",
+      id
+    ));
+    let command = self
       .commandsCache
       .lock()
       .unwrap()
       .iter()
       .find(|c| c.id == id)
-      .cloned()
+      .cloned();
+
+    match &command {
+      Some(cmd) => {
+        self.logger.success(&format!(
+          "Command Service: Found command '{}' with ID {}",
+          cmd.name, id
+        ));
+      }
+      None => {
+        self.logger.warn(&format!(
+          "Command Service: Command not found with ID {}",
+          id
+        ));
+      }
+    }
+
+    command
   }
 
   #[allow(non_snake_case)]
   pub async fn reloadCommands(&self) -> Result<(), String> {
+    self
+      .logger
+      .debug("Command Service: Reloading commands from repository");
     let commands = self.repository.loadCommands().await?;
     let commandCount = commands.len();
     *self.commandsCache.lock().unwrap() = commands;
+
+    self.logger.success(&format!(
+      "Command Service: Successfully reloaded {} commands from repository",
+      commandCount
+    ));
+
     let _ = self.appHandle.emit(
       "CommandsReloaded",
       serde_json::json!({
@@ -705,6 +869,51 @@ impl CommandService {
 
   #[allow(non_snake_case)]
   pub async fn validateCommand(&self, command: &Command) -> Result<(), Vec<String>> {
-    self.validator.validateCommand(command).await
+    self.logger.debug(&format!(
+      "Command Service: Validating command '{}'",
+      command.name
+    ));
+    match self.validator.validateCommand(command).await {
+      Ok(()) => {
+        self.logger.success(&format!(
+          "Command Service: Successfully validated command '{}'",
+          command.name
+        ));
+        Ok(())
+      }
+      Err(errors) => {
+        self.logger.error(&format!(
+          "Command Service: Validation failed for command '{}': {}",
+          command.name,
+          errors.join(", ")
+        ));
+        Err(errors)
+      }
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn saveAllCommands(&self, commands: Vec<Command>) -> Result<(), String> {
+    self.logger.debug(&format!(
+      "Command Service: Saving all {} commands",
+      commands.len()
+    ));
+
+    if let Err(e) = self.repository.saveCommands(&commands).await {
+      self.logger.error(&format!(
+        "Command Service: Failed to save all commands: {}",
+        e
+      ));
+      return Err(e);
+    }
+
+    // Update the cache
+    *self.commandsCache.lock().unwrap() = commands.clone();
+
+    self.logger.success(&format!(
+      "Command Service: Successfully saved all {} commands",
+      commands.len()
+    ));
+    Ok(())
   }
 }

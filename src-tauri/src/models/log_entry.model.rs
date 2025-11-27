@@ -7,5 +7,4 @@ pub struct LogEntry {
   pub level: String,
   pub message: String,
   pub timestamp: String,
-  pub targetWindow: Option<String>,
 }

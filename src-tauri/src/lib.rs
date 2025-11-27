@@ -29,14 +29,14 @@ use crate::controllers::{
 /* helpers */
 use crate::helpers::{
   common::CommonHelper,
-  debug_logger::{enableDebugWindow, Logger},
+  debug_logger::{closeDebugWindow, enableDebugWindow, Logger},
   file::FileHelper,
 };
 
 /* models */
 use crate::models::{
   ai_config::AiConfig, settings::SettingsModel, stt_config::SttConfig, tts_config::TtsConfig,
-  voice_config::VoiceConfig,
+  vlm_config::VlmConfig, voice_config::VoiceConfig,
 };
 
 /* services */
@@ -68,7 +68,10 @@ pub fn run() {
 
       let logger = Logger::new(appHandle.clone());
 
-      let commandService = Arc::new(TokioMutex::new(CommandService::new(appHandle.clone())));
+      let commandService = Arc::new(TokioMutex::new(CommandService::new(
+        appHandle.clone(),
+        logger.clone(),
+      )));
 
       {
         let commandServiceClone = commandService.clone();
@@ -102,25 +105,42 @@ pub fn run() {
       voiceConfig.setFromSettings(&initialSettingsClone);
       let settings = Arc::new(TokioMutex::new(initialSettings));
 
-      let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
+      let ttsService = Arc::new(TokioMutex::new({
+        let mut ttsService = TtsService::new(TtsConfig::default());
+        ttsService.setLogger(logger.clone());
+        ttsService
+      }));
 
-      let aiService = Arc::new(TokioMutex::new(AiService::new(AiConfig::default())));
+      let aiService = Arc::new(TokioMutex::new({
+        let mut aiService = AiService::new(AiConfig::default());
+        aiService.setLogger(logger.clone());
+        aiService
+      }));
 
-      let vlmCommandService = Arc::new(TokioMutex::new(VlmCommandService::new(Some(
-        appHandle.clone(),
-      ))));
+      let vlmCommandService = Arc::new(TokioMutex::new({
+        let mut vlmCommandService = VlmCommandService::new(Some(appHandle.clone()));
+        vlmCommandService.setLogger(logger.clone());
+        vlmCommandService
+      }));
 
-      let vlmService = Arc::new(TokioMutex::new(VlmService::new(
-        crate::models::vlm_config::VlmConfig::default(),
-      )));
+      let vlmService = Arc::new(TokioMutex::new({
+        let mut vlmService = VlmService::new(VlmConfig::default());
+        vlmService.setLogger(logger.clone());
+        vlmService
+      }));
 
-      let sttService = Arc::new(TokioMutex::new(SttService::new(
-        SttConfig::default(),
-        voiceConfig.clone(),
-      )));
+      let sttService = Arc::new(TokioMutex::new({
+        let mut sttService = SttService::new(SttConfig::default(), voiceConfig.clone());
+        sttService.setLogger(logger.clone());
+        sttService
+      }));
 
-      let mut voiceService =
-        VoiceService::new(voiceConfig, commandService.clone(), sttService.clone());
+      let mut voiceService = VoiceService::new(
+        voiceConfig,
+        commandService.clone(),
+        sttService.clone(),
+        logger.clone(),
+      );
       voiceService.setFromSettings(&initialSettingsClone);
       voiceService.setServices(
         appHandle.clone(),
@@ -133,9 +153,12 @@ pub fn run() {
 
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
         voiceServiceArc.clone(),
+        logger.clone(),
       )));
+
       let commandController = Arc::new(TokioMutex::new(CommandController::new(
         commandService.clone(),
+        logger.clone(),
       )));
 
       let settingsService = Arc::new(SettingsService::new(
@@ -145,6 +168,7 @@ pub fn run() {
         aiService.clone(),
         vlmService.clone(),
         settings.clone(),
+        logger.clone(),
       ));
 
       {
@@ -158,6 +182,7 @@ pub fn run() {
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
         settingsService.clone(),
         aiService.clone(),
+        logger.clone(),
       )));
 
       let subwindows = Arc::new(TokioMutex::new(HashSet::new()));
@@ -210,6 +235,7 @@ pub fn run() {
       processVlmRequest,
       switchToVlmMode,
       enableDebugWindow,
+      closeDebugWindow,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

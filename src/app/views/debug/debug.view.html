@@ -13,14 +13,14 @@
     <div class="flex space-x-4">
       <button
         id="clear-btn"
-        (click)="clearLogs()"
+        (click)="onClearLogs()"
         class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
       >
         Clear
       </button>
       <button
         id="copy-btn"
-        (click)="copyLogs()"
+        (click)="onCopyLogs()"
         class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
       >
         Copy Logs
@@ -31,7 +31,7 @@
       <mat-checkbox
         id="debug-filter"
         [(ngModel)]="filters.debug"
-        (ngModelChange)="updateLogVisibility()"
+        (ngModelChange)="toggleFilter('debug')"
         color="primary"
         class="debug-color"
       >
@@ -40,7 +40,7 @@
       <mat-checkbox
         id="info-filter"
         [(ngModel)]="filters.info"
-        (ngModelChange)="updateLogVisibility()"
+        (ngModelChange)="toggleFilter('info')"
         color="primary"
         class="info-color"
       >
@@ -49,7 +49,7 @@
       <mat-checkbox
         id="warn-filter"
         [(ngModel)]="filters.warn"
-        (ngModelChange)="updateLogVisibility()"
+        (ngModelChange)="toggleFilter('warn')"
         color="primary"
         class="warn-color"
       >
@@ -58,7 +58,7 @@
       <mat-checkbox
         id="error-filter"
         [(ngModel)]="filters.error"
-        (ngModelChange)="updateLogVisibility()"
+        (ngModelChange)="toggleFilter('error')"
         color="primary"
         class="error-color"
       >
@@ -67,7 +67,7 @@
       <mat-checkbox
         id="success-filter"
         [(ngModel)]="filters.success"
-        (ngModelChange)="updateLogVisibility()"
+        (ngModelChange)="toggleFilter('success')"
         color="primary"
         class="success-color"
       >
@@ -82,18 +82,12 @@
   >
     @for (log of filteredLogs; track log.id) {
       <div
-        class="log-entry {{
-          log.level.toLowerCase()
-        }} flex items-start py-1 border-b border-gray-200 dark:border-gray-700"
-        [class.hidden]="!isLogVisible(log.level)"
+        class="debug-log-entry {{ log.level.toLowerCase() }}"
+        [class.debug-hidden]="!isLogVisible(log.level)"
       >
-        <span class="log-timestamp text-gray-600 dark:text-gray-300 w-20 flex-shrink-0">{{
-          log.timestamp | date: "shortTime"
-        }}</span>
-        <span class="log-level font-bold w-16 flex-shrink-0 {{ log.level.toLowerCase() }}-color">{{
-          log.level
-        }}</span>
-        <span class="log-message flex-1">{{ log.message }}</span>
+        <span class="debug-log-timestamp">{{ log.timestamp | date: "shortTime" }}</span>
+        <span class="debug-log-level {{ log.level.toLowerCase() }}-color">{{ log.level }}</span>
+        <span class="debug-log-message">{{ log.message }}</span>
       </div>
     }
   </div>

@@ -10,9 +10,13 @@ use crate::models::tts_config::GoogleTtsConfig;
 /* traits */
 use crate::traits::tts::TtsServiceTrait;
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 pub struct GoogleTtsService {
   client: Client,
   config: GoogleTtsConfig,
+  logger: Option<Logger>,
 }
 
 impl GoogleTtsService {
@@ -21,7 +25,13 @@ impl GoogleTtsService {
     GoogleTtsService {
       client: Client::new(),
       config,
+      logger: None,
     }
+  }
+
+  #[allow(non_snake_case)]
+  pub fn setLogger(&mut self, logger: Logger) {
+    self.logger = Some(logger);
   }
 
   #[allow(non_snake_case)]
@@ -47,9 +57,24 @@ impl GoogleTtsService {
 
   #[allow(non_snake_case)]
   pub async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
+    if let Some(ref logger) = self.logger {
+      logger.debug(&format!(
+        "Google TTS Service: Starting text-to-speech with text length: {} characters, output: {}",
+        text.len(),
+        outputPath
+      ));
+    }
+
     if let Some(parent) = std::path::Path::new(outputPath).parent() {
-      fs::create_dir_all(parent)
-        .map_err(|e| format!("Failed to create output directory: {}", e))?;
+      fs::create_dir_all(parent).map_err(|e| {
+        if let Some(ref logger) = self.logger {
+          logger.error(&format!(
+            "Google TTS Service: Failed to create output directory: {}",
+            e
+          ));
+        }
+        format!("Failed to create output directory: {}", e)
+      })?;
     }
 
     let modelId = "gemini-2.5-flash-preview-tts";
@@ -81,6 +106,10 @@ impl GoogleTtsService {
         }
     });
 
+    if let Some(ref logger) = self.logger {
+      logger.debug("Google TTS Service: Sending request to Gemini TTS API");
+    }
+
     let response = self
       .client
       .post(&apiUrl)
@@ -88,26 +117,69 @@ impl GoogleTtsService {
       .json(&requestBody)
       .send()
       .await
-      .map_err(|e| format!("Failed to send request to Gemini TTS: {}", e))?;
+      .map_err(|e| {
+        if let Some(ref logger) = self.logger {
+          logger.error(&format!(
+            "Google TTS Service: Failed to send request to Gemini TTS: {}",
+            e
+          ));
+        }
+        format!("Failed to send request to Gemini TTS: {}", e)
+      })?;
 
     if response.status().is_success() {
-      let responseText = response
-        .text()
-        .await
-        .map_err(|e| format!("Failed to read response text: {}", e))?;
-      let jsonResponse: serde_json::Value = serde_json::from_str(&responseText)
-        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
+      let responseText = response.text().await.map_err(|e| {
+        if let Some(ref logger) = self.logger {
+          logger.error(&format!(
+            "Google TTS Service: Failed to read response text: {}",
+            e
+          ));
+        }
+        format!("Failed to read response text: {}", e)
+      })?;
+      let jsonResponse: serde_json::Value = serde_json::from_str(&responseText).map_err(|e| {
+        if let Some(ref logger) = self.logger {
+          logger.error(&format!(
+            "Google TTS Service: Failed to parse JSON response: {}",
+            e
+          ));
+        }
+        format!("Failed to parse JSON response: {}", e)
+      })?;
       let audioB64 = jsonResponse["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
         .as_str()
         .ok_or("Missing audio data in response")?;
       let pcmData = base64::engine::general_purpose::STANDARD
         .decode(audioB64)
-        .map_err(|e| format!("Failed to decode base64 audio: {}", e))?;
+        .map_err(|e| {
+          if let Some(ref logger) = self.logger {
+            logger.error(&format!(
+              "Google TTS Service: Failed to decode base64 audio: {}",
+              e
+            ));
+          }
+          format!("Failed to decode base64 audio: {}", e)
+        })?;
 
       let mut wavData = Self::createWavHeader(pcmData.len() as u32);
       wavData.extend_from_slice(&pcmData);
 
-      fs::write(outputPath, wavData).map_err(|e| format!("Failed to write WAV file: {}", e))?;
+      fs::write(outputPath, wavData).map_err(|e| {
+        if let Some(ref logger) = self.logger {
+          logger.error(&format!(
+            "Google TTS Service: Failed to write WAV file: {}",
+            e
+          ));
+        }
+        format!("Failed to write WAV file: {}", e)
+      })?;
+
+      if let Some(ref logger) = self.logger {
+        logger.success(&format!(
+          "Google TTS Service: Successfully generated speech file at: {}",
+          outputPath
+        ));
+      }
       Ok(())
     } else {
       let status = response.status();
@@ -115,6 +187,13 @@ impl GoogleTtsService {
         .text()
         .await
         .unwrap_or_else(|_| "Unknown error".to_string());
+
+      if let Some(ref logger) = self.logger {
+        logger.error(&format!(
+          "Google TTS Service: Gemini TTS API returned an error: Status {} - {}",
+          status, errorText
+        ));
+      }
       Err(format!(
         "Gemini TTS API returned an error: Status {} - {}",
         status, errorText

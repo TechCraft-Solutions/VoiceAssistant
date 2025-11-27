@@ -1,6 +1,5 @@
 /* sys lib */
 use crate::AppState;
-use serde_json;
 use tauri::{AppHandle, Emitter, Manager};
 
 /* models */
@@ -19,28 +18,28 @@ impl Logger {
   }
 
   pub fn log(&self, level: &str, message: &str) {
-    self.logWithTarget(level, message, None);
+    self.logWithTarget(level, message);
   }
 
-  pub fn logWithTarget(&self, level: &str, message: &str, targetWindow: Option<&str>) {
+  pub fn logWithTarget(&self, level: &str, message: &str) {
     let logEntry = LogEntry {
       level: level.to_string(),
       message: message.to_string(),
       timestamp: chrono::Utc::now().to_rfc3339(),
-      targetWindow: targetWindow.map(|s| s.to_string()),
     };
 
     if let Err(e) = self.appHandle.emit("app-log", logEntry.clone()) {
-      eprintln!("Failed to emit log event to all windows: {}", e);
+      let _ = self.appHandle.emit(
+        "app-log",
+        LogEntry {
+          level: "ERROR".to_string(),
+          message: format!("Failed to emit log event to all windows: {}", e),
+          timestamp: chrono::Utc::now().to_rfc3339(),
+        },
+      );
     }
 
     let _ = self.appHandle.emit_to("debug", "app-log", logEntry.clone());
-
-    if let Some(target) = targetWindow {
-      if let Err(e) = self.appHandle.emit_to(target, "app-log", logEntry) {
-        eprintln!("Failed to emit log event to {}: {}", target, e);
-      }
-    }
   }
 
   pub fn debug(&self, message: &str) {
@@ -68,7 +67,22 @@ impl Logger {
 #[tauri::command]
 pub async fn enableDebugWindow(appHandle: AppHandle) {
   if let Err(e) = createDebugWindow(&appHandle).await {
-    eprintln!("Failed to create debug window: {}", e);
+    let _ = appHandle.emit(
+      "app-log",
+      LogEntry {
+        level: "ERROR".to_string(),
+        message: format!("Failed to create debug window: {}", e),
+        timestamp: chrono::Utc::now().to_rfc3339(),
+      },
+    );
+  }
+}
+
+#[allow(non_snake_case)]
+#[tauri::command]
+pub async fn closeDebugWindow(appHandle: AppHandle) {
+  if let Some(debugWindow) = appHandle.get_webview_window("debug") {
+    let _ = debugWindow.close();
   }
 }
 
@@ -97,6 +111,19 @@ pub async fn createDebugWindow(appHandle: &AppHandle) -> Result<(), Box<dyn std:
         let appState: tauri::State<'_, AppState> = appHandleClone.state();
         let mut subwindows = appState.subwindows.lock().await;
         subwindows.remove("debug");
+
+        let settingsController = appState.settingsController.lock().await;
+        let settingsResponse = settingsController.loadSettings().await;
+        if settingsResponse.status == crate::models::response::Status::Success {
+          let mut settings = settingsResponse.data;
+          settings.debugWindowEnabled = false;
+
+          let _ = settingsController.saveSettings(settings.clone()).await;
+
+          // Log the change instead of emitting settings-changed
+          let logger = appState.logger.clone();
+          logger.info("Debug window closed - debug window enabled state updated");
+        }
       });
     }
   });
@@ -105,10 +132,11 @@ pub async fn createDebugWindow(appHandle: &AppHandle) -> Result<(), Box<dyn std:
   let settingsController = appState.settingsController.lock().await;
   let settingsResponse = settingsController.loadSettings().await;
   if settingsResponse.status == crate::models::response::Status::Success {
-    let _ = appHandle.emit(
-      "theme-change",
-      serde_json::json!({ "theme": settingsResponse.data.currentTheme }),
-    );
+    let logger = appState.logger.clone();
+    logger.debug(&format!(
+      "Debug window created with theme: {}",
+      settingsResponse.data.currentTheme
+    ));
   }
 
   Ok(())

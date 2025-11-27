@@ -5,23 +5,52 @@ use tauri::{AppHandle, Emitter};
 /* models */
 use crate::models::response::Response;
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 #[allow(non_snake_case)]
 pub struct VlmCommandService {
   app_handle: Option<AppHandle>,
+  logger: Option<Logger>,
 }
 
 impl VlmCommandService {
   #[allow(non_snake_case)]
   pub fn new(app_handle: Option<AppHandle>) -> Self {
-    VlmCommandService { app_handle }
+    VlmCommandService {
+      app_handle,
+      logger: None,
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub fn setLogger(&mut self, logger: Logger) {
+    self.logger = Some(logger);
   }
 
   #[allow(non_snake_case)]
   pub async fn executeCommand(&self, command: &str) -> Response {
+    if let Some(ref logger) = self.logger {
+      logger.debug(&format!(
+        "VLM Command Service: Starting command execution with input: {}",
+        &command[..std::cmp::min(command.len(), 100)]
+      ));
+    }
+
     let cleanedCommand = self.extractCommand(command);
 
     if cleanedCommand.is_empty() {
+      if let Some(ref logger) = self.logger {
+        logger.error("VLM Command Service: No executable command found in response");
+      }
       return Response::error("No executable command found in response".to_string());
+    }
+
+    if let Some(ref logger) = self.logger {
+      logger.debug(&format!(
+        "VLM Command Service: Extracted command: {}",
+        cleanedCommand
+      ));
     }
 
     let result = self.runCommand(&cleanedCommand).await;
@@ -39,6 +68,13 @@ impl VlmCommandService {
           );
         }
 
+        if let Some(ref logger) = self.logger {
+          logger.success(&format!(
+            "VLM Command Service: Successfully executed command: {}",
+            cleanedCommand
+          ));
+        }
+
         Response::success(
           format!("Command executed successfully: {}", cleanedCommand),
           serde_json::to_value(output).unwrap(),
@@ -54,6 +90,13 @@ impl VlmCommandService {
               "status": "error"
             }),
           );
+        }
+
+        if let Some(ref logger) = self.logger {
+          logger.error(&format!(
+            "VLM Command Service: Command execution failed: {}",
+            e
+          ));
         }
 
         Response::error(format!("Command execution failed: {}", e))
