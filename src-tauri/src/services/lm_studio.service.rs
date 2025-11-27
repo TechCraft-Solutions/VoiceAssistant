@@ -15,29 +15,26 @@ use crate::helpers::debug_logger::Logger;
 pub struct LmStudioService {
   client: Client,
   config: LmStudioConfig,
-  logger: Option<Logger>,
+  logger: Logger,
 }
 
 impl LmStudioService {
   #[allow(non_snake_case)]
-  pub fn new(config: LmStudioConfig) -> Self {
+  pub fn new(config: LmStudioConfig, logger: Logger) -> Self {
     LmStudioService {
       client: Client::new(),
       config,
-      logger: None,
+      logger,
     }
-  }
-
-  #[allow(non_snake_case)]
-  pub fn setLogger(&mut self, logger: Logger) {
-    self.logger = Some(logger);
   }
 
   #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
-    if let Some(ref logger) = self.logger {
-      logger.debug(&format!("LM Studio Service: Starting text generation with prompt length: {} characters, address: {}", prompt.len(), self.config.address));
-    }
+    self.logger.debug(&format!(
+      "LM Studio Service: Starting text generation with prompt length: {} characters, address: {}",
+      prompt.len(),
+      self.config.address
+    ));
 
     let apiUrl = format!(
       "{}/v1/chat/completions",
@@ -56,9 +53,9 @@ impl LmStudioService {
         "max_tokens": 500
     });
 
-    if let Some(ref logger) = self.logger {
-      logger.debug("LM Studio Service: Sending request to LM Studio API");
-    }
+    self
+      .logger
+      .debug("LM Studio Service: Sending request to LM Studio API");
 
     let response = self
       .client
@@ -67,23 +64,19 @@ impl LmStudioService {
       .send()
       .await
       .map_err(|e| {
-        if let Some(ref logger) = self.logger {
-          logger.error(&format!(
-            "LM Studio Service: Failed to send request to LM Studio: {}",
-            e
-          ));
-        }
+        self.logger.error(&format!(
+          "LM Studio Service: Failed to send request to LM Studio: {}",
+          e
+        ));
         format!("Failed to send request to LM Studio: {}", e)
       })?;
 
     if response.status().is_success() {
       let jsonResponse: Value = response.json().await.map_err(|e| {
-        if let Some(ref logger) = self.logger {
-          logger.error(&format!(
-            "LM Studio Service: Failed to parse JSON response: {}",
-            e
-          ));
-        }
+        self.logger.error(&format!(
+          "LM Studio Service: Failed to parse JSON response: {}",
+          e
+        ));
         format!("Failed to parse JSON response: {}", e)
       })?;
 
@@ -92,12 +85,10 @@ impl LmStudioService {
         .ok_or("Missing text in response")?
         .to_string();
 
-      if let Some(ref logger) = self.logger {
-        logger.success(&format!(
-          "LM Studio Service: Successfully generated text of {} characters",
-          text.len()
-        ));
-      }
+      self.logger.success(&format!(
+        "LM Studio Service: Successfully generated text of {} characters",
+        text.len()
+      ));
 
       Ok(text)
     } else {
@@ -107,12 +98,10 @@ impl LmStudioService {
         .await
         .unwrap_or_else(|_| "Unknown error".to_string());
 
-      if let Some(ref logger) = self.logger {
-        logger.error(&format!(
-          "LM Studio Service: LM Studio API returned an error: Status {} - {}",
-          status, errorText
-        ));
-      }
+      self.logger.error(&format!(
+        "LM Studio Service: LM Studio API returned an error: Status {} - {}",
+        status, errorText
+      ));
       Err(format!(
         "LM Studio API returned an error: Status {} - {}",
         status, errorText

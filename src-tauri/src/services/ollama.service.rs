@@ -15,53 +15,42 @@ use crate::helpers::debug_logger::Logger;
 pub struct OllamaService {
   client: Client,
   config: OllamaConfig,
-  logger: Option<Logger>,
+  logger: Logger,
 }
 
 impl OllamaService {
   #[allow(non_snake_case)]
-  pub fn new(config: OllamaConfig) -> Self {
+  pub fn new(config: OllamaConfig, logger: Logger) -> Self {
     OllamaService {
       client: Client::new(),
       config,
-      logger: None,
+      logger,
     }
-  }
-
-  #[allow(non_snake_case)]
-  pub fn setLogger(&mut self, logger: Logger) {
-    self.logger = Some(logger);
   }
 
   #[allow(non_snake_case)]
   pub async fn getAvailableModels(&self) -> Result<Vec<String>, String> {
-    if let Some(ref logger) = self.logger {
-      logger.debug(&format!(
-        "Ollama Service: Getting available models from address: {}",
-        self.config.address
-      ));
-    }
+    self.logger.debug(&format!(
+      "Ollama Service: Getting available models from address: {}",
+      self.config.address
+    ));
 
     let apiUrl = format!("{}/api/tags", self.config.address.trim_end_matches('/'));
 
     let response = self.client.get(&apiUrl).send().await.map_err(|e| {
-      if let Some(ref logger) = self.logger {
-        logger.error(&format!(
-          "Ollama Service: Failed to send request to Ollama: {}",
-          e
-        ));
-      }
+      self.logger.error(&format!(
+        "Ollama Service: Failed to send request to Ollama: {}",
+        e
+      ));
       format!("Failed to send request to Ollama: {}", e)
     })?;
 
     if response.status().is_success() {
       let jsonResponse: Value = response.json().await.map_err(|e| {
-        if let Some(ref logger) = self.logger {
-          logger.error(&format!(
-            "Ollama Service: Failed to parse JSON response: {}",
-            e
-          ));
-        }
+        self.logger.error(&format!(
+          "Ollama Service: Failed to parse JSON response: {}",
+          e
+        ));
         format!("Failed to parse JSON response: {}", e)
       })?;
 
@@ -73,12 +62,10 @@ impl OllamaService {
         .filter(|n| !n.is_empty())
         .collect();
 
-      if let Some(ref logger) = self.logger {
-        logger.success(&format!(
-          "Ollama Service: Successfully retrieved {} available models",
-          models.len()
-        ));
-      }
+      self.logger.success(&format!(
+        "Ollama Service: Successfully retrieved {} available models",
+        models.len()
+      ));
 
       Ok(models)
     } else {
@@ -88,12 +75,10 @@ impl OllamaService {
         .await
         .unwrap_or_else(|_| "Unknown error".to_string());
 
-      if let Some(ref logger) = self.logger {
-        logger.error(&format!(
-          "Ollama Service: API returned an error: Status {} - {}",
-          status, errorText
-        ));
-      }
+      self.logger.error(&format!(
+        "Ollama Service: API returned an error: Status {} - {}",
+        status, errorText
+      ));
       Err(format!(
         "Ollama API returned an error: Status {} - {}",
         status, errorText
@@ -103,13 +88,11 @@ impl OllamaService {
 
   #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
-    if let Some(ref logger) = self.logger {
-      logger.debug(&format!(
-        "Ollama Service: Starting text generation with prompt length: {} characters, model: {}",
-        prompt.len(),
-        self.config.model
-      ));
-    }
+    self.logger.debug(&format!(
+      "Ollama Service: Starting text generation with prompt length: {} characters, model: {}",
+      prompt.len(),
+      self.config.model
+    ));
 
     let apiUrl = format!("{}/api/generate", self.config.address.trim_end_matches('/'));
 
@@ -119,9 +102,9 @@ impl OllamaService {
         "stream": false
     });
 
-    if let Some(ref logger) = self.logger {
-      logger.debug("Ollama Service: Sending request to Ollama API");
-    }
+    self
+      .logger
+      .debug("Ollama Service: Sending request to Ollama API");
 
     let response = self
       .client
@@ -130,23 +113,19 @@ impl OllamaService {
       .send()
       .await
       .map_err(|e| {
-        if let Some(ref logger) = self.logger {
-          logger.error(&format!(
-            "Ollama Service: Failed to send request to Ollama: {}",
-            e
-          ));
-        }
+        self.logger.error(&format!(
+          "Ollama Service: Failed to send request to Ollama: {}",
+          e
+        ));
         format!("Failed to send request to Ollama: {}", e)
       })?;
 
     if response.status().is_success() {
       let jsonResponse: Value = response.json().await.map_err(|e| {
-        if let Some(ref logger) = self.logger {
-          logger.error(&format!(
-            "Ollama Service: Failed to parse JSON response: {}",
-            e
-          ));
-        }
+        self.logger.error(&format!(
+          "Ollama Service: Failed to parse JSON response: {}",
+          e
+        ));
         format!("Failed to parse JSON response: {}", e)
       })?;
 
@@ -155,12 +134,10 @@ impl OllamaService {
         .ok_or("Missing response text")?
         .to_string();
 
-      if let Some(ref logger) = self.logger {
-        logger.success(&format!(
-          "Ollama Service: Successfully generated text of {} characters",
-          text.len()
-        ));
-      }
+      self.logger.success(&format!(
+        "Ollama Service: Successfully generated text of {} characters",
+        text.len()
+      ));
 
       Ok(text)
     } else {
@@ -170,12 +147,10 @@ impl OllamaService {
         .await
         .unwrap_or_else(|_| "Unknown error".to_string());
 
-      if let Some(ref logger) = self.logger {
-        logger.error(&format!(
-          "Ollama Service: API returned an error: Status {} - {}",
-          status, errorText
-        ));
-      }
+      self.logger.error(&format!(
+        "Ollama Service: API returned an error: Status {} - {}",
+        status, errorText
+      ));
       Err(format!(
         "Ollama API returned an error: Status {} - {}",
         status, errorText

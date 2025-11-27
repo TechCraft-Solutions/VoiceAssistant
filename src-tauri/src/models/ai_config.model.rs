@@ -343,10 +343,9 @@ impl AiConfig {
 
   #[allow(non_snake_case)]
   pub fn getLmStudioService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
-    self
-      .lmStudioConfig
-      .as_ref()
-      .map(|config| Box::new(LmStudioService::new(config.clone())) as Box<dyn AiServiceTrait>)
+    self.lmStudioConfig.as_ref().map(|config| {
+      Box::new(LmStudioService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
@@ -354,7 +353,7 @@ impl AiConfig {
     self
       .ollamaConfig
       .as_ref()
-      .map(|config| Box::new(OllamaService::new(config.clone())) as Box<dyn AiServiceTrait>)
+      .map(|config| Box::new(OllamaService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
   #[allow(non_snake_case)]
