@@ -31,7 +31,7 @@
       <mat-checkbox
         id="debug-filter"
         [(ngModel)]="filters.debug"
-        (ngModelChange)="toggleFilter('debug')"
+        (ngModelChange)="updateLogVisibility()"
         color="primary"
         class="debug-color"
       >
@@ -40,7 +40,7 @@
       <mat-checkbox
         id="info-filter"
         [(ngModel)]="filters.info"
-        (ngModelChange)="toggleFilter('info')"
+        (ngModelChange)="updateLogVisibility()"
         color="primary"
         class="info-color"
       >
@@ -49,7 +49,7 @@
       <mat-checkbox
         id="warn-filter"
         [(ngModel)]="filters.warn"
-        (ngModelChange)="toggleFilter('warn')"
+        (ngModelChange)="updateLogVisibility()"
         color="primary"
         class="warn-color"
       >
@@ -58,7 +58,7 @@
       <mat-checkbox
         id="error-filter"
         [(ngModel)]="filters.error"
-        (ngModelChange)="toggleFilter('error')"
+        (ngModelChange)="updateLogVisibility()"
         color="primary"
         class="error-color"
       >
@@ -67,7 +67,7 @@
       <mat-checkbox
         id="success-filter"
         [(ngModel)]="filters.success"
-        (ngModelChange)="toggleFilter('success')"
+        (ngModelChange)="updateLogVisibility()"
         color="primary"
         class="success-color"
       >

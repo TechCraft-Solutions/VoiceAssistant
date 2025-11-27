@@ -75,7 +75,20 @@ export class DebugView implements OnInit, OnDestroy {
       timestamp: new Date(logEntry.timestamp),
     };
     this.logs = [newLog, ...this.logs];
-    this.updateLogVisibility();
+
+    if (this.logs.length > 500) {
+      this.logs = this.logs.slice(0, 500);
+    }
+
+    if (this.isLogVisible(newLog.level)) {
+      this.filteredLogs = [newLog, ...this.filteredLogs];
+
+      if (this.filteredLogs.length > 500) {
+        this.filteredLogs = this.filteredLogs.slice(0, 500);
+      }
+    }
+
+    this.cdr.detectChanges();
   }
 
   updateLogVisibility(): void {
@@ -103,12 +116,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   toggleFilter(level: string): void {
-    const filterLevel = level.toLowerCase();
-    if (filterLevel in this.filters) {
-      this.filters[filterLevel as keyof typeof this.filters] =
-        !this.filters[filterLevel as keyof typeof this.filters];
-      this.updateLogVisibility();
-    }
+    this.updateLogVisibility();
   }
 
   clearLogs(): void {
