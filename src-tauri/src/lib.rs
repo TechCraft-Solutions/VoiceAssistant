@@ -106,33 +106,23 @@ pub fn run() {
       let settings = Arc::new(TokioMutex::new(initialSettings));
 
       let ttsService = Arc::new(TokioMutex::new({
-        let mut ttsService = TtsService::new(TtsConfig::default());
-        ttsService.setLogger(logger.clone());
-        ttsService
+        TtsService::new(TtsConfig::default(), logger.clone())
       }));
 
       let aiService = Arc::new(TokioMutex::new({
-        let mut aiService = AiService::new(AiConfig::default());
-        aiService.setLogger(logger.clone());
-        aiService
+        AiService::new(AiConfig::default(), logger.clone())
       }));
 
       let vlmCommandService = Arc::new(TokioMutex::new({
-        let mut vlmCommandService = VlmCommandService::new(Some(appHandle.clone()));
-        vlmCommandService.setLogger(logger.clone());
-        vlmCommandService
+        VlmCommandService::new(Some(appHandle.clone()), logger.clone())
       }));
 
       let vlmService = Arc::new(TokioMutex::new({
-        let mut vlmService = VlmService::new(VlmConfig::default());
-        vlmService.setLogger(logger.clone());
-        vlmService
+        VlmService::new(VlmConfig::default(), logger.clone())
       }));
 
       let sttService = Arc::new(TokioMutex::new({
-        let mut sttService = SttService::new(SttConfig::default(), voiceConfig.clone());
-        sttService.setLogger(logger.clone());
-        sttService
+        SttService::new(SttConfig::default(), voiceConfig.clone(), logger.clone())
       }));
 
       let mut voiceService = VoiceService::new(

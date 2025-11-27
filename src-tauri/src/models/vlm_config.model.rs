@@ -1,6 +1,9 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 /* models */
 use crate::models::settings::SettingsModel;
 
@@ -98,31 +101,30 @@ impl VlmConfig {
   }
 
   #[allow(non_snake_case)]
-  pub fn getGoogleGeminiService(&self) -> Option<Box<dyn VlmServiceTrait>> {
+  pub fn getGoogleGeminiService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
     self.googleGeminiConfig.as_ref().map(|config| {
-      Box::new(VlmGoogleGeminiService::new(config.clone())) as Box<dyn VlmServiceTrait>
+      Box::new(VlmGoogleGeminiService::new(config.clone(), logger)) as Box<dyn VlmServiceTrait>
     })
   }
 
   #[allow(non_snake_case)]
-  pub fn getLmStudioService(&self) -> Option<Box<dyn VlmServiceTrait>> {
-    self
-      .lmStudioConfig
-      .as_ref()
-      .map(|config| Box::new(VlmLmStudioService::new(config.clone())) as Box<dyn VlmServiceTrait>)
+  pub fn getLmStudioService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
+    self.lmStudioConfig.as_ref().map(|config| {
+      Box::new(VlmLmStudioService::new(config.clone(), logger)) as Box<dyn VlmServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
-  pub fn getCurrentService(&self) -> Option<Box<dyn VlmServiceTrait>> {
+  pub fn getCurrentService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
     match self.selectedProvider {
-      VlmProvider::GoogleGemini => self.getGoogleGeminiService(),
-      VlmProvider::LmStudio => self.getLmStudioService(),
+      VlmProvider::GoogleGemini => self.getGoogleGeminiService(logger),
+      VlmProvider::LmStudio => self.getLmStudioService(logger),
     }
   }
 }
 
 impl VlmServiceFactory for VlmConfig {
-  fn createService(&self) -> Option<Box<dyn VlmServiceTrait>> {
-    self.getCurrentService()
+  fn createService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
+    self.getCurrentService(logger)
   }
 }
