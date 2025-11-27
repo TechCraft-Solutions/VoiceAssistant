@@ -1,6 +1,9 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 /* services */
 use crate::services::{google_stt::GoogleSTTService, local_stt::LocalSTTService};
 
@@ -48,15 +51,19 @@ impl SttConfig {
   }
 
   #[allow(non_snake_case)]
-  pub fn getGoogleSttService(&self) -> Option<GoogleSTTService> {
+  pub fn getGoogleSttService(&self, logger: Logger) -> Option<GoogleSTTService> {
     self
       .googleApiKey
       .as_ref()
-      .map(|key| GoogleSTTService::new(key.clone()))
+      .map(|key| GoogleSTTService::new(key.clone(), logger))
   }
 
   #[allow(non_snake_case)]
-  pub fn getLocalSttService(&self, voiceConfig: &VoiceConfig) -> Option<LocalSTTService> {
+  pub fn getLocalSttService(
+    &self,
+    voiceConfig: &VoiceConfig,
+    logger: Logger,
+  ) -> Option<LocalSTTService> {
     #[cfg(not(feature = "vosk"))]
     {
       return None;
@@ -64,25 +71,29 @@ impl SttConfig {
 
     #[cfg(feature = "vosk")]
     {
-      return LocalSTTService::new(voiceConfig).ok();
+      return LocalSTTService::new(voiceConfig, logger).ok();
     }
   }
 
   #[allow(non_snake_case)]
-  pub fn getCurrentService(&self, voiceConfig: &VoiceConfig) -> Option<Box<dyn SttServiceTrait>> {
+  pub fn getCurrentService(
+    &self,
+    voiceConfig: &VoiceConfig,
+    logger: Logger,
+  ) -> Option<Box<dyn SttServiceTrait>> {
     match self.selectedProvider {
       SttProvider::Google => self
-        .getGoogleSttService()
+        .getGoogleSttService(logger)
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
       SttProvider::Local => self
-        .getLocalSttService(voiceConfig)
+        .getLocalSttService(voiceConfig, logger)
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
     }
   }
 }
 
 impl SttServiceFactory for SttConfig {
-  fn createService(&self) -> Option<Box<dyn SttServiceTrait>> {
+  fn createService(&self, _logger: Logger) -> Option<Box<dyn SttServiceTrait>> {
     None
   }
 }

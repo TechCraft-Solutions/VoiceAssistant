@@ -16,17 +16,17 @@ pub struct SttService {
   config: SttConfig,
   voiceConfig: VoiceConfig,
   currentService: Option<Box<dyn SttServiceTrait>>,
-  logger: Option<Logger>,
+  logger: Logger,
 }
 
 impl SttService {
   #[allow(non_snake_case)]
-  pub fn new(config: SttConfig, voiceConfig: VoiceConfig) -> Self {
+  pub fn new(config: SttConfig, voiceConfig: VoiceConfig, logger: Logger) -> Self {
     let mut service = SttService {
       config,
       voiceConfig,
       currentService: None,
-      logger: None,
+      logger,
     };
 
     let _ = service.initializeService();
@@ -35,44 +35,39 @@ impl SttService {
   }
 
   #[allow(non_snake_case)]
-  pub fn setLogger(&mut self, logger: Logger) {
-    self.logger = Some(logger);
-  }
-
-  #[allow(non_snake_case)]
   fn initializeService(&mut self) -> Result<(), String> {
-    if let Some(ref logger) = self.logger {
-      logger.debug(&format!(
-        "STT Service: Initializing service for provider: {:?}, language: {:?}",
-        self.config.selectedProvider, self.voiceConfig.selectedLanguage
-      ));
-    }
+    self.logger.debug(&format!(
+      "STT Service: Initializing service for provider: {:?}, language: {:?}",
+      self.config.selectedProvider, self.voiceConfig.selectedLanguage
+    ));
 
     let newService = match self.config.selectedProvider {
       SttProvider::Google => {
-        if let Some(service) = self.config.getGoogleSttService() {
+        if let Some(service) = self.config.getGoogleSttService(self.logger.clone()) {
           Some(Box::new(service) as Box<dyn SttServiceTrait>)
         } else {
-          if let Some(ref logger) = self.logger {
-            logger.error("STT Service: Failed to create Google STT service");
-          }
+          self
+            .logger
+            .error("STT Service: Failed to create Google STT service");
           None
         }
       }
       SttProvider::Local => {
-        if let Some(service) = self.config.getLocalSttService(&self.voiceConfig) {
+        if let Some(service) = self
+          .config
+          .getLocalSttService(&self.voiceConfig, self.logger.clone())
+        {
           Some(Box::new(service) as Box<dyn SttServiceTrait>)
         } else {
-          if let Some(google_service) = self.config.getGoogleSttService() {
-            if let Some(ref logger) = self.logger {
-              logger
-                .info("STT Service: Local STT failed to initialize, falling back to Google STT");
-            }
+          if let Some(google_service) = self.config.getGoogleSttService(self.logger.clone()) {
+            self
+              .logger
+              .info("STT Service: Local STT failed to initialize, falling back to Google STT");
             Some(Box::new(google_service) as Box<dyn SttServiceTrait>)
           } else {
-            if let Some(ref logger) = self.logger {
-              logger.error("STT Service: Could not initialize any STT service");
-            }
+            self
+              .logger
+              .error("STT Service: Could not initialize any STT service");
             None
           }
         }
@@ -81,29 +76,25 @@ impl SttService {
 
     if let Some(service) = newService {
       self.currentService = Some(service);
-      if let Some(ref logger) = self.logger {
-        logger.success(&format!(
-          "STT Service: Successfully initialized for provider: {:?}, language: {:?}",
-          self.config.selectedProvider, self.voiceConfig.selectedLanguage
-        ));
-      }
+      self.logger.success(&format!(
+        "STT Service: Successfully initialized for provider: {:?}, language: {:?}",
+        self.config.selectedProvider, self.voiceConfig.selectedLanguage
+      ));
       Ok(())
     } else {
-      if let Some(ref logger) = self.logger {
-        logger.error("STT Service: Failed to initialize STT service");
-      }
+      self
+        .logger
+        .error("STT Service: Failed to initialize STT service");
       Err("Failed to initialize STT service".to_string())
     }
   }
 
   #[allow(non_snake_case)]
   pub async fn recognizeSpeech(&mut self, audioBytes: &[i16]) -> Result<String, String> {
-    if let Some(ref logger) = self.logger {
-      logger.debug(&format!(
-        "STT Service: Starting speech recognition with {} audio samples",
-        audioBytes.len()
-      ));
-    }
+    self.logger.debug(&format!(
+      "STT Service: Starting speech recognition with {} audio samples",
+      audioBytes.len()
+    ));
 
     if let Some(ref service) = self.currentService {
       let language = match self.voiceConfig.selectedLanguage {
@@ -115,25 +106,23 @@ impl SttService {
 
       match &result {
         Ok(text) => {
-          if let Some(ref logger) = self.logger {
-            logger.success(&format!(
-              "STT Service: Successfully recognized speech: '{}'",
-              text
-            ));
-          }
+          self.logger.success(&format!(
+            "STT Service: Successfully recognized speech: '{}'",
+            text
+          ));
         }
         Err(e) => {
-          if let Some(ref logger) = self.logger {
-            logger.error(&format!("STT Service: Failed to recognize speech: {}", e));
-          }
+          self
+            .logger
+            .error(&format!("STT Service: Failed to recognize speech: {}", e));
         }
       }
 
       result
     } else {
-      if let Some(ref logger) = self.logger {
-        logger.error("STT Service: STT service not initialized");
-      }
+      self
+        .logger
+        .error("STT Service: STT service not initialized");
       Err("STT service not initialized".to_string())
     }
   }
@@ -148,17 +137,17 @@ impl SttService {
     if oldProvider != self.config.selectedProvider
       || oldLanguage != self.voiceConfig.selectedLanguage
     {
-      if let Some(ref logger) = self.logger {
-        logger.debug(&format!("STT Service: Settings changed, reinitializing. Provider: {:?} -> {:?}, Language: {:?} -> {:?}",
-          oldProvider, self.config.selectedProvider,
-          oldLanguage, self.voiceConfig.selectedLanguage));
-      }
+      self.logger.debug(&format!("STT Service: Settings changed, reinitializing. Provider: {:?} -> {:?}, Language: {:?} -> {:?}",
+        oldProvider, self.config.selectedProvider,
+        oldLanguage, self.voiceConfig.selectedLanguage));
       let _ = self.initializeService();
-      if let Some(ref logger) = self.logger {
-        logger.success("STT Service: Service reinitialized due to settings change");
-      }
-    } else if let Some(ref logger) = self.logger {
-      logger.debug("STT Service: Settings updated but no reinitialization needed");
+      self
+        .logger
+        .success("STT Service: Service reinitialized due to settings change");
+    } else {
+      self
+        .logger
+        .debug("STT Service: Settings updated but no reinitialization needed");
     }
   }
 }
