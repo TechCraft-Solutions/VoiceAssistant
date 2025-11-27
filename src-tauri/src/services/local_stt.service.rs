@@ -52,10 +52,12 @@ impl LocalSTTService {
         match result {
           CompleteResult::Single(single) => {
             let text = single.text.trim().to_string();
-            self.logger.success(&format!(
-              "Local STT Service: Successfully recognized speech: '{}'",
-              text
-            ));
+            if !text.is_empty() {
+              self.logger.success(&format!(
+                "Local STT Service: Successfully recognized speech: '{}'",
+                text
+              ));
+            }
             Ok(text)
           }
           CompleteResult::Multiple(results) => {
@@ -64,10 +66,12 @@ impl LocalSTTService {
               .first()
               .map(|alt| alt.text.trim().to_string())
               .ok_or("No alternatives found".to_string())?;
-            self.logger.success(&format!(
-              "Local STT Service: Successfully recognized speech (multiple candidates): '{}'",
-              text
-            ));
+            if !text.is_empty() {
+              self.logger.success(&format!(
+                "Local STT Service: Successfully recognized speech (multiple candidates): '{}'",
+                text
+              ));
+            }
             Ok(text)
           }
         }

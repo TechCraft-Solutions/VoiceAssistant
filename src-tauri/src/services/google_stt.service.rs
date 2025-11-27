@@ -144,11 +144,14 @@ impl GoogleSTTService {
       if let Some(results) = jsonResponse.results {
         if let Some(firstResult) = results.first() {
           if let Some(firstAlt) = firstResult.alternatives.first() {
-            self.logger.success(&format!(
-              "Google STT Service: Successfully recognized speech: '{}'",
-              firstAlt.transcript
-            ));
-            return Ok(firstAlt.transcript.clone());
+            let transcript = firstAlt.transcript.clone();
+            if !transcript.is_empty() {
+              self.logger.success(&format!(
+                "Google STT Service: Successfully recognized speech: '{}'",
+                transcript
+              ));
+            }
+            return Ok(transcript);
           }
         }
       }

@@ -106,10 +106,12 @@ impl SttService {
 
       match &result {
         Ok(text) => {
-          self.logger.success(&format!(
-            "STT Service: Successfully recognized speech: '{}'",
-            text
-          ));
+          if !text.is_empty() {
+            self.logger.success(&format!(
+              "STT Service: Successfully recognized speech: '{}'",
+              text
+            ));
+          }
         }
         Err(e) => {
           self
