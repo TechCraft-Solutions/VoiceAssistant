@@ -200,8 +200,8 @@ pub fn run() {
 
             tauri::async_runtime::spawn(async move {
               let subwindows = subwindowsClone.lock().await;
-              for window_label in subwindows.iter() {
-                if let Some(window) = appHandleClone.get_webview_window(window_label) {
+              for windowLabel in subwindows.iter() {
+                if let Some(window) = appHandleClone.get_webview_window(windowLabel) {
                   let _ = window.close();
                 }
               }
