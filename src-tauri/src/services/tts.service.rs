@@ -144,7 +144,7 @@ impl TtsService {
         }
       },
       "text" => {
-        if let Some(mut service) = self.config.createService() {
+        if let Some(mut service) = self.config.createService(self.logger.clone()) {
           let tempFile = format!(
             "/tmp/voice_assistant/chat_{}.wav",
             std::time::SystemTime::now()
