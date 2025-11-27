@@ -61,40 +61,30 @@
     @apply fixed inset-x-0 bottom-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 py-2 z-50 shadow-lg flex justify-around;
   }
 
-  .notification-container {
-    @apply fixed flex flex-col gap-y-2 top-5 right-5 z-[1000] w-[350px] max-w-[350px];
-  }
-
   .notification-item {
-    @apply flex flex-row items-center gap-3 p-4 rounded-lg w-full shadow-md transition-all duration-300 cursor-pointer bg-black/80 text-white;
+    @apply min-w-[300px] flex items-center gap-3 p-4 rounded-lg cursor-pointer transition-all duration-300 border-l-4;
+    @apply bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 shadow-md dark:shadow-lg shadow-gray-900/15 dark:shadow-gray-900/30 opacity-90 hover:opacity-100;
   }
 
-  .notification-container:hover .notification-item {
-    @apply mt-0;
+  /* Status-based border colors */
+  .notification-item.info {
+    @apply border-blue-500 dark:border-blue-400;
   }
 
-  .notification-container:hover .notification-dismiss {
-    @apply text-gray-700;
+  .notification-item.success {
+    @apply border-green-500 dark:border-green-400;
   }
 
-  .notification-icon {
-    @apply text-2xl w-6 h-6 shrink-0;
+  .notification-item.warning {
+    @apply border-yellow-500 dark:border-yellow-400;
   }
 
-  .notification-content {
-    @apply flex-1 min-w-0;
-  }
-
-  .notification-message {
-    @apply text-sm leading-relaxed break-words m-0;
+  .notification-item.error {
+    @apply border-red-500 dark:border-red-400;
   }
 
   .notification-dismiss {
-    @apply bg-none border-none cursor-pointer text-lg text-gray-500 p-0 ml-2 shrink-0;
-  }
-
-  .notification-dismiss:hover {
-    @apply text-gray-600;
+    @apply bg-none border-none cursor-pointer text-gray-400 p-1 rounded hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-700 dark:hover:text-gray-300 transition-colors duration-200 flex items-center justify-center;
   }
 
   /* Knowledge Base Custom Styles */
@@ -549,4 +539,50 @@ mat-label.mdc-floating-label--float-above {
 
 mat-icon {
   @apply !leading-none;
+}
+
+/* Debug Log Styles */
+.debug-log-entry {
+  @apply flex items-start py-1 border-b border-gray-200 dark:border-gray-700;
+}
+
+.debug-log-entry.debug,
+.debug-color {
+  @apply text-cyan-300;
+}
+
+.debug-log-entry.info,
+.info-color {
+  @apply text-blue-500;
+}
+
+.debug-log-entry.warn,
+.warn-color {
+  @apply text-yellow-500;
+}
+
+.debug-log-entry.error,
+.error-color {
+  @apply text-red-500;
+}
+
+.debug-log-entry.success,
+.success-color {
+  @apply text-green-500;
+}
+
+.debug-hidden {
+  @apply !hidden;
+}
+
+.debug-log-timestamp {
+  @apply w-20 flex-shrink-0 text-gray-600 dark:text-gray-300;
+}
+
+.debug-log-level {
+  @apply w-16 flex-shrink-0 font-bold;
+}
+
+.debug-log-message {
+  @apply flex-1;
 }

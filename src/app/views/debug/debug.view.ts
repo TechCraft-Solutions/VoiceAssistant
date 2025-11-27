@@ -1,0 +1,150 @@
+/* sys lib */
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { FormsModule } from "@angular/forms";
+
+/* materials */
+import { MatIconModule } from "@angular/material/icon";
+import { MatCheckboxModule } from "@angular/material/checkbox";
+
+/* services */
+import { DebugService } from "@services/debug.service";
+
+@Component({
+  selector: "app-debug",
+  standalone: true,
+  imports: [CommonModule, FormsModule, MatIconModule, MatCheckboxModule],
+  templateUrl: "./debug.view.html",
+})
+export class DebugView implements OnInit, OnDestroy {
+  logs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
+  filteredLogs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
+  filters = {
+    debug: true,
+    info: true,
+    warn: true,
+    error: true,
+    success: true,
+  };
+
+  private windowCloseListener: any = null;
+
+  constructor(
+    private debugService: DebugService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  async ngOnInit(): Promise<void> {
+    this.setupLogListener();
+    this.setupWindowCloseListener();
+  }
+
+  ngOnDestroy(): void {
+    this.cleanup();
+  }
+
+  private async setupLogListener(): Promise<void> {
+    this.debugService.startLogListening((event: any) => {
+      const logEntry = event.payload;
+      this.addLogEntry(logEntry);
+    });
+  }
+
+  private async setupWindowCloseListener(): Promise<void> {
+    if ((window as any).__TAURI__) {
+      const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const currentWindow = getCurrentWebviewWindow();
+
+      this.windowCloseListener = currentWindow.onCloseRequested(async () => {});
+    }
+  }
+
+  private cleanup(): void {
+    this.debugService.stopLogListening();
+    if (this.windowCloseListener) {
+      this.windowCloseListener();
+      this.windowCloseListener = null;
+    }
+  }
+
+  addLogEntry(logEntry: { level: string; message: string; timestamp: string }): void {
+    const newLog = {
+      id: Math.random().toString(36).substring(2, 15),
+      level: logEntry.level,
+      message: logEntry.message,
+      timestamp: new Date(logEntry.timestamp),
+    };
+    this.logs = [newLog, ...this.logs];
+
+    if (this.logs.length > 500) {
+      this.logs = this.logs.slice(0, 500);
+    }
+
+    if (this.isLogVisible(newLog.level)) {
+      this.filteredLogs = [newLog, ...this.filteredLogs];
+
+      if (this.filteredLogs.length > 500) {
+        this.filteredLogs = this.filteredLogs.slice(0, 500);
+      }
+    }
+
+    this.cdr.detectChanges();
+  }
+
+  updateLogVisibility(): void {
+    this.filteredLogs = this.logs.filter((log) => this.isLogVisible(log.level));
+    this.cdr.detectChanges();
+  }
+
+  setIsLogVisible(level: string, isVisible: boolean): void {
+    const filterLevel = level.toLowerCase();
+    if (filterLevel in this.filters) {
+      this.filters[filterLevel as keyof typeof this.filters] = isVisible;
+    }
+  }
+
+  getLogVisibility(): Record<string, boolean> {
+    return this.filters;
+  }
+
+  isLogVisible(level: string): boolean {
+    const filterLevel = level.toLowerCase();
+    if (filterLevel in this.filters) {
+      return this.filters[filterLevel as keyof typeof this.filters];
+    }
+    return true;
+  }
+
+  toggleFilter(level: string): void {
+    this.updateLogVisibility();
+  }
+
+  clearLogs(): void {
+    this.logs = [];
+    this.filteredLogs = [];
+    this.cdr.detectChanges();
+  }
+
+  copyLogs(): void {
+    const logText = this.logs
+      .map((log) => `[${log.timestamp.toLocaleString()}] [${log.level}] ${log.message}`)
+      .join("\n");
+
+    navigator.clipboard
+      .writeText(logText)
+      .then(() => {
+        console.log("Logs copied to clipboard");
+      })
+      .catch((err) => {
+        console.error("Failed to copy logs:", err);
+      });
+  }
+
+  onClearLogs(): void {
+    this.clearLogs();
+  }
+
+  onCopyLogs(): void {
+    this.copyLogs();
+  }
+}

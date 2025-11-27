@@ -7,7 +7,9 @@ pub mod services;
 pub mod traits;
 
 /* sys lib */
+use std::collections::HashSet;
 use std::sync::Arc;
+use tauri::AppHandle;
 use tauri::Manager;
 use tokio::sync::Mutex as TokioMutex;
 
@@ -29,12 +31,16 @@ use crate::controllers::{
 };
 
 /* helpers */
-use crate::helpers::{common::CommonHelper, file::FileHelper};
+use crate::helpers::{
+  common::CommonHelper,
+  debug_logger::{closeDebugWindow, enableDebugWindow, Logger},
+  file::FileHelper,
+};
 
 /* models */
 use crate::models::{
   ai_config::AiConfig, settings::SettingsModel, stt_config::SttConfig, tts_config::TtsConfig,
-  voice_config::VoiceConfig,
+  vlm_config::VlmConfig, voice_config::VoiceConfig,
 };
 
 /* services */
@@ -50,6 +56,9 @@ pub struct AppState {
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
   pub vlmService: Arc<TokioMutex<VlmService>>,
+  pub logger: Logger,
+  pub subwindows: Arc<TokioMutex<HashSet<String>>>,
+  pub appHandle: Arc<TokioMutex<AppHandle>>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -61,15 +70,21 @@ pub fn run() {
     .setup(move |app| {
       let appHandle = app.handle().clone();
 
-      let commandService = Arc::new(TokioMutex::new(CommandService::new(appHandle.clone())));
+      let logger = Logger::new(appHandle.clone());
+
+      let commandService = Arc::new(TokioMutex::new(CommandService::new(
+        appHandle.clone(),
+        logger.clone(),
+      )));
 
       {
         let commandServiceClone = commandService.clone();
         let appHandleClone = appHandle.clone();
+        let loggerClone = logger.clone();
         tauri::async_runtime::spawn(async move {
           let service = commandServiceClone.lock().await;
           if let Err(e) = service.initialize().await {
-            println!("Failed to initialize command service: {}", e);
+            loggerClone.error(&format!("Failed to initialize command service: {}", e));
             CommonHelper::emitUserError(
               &appHandleClone,
               "Failed to initialize voice commands. Some features may not work properly.",
@@ -81,7 +96,7 @@ pub fn run() {
       let initialSettings = match FileHelper::loadSettingsFromFile(&appHandle) {
         Ok(settings) => settings,
         Err(e) => {
-          println!("Failed to load settings from file: {}", e);
+          logger.error(&format!("Failed to load settings from file: {}", e));
           CommonHelper::emitUserError(
             &appHandle,
             "Unable to load your settings. Using default settings instead.",
@@ -94,25 +109,32 @@ pub fn run() {
       voiceConfig.setFromSettings(&initialSettingsClone);
       let settings = Arc::new(TokioMutex::new(initialSettings));
 
-      let ttsService = Arc::new(TokioMutex::new(TtsService::new(TtsConfig::default())));
+      let ttsService = Arc::new(TokioMutex::new({
+        TtsService::new(TtsConfig::default(), logger.clone())
+      }));
 
-      let aiService = Arc::new(TokioMutex::new(AiService::new(AiConfig::default())));
+      let aiService = Arc::new(TokioMutex::new({
+        AiService::new(AiConfig::default(), logger.clone())
+      }));
 
-      let vlmCommandService = Arc::new(TokioMutex::new(VlmCommandService::new(Some(
-        appHandle.clone(),
-      ))));
+      let vlmCommandService = Arc::new(TokioMutex::new({
+        VlmCommandService::new(Some(appHandle.clone()), logger.clone())
+      }));
 
-      let vlmService = Arc::new(TokioMutex::new(VlmService::new(
-        crate::models::vlm_config::VlmConfig::default(),
-      )));
+      let vlmService = Arc::new(TokioMutex::new({
+        VlmService::new(VlmConfig::default(), logger.clone())
+      }));
 
-      let sttService = Arc::new(TokioMutex::new(SttService::new(
-        SttConfig::default(),
-        voiceConfig.clone(),
-      )));
+      let sttService = Arc::new(TokioMutex::new({
+        SttService::new(SttConfig::default(), voiceConfig.clone(), logger.clone())
+      }));
 
-      let mut voiceService =
-        VoiceService::new(voiceConfig, commandService.clone(), sttService.clone());
+      let mut voiceService = VoiceService::new(
+        voiceConfig,
+        commandService.clone(),
+        sttService.clone(),
+        logger.clone(),
+      );
       voiceService.setFromSettings(&initialSettingsClone);
       voiceService.setServices(
         appHandle.clone(),
@@ -125,9 +147,12 @@ pub fn run() {
 
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
         voiceServiceArc.clone(),
+        logger.clone(),
       )));
+
       let commandController = Arc::new(TokioMutex::new(CommandController::new(
         commandService.clone(),
+        logger.clone(),
       )));
 
       let settingsService = Arc::new(SettingsService::new(
@@ -137,6 +162,7 @@ pub fn run() {
         aiService.clone(),
         vlmService.clone(),
         settings.clone(),
+        logger.clone(),
       ));
 
       {
@@ -150,13 +176,20 @@ pub fn run() {
       let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
         settingsService.clone(),
         aiService.clone(),
+        logger.clone(),
       )));
+
+      let subwindows = Arc::new(TokioMutex::new(HashSet::new()));
+      let appHandleClone = appHandle.clone();
 
       let appState = AppState {
         settingsController,
         voiceController,
         commandController,
         vlmService,
+        logger,
+        subwindows: subwindows.clone(),
+        appHandle: Arc::new(TokioMutex::new(appHandle.clone())),
       };
 
       let appHandle = app.handle().clone();
@@ -175,6 +208,27 @@ pub fn run() {
       });
 
       app.manage(appState);
+
+      if let Some(mainWindow) = app.get_webview_window("main") {
+        let subwindowsClone = subwindows.clone();
+
+        mainWindow.on_window_event(move |event| {
+          if let tauri::WindowEvent::CloseRequested { .. } = event {
+            let subwindowsClone = subwindowsClone.clone();
+            let appHandleClone = appHandleClone.clone();
+
+            tauri::async_runtime::spawn(async move {
+              let subwindows = subwindowsClone.lock().await;
+              for windowLabel in subwindows.iter() {
+                if let Some(window) = appHandleClone.get_webview_window(windowLabel) {
+                  let _ = window.close();
+                }
+              }
+            });
+          }
+        });
+      }
+
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
@@ -197,6 +251,8 @@ pub fn run() {
       listWindows,
       processVlmRequest,
       switchToVlmMode,
+      enableDebugWindow,
+      closeDebugWindow,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

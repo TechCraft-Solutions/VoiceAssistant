@@ -1,6 +1,9 @@
 /* sys lib */
 use async_trait::async_trait;
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 #[async_trait]
 #[allow(non_snake_case)]
 pub trait AiServiceTrait: Send + Sync {
@@ -10,5 +13,5 @@ pub trait AiServiceTrait: Send + Sync {
 
 #[allow(non_snake_case)]
 pub trait AiServiceFactory: Send + Sync {
-  fn createService(&self) -> Option<Box<dyn AiServiceTrait>>;
+  fn createService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>>;
 }

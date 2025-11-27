@@ -35,6 +35,7 @@ pub struct SettingsModel {
   pub listeningTimeoutSeconds: u64,
   pub listenToAppAudio: bool,
   pub showCharacterWindow: bool,
+  pub debugWindowEnabled: bool,
 }
 
 impl Default for SettingsModel {
@@ -64,6 +65,7 @@ impl Default for SettingsModel {
       listeningTimeoutSeconds: 30,
       listenToAppAudio: false,
       showCharacterWindow: false,
+      debugWindowEnabled: false,
     }
   }
 }
@@ -96,6 +98,7 @@ impl SettingsModel {
       "listeningTimeoutSeconds",
       "listenToAppAudio",
       "showCharacterWindow",
+      "debugWindowEnabled",
     ];
     keys
   }

@@ -1,6 +1,9 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 /* models */
 use crate::models::settings::SettingsModel;
 
@@ -302,76 +305,74 @@ impl AiConfig {
   }
 
   #[allow(non_snake_case)]
-  pub fn getGoogleGeminiService(&self) -> Option<Box<dyn AiServiceTrait>> {
-    self
-      .googleGeminiConfig
-      .as_ref()
-      .map(|config| Box::new(GoogleGeminiService::new(config.clone())) as Box<dyn AiServiceTrait>)
+  pub fn getGoogleGeminiService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
+    self.googleGeminiConfig.as_ref().map(|config| {
+      Box::new(GoogleGeminiService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
-  pub fn getOpenAiService(&self) -> Option<Box<dyn AiServiceTrait>> {
+  pub fn getOpenAiService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     // Placeholder - would need to implement OpenAI service
     None
   }
 
   #[allow(non_snake_case)]
-  pub fn getAnthropicService(&self) -> Option<Box<dyn AiServiceTrait>> {
+  pub fn getAnthropicService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     // Placeholder - would need to implement Anthropic service
     None
   }
 
   #[allow(non_snake_case)]
-  pub fn getGrokService(&self) -> Option<Box<dyn AiServiceTrait>> {
+  pub fn getGrokService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     // Placeholder - would need to implement Grok service
     None
   }
 
   #[allow(non_snake_case)]
-  pub fn getDeepseekService(&self) -> Option<Box<dyn AiServiceTrait>> {
+  pub fn getDeepseekService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     // Placeholder - would need to implement Deepseek service
     None
   }
 
   #[allow(non_snake_case)]
-  pub fn getQwenService(&self) -> Option<Box<dyn AiServiceTrait>> {
+  pub fn getQwenService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     // Placeholder - would need to implement Qwen service
     None
   }
 
   #[allow(non_snake_case)]
-  pub fn getLmStudioService(&self) -> Option<Box<dyn AiServiceTrait>> {
-    self
-      .lmStudioConfig
-      .as_ref()
-      .map(|config| Box::new(LmStudioService::new(config.clone())) as Box<dyn AiServiceTrait>)
+  pub fn getLmStudioService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
+    self.lmStudioConfig.as_ref().map(|config| {
+      Box::new(LmStudioService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
-  pub fn getOllamaService(&self) -> Option<Box<dyn AiServiceTrait>> {
+  pub fn getOllamaService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self
       .ollamaConfig
       .as_ref()
-      .map(|config| Box::new(OllamaService::new(config.clone())) as Box<dyn AiServiceTrait>)
+      .map(|config| Box::new(OllamaService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
   #[allow(non_snake_case)]
-  pub fn getCurrentService(&self) -> Option<Box<dyn AiServiceTrait>> {
+  pub fn getCurrentService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     match self.selectedProvider {
-      AiProvider::GoogleGemini => self.getGoogleGeminiService(),
-      AiProvider::OpenAI => self.getOpenAiService(),
-      AiProvider::Anthropic => self.getAnthropicService(),
-      AiProvider::Grok => self.getGrokService(),
-      AiProvider::Deepseek => self.getDeepseekService(),
-      AiProvider::Qwen => self.getQwenService(),
-      AiProvider::LmStudio => self.getLmStudioService(),
-      AiProvider::Ollama => self.getOllamaService(),
+      AiProvider::GoogleGemini => self.getGoogleGeminiService(logger),
+      AiProvider::OpenAI => self.getOpenAiService(logger),
+      AiProvider::Anthropic => self.getAnthropicService(logger),
+      AiProvider::Grok => self.getGrokService(logger),
+      AiProvider::Deepseek => self.getDeepseekService(logger),
+      AiProvider::Qwen => self.getQwenService(logger),
+      AiProvider::LmStudio => self.getLmStudioService(logger),
+      AiProvider::Ollama => self.getOllamaService(logger),
     }
   }
 }
 
 impl AiServiceFactory for AiConfig {
-  fn createService(&self) -> Option<Box<dyn AiServiceTrait>> {
-    self.getCurrentService()
+  fn createService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
+    self.getCurrentService(logger)
   }
 }

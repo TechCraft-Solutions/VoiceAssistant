@@ -39,7 +39,7 @@
               <mat-option [value]="null">Select a window...</mat-option>
               @for (window of windows; track window.id) {
                 <mat-option [value]="window.id"
-                  >{{ window.title }} ({{ window.app_name }})</mat-option
+                  >{{ window.title }} ({{ window.appName }})</mat-option
                 >
               }
             </mat-select>

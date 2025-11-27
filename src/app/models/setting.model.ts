@@ -28,4 +28,5 @@ export interface SettingsData {
   listeningTimeoutSeconds: number;
   listenToAppAudio: boolean;
   showCharacterWindow: boolean;
+  debugWindowEnabled?: boolean;
 }

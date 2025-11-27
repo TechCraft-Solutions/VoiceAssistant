@@ -3,7 +3,7 @@ use crate::AppState;
 use tauri::State;
 
 /* models */
-use crate::models::response::Response;
+use crate::models::response::{Response, Status};
 
 #[tauri::command]
 #[allow(non_snake_case)]
@@ -11,17 +11,52 @@ pub async fn startVoiceRecognition(
   state: State<'_, AppState>,
   listenToAppAudio: Option<bool>,
 ) -> Result<Response, String> {
+  let logger = state.logger.clone();
+  logger.debug(&format!(
+    "Route: Starting voice recognition, listenToAppAudio: {}",
+    listenToAppAudio.unwrap_or(false)
+  ));
+
   let controller = state.voiceController.lock().await;
-  Ok(
-    controller
-      .startVoiceRecognitionWithAudioMode(listenToAppAudio.unwrap_or(false))
-      .await,
-  )
+  let result = controller
+    .startVoiceRecognitionWithAudioMode(listenToAppAudio.unwrap_or(false))
+    .await;
+
+  if result.status == Status::Success {
+    logger.success(&format!(
+      "Route: Voice recognition started - {}",
+      result.message
+    ));
+  } else {
+    logger.error(&format!(
+      "Route: Failed to start voice recognition - {}",
+      result.message
+    ));
+  }
+
+  Ok(result)
 }
 
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn stopVoiceRecognition(state: State<'_, AppState>) -> Result<Response, String> {
+  let logger = state.logger.clone();
+  logger.debug("Route: Stopping voice recognition");
+
   let controller = state.voiceController.lock().await;
-  Ok(controller.stopVoiceRecognition().await)
+  let result = controller.stopVoiceRecognition().await;
+
+  if result.status == Status::Success {
+    logger.success(&format!(
+      "Route: Voice recognition stopped - {}",
+      result.message
+    ));
+  } else {
+    logger.error(&format!(
+      "Route: Failed to stop voice recognition - {}",
+      result.message
+    ));
+  }
+
+  Ok(result)
 }

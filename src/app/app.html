@@ -1,6 +1,10 @@
 <div class="flex flex-col">
   <router-outlet />
+  @if (showBottomNav) {
+    <app-bottom-nav />
+  }
 </div>
-<app-bottom-nav />
 
-<app-notification />
+@if (showNotifications) {
+  <app-notification />
+}

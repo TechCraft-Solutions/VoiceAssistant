@@ -14,71 +14,35 @@ finish-args:
   - --share=ipc
   - --share=network
   - --filesystem=home
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
   - --env=LD_LIBRARY_PATH=/app/lib
 
 modules:
-  - name: vosk
+  - name: vosk-local
     buildsystem: simple
     build-options:
       build-args:
         - --share=network
     build-commands:
+      - curl -L https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-linux-x86_64-0.3.45.zip -o vosk.zip
+      - unzip vosk.zip
       - mkdir -p /app/lib
-      - cp libvosk.so /app/lib/libvosk.so
+      - cp vosk-linux-x86_64-0.3.45/libvosk.so /app/lib/libvosk.so
       - chmod 755 /app/lib/libvosk.so
     sources:
-      - type: archive
+      - type: file
         url: https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-linux-x86_64-0.3.45.zip
         sha256: bbdc8ed85c43979f6443142889770ea95cbfbc56cffb5c5dcd73afa875c5fbb2
-        strip-components: 1
 
   - name: voice-assistant
     buildsystem: simple
-    build-options:
-      build-args:
-        - --share=network
-      append-path: /app/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
-      env:
-        PATH: /app/bin:/usr/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin
-        CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-        BUN_INSTALL: /run/build/voice-assistant/bun-install
-        VOSK_SO_PATH: /app/lib
-        LD_LIBRARY_PATH: /app/lib:$LD_LIBRARY_PATH
-        LIBRARY_PATH: /app/lib
-        PKG_CONFIG_PATH: /app/lib/pkgconfig
-        PKG_CONFIG_LIBDIR: /app/lib/pkgconfig
     build-commands:
-      # Install bun from official website using the environment variable
-      - curl -fsSL https://bun.sh/install | bash
-      # Create a helper script to ensure bun is in PATH for all commands and include speech-dispatcher libraries
-      - |
-        cat > build-app.sh << 'EOF'
-        #!/bin/bash
-        export PATH="$BUN_INSTALL/bin:/usr/bin:/bin:/usr/sbin:/sbin:/app/bin:/usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin"
-        export PKG_CONFIG_PATH="/app/lib/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig:$PKG_CONFIG_PATH"
-        export LD_LIBRARY_PATH="/app/lib:/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH"
-        export LIBRARY_PATH="/app/lib:/usr/lib/x86_64-linux-gnu:$LIBRARY_PATH"
-        export PKG_CONFIG_LIBDIR="/app/lib/pkgconfig:/usr/lib/pkgconfig"
-
-        echo "PATH is: $PATH"
-        echo "PKG_CONFIG_PATH is: $PKG_CONFIG_PATH"
-        which bun && echo "bun found at: $(which bun)" && bun --version
-
-        # Install dependencies and generate the Tauri configuration
-        bun install --frozen-lockfile
-
-        # Build the Tauri app using the tauri CLI through bun run - but this time bun should be accessible
-        cd src-tauri
-        bun run tauri build
-        cd ..
-        EOF
-      - chmod +x build-app.sh
-      - ./build-app.sh
-      # Metadata
-      - install -Dm644 flatpak/com.tcs.voice-assistant.desktop /app/share/applications/com.tcs.voice-assistant.desktop
-      - install -Dm644 flatpak/com.tcs.voice-assistant.metainfo.xml /app/share/metainfo/com.tcs.voice-assistant.metainfo.xml
       # Binary
       - install -Dm755 src-tauri/target/release/voice-assistant /app/bin/voice-assistant
+      # Metadata
+      - install -Dm644 com.tcs.voice-assistant.desktop /app/share/applications/com.tcs.voice-assistant.desktop
+      - install -Dm644 com.tcs.voice-assistant.metainfo.xml /app/share/metainfo/com.tcs.voice-assistant.metainfo.xml
       # Icons
       - |
         for size in 128x128 256x256; do
@@ -87,20 +51,16 @@ modules:
       - install -Dm644 src-tauri/icons/icon.png /app/share/icons/hicolor/scalable/apps/com.tcs.voice-assistant.svg
 
     sources:
+      - type: file
+        path: com.tcs.voice-assistant.desktop
+      - type: file
+        path: com.tcs.voice-assistant.metainfo.xml
       - type: dir
-        path: ".."
-        skip:
-          - .git
-          - node_modules
-          - .angular
-          - .flatpak-builder
-          - build-dir
-          - flatpak/.flatpak-builder
-          - flatpak/build-dir
-          - target
-          - src-tauri/target
-          - dist
-          - coverage
+        path: "../src-tauri/icons"
+        dest: "src-tauri/icons"
+      - type: dir
+        path: "../src-tauri/target/release"
+        dest: "src-tauri/target/release"
 
     cleanup:
       - /share/man

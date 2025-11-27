@@ -9,19 +9,13 @@ import { MatRadioModule } from "@angular/material/radio";
 import { MatSelectModule } from "@angular/material/select";
 
 /* models */
-import { Response } from "@models/response.model";
-import { SettingsData } from "@models/setting.model";
+import { WindowInfo } from "@models/window.model"; 
 
 /* services */
 import { VlmService } from "@services/vlm.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
 
-interface WindowInfo {
-  id: number;
-  title: string;
-  app_name: string;
-}
 
 @Component({
   selector: "app-vlm",

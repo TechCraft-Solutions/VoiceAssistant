@@ -17,35 +17,9 @@ jobs:
             args: ""
 
     runs-on: ${{ matrix.platform }}
-    env:
-      NAME_APP: voice-assistant
-      APP_HOME_FOLDER: VoiceAssistant
-      MONGODB_URI: ${{ secrets.MONGODB_URI }}
-      MONGODB_NAME: VoiceAssistant
-      JWT_SECRET: ${{ secrets.JWT_SECRET }}
-      JSONDB_NAME: voice_assistant_db
-      SMTP_USERNAME: rusnakdima03@gmail.com
-      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-      SMTP_SERVER: smtp.gmail.com
-      SMTP_PORT: 587
-      RESET_TOKEN_EXPIRY_HOURS: 1
 
     steps:
       - uses: actions/checkout@v4
-
-      - name: Create .env file
-        run: |
-          echo "NAME_APP=voice-assistant" > src-tauri/.env
-          echo "APP_HOME_FOLDER=VoiceAssistant" >> src-tauri/.env
-          echo "MONGODB_URI=${{ secrets.MONGODB_URI }}" >> src-tauri/.env
-          echo "MONGODB_NAME=VoiceAssistant" >> src-tauri/.env
-          echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> src-tauri/.env
-          echo "JSONDB_NAME=voice_assistant_db" >> src-tauri/.env
-          echo "SMTP_USERNAME=rusnakdima03@gmail.com" >> src-tauri/.env
-          echo "SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}" >> src-tauri/.env
-          echo "SMTP_SERVER=smtp.gmail.com" >> src-tauri/.env
-          echo "SMTP_PORT=587" >> src-tauri/.env
-          echo "RESET_TOKEN_EXPIRY_HOURS=1" >> src-tauri/.env
 
       - name: Free up disk space
         run: |
@@ -107,15 +81,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Install pnpm
-        run: |
-          npm i -g pnpm
-
-      - name: Setup node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: lts/*
-          cache: "pnpm"
+          node-version: "22"
+
+      - name: Setup bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -130,7 +104,7 @@ jobs:
           workspaces: "./src-tauri -> target"
 
       - name: Install frontend dependencies
-        run: pnpm install
+        run: bun install
 
       - name: Clean up before build
         run: |
@@ -180,46 +154,17 @@ jobs:
               -dname "CN=Dmitriy303, OU=TCS, O=TechCraft Solutions, L=New York, ST=Washington, C=US"
           fi
 
-      - name: Build Android APK (Release)
+      - name: Build APK
         run: |
-          echo "Building release APK..."
-          df -h
-          chmod +x ./build-optimized.sh
-          FORCE_BUILD=true ./build-optimized.sh build android-apk release
+          echo "Building APK..."
+          chmod +x ./scripts/build-optimized.sh
+          FORCE_BUILD=true ./scripts/build-optimized.sh build android release
 
-      - name: Clean up after release build
-        run: |
-          echo "Cleaning up after release build..."
-          # Only clean release artifacts, preserve incremental cache
-          rm -rf src-tauri/target/release/
-          rm -rf ~/.gradle/caches/transforms-*
-          df -h
-
-      - name: Build Android AAB
-        run: |
-          echo "Building AAB..."
-          chmod +x ./build-optimized.sh
-          FORCE_BUILD=true ./build-optimized.sh build android-aab release
-
-      - name: Clean up after AAB build
-        run: |
-          echo "Cleaning up after AAB build..."
-          # Only clean release artifacts, preserve incremental cache
-          rm -rf src-tauri/target/release/
-          rm -rf ~/.gradle/caches/transforms-*
-          df -h
-
-      - name: Build Debug APK (for testing)
-        run: |
-          echo "Building debug APK..."
-          chmod +x ./build-optimized.sh
-          FORCE_BUILD=true ./build-optimized.sh build android-apk release
-
-      - name: Upload Debug APK artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: android-debug-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/universal/debug/*.apk
+          name: android-apk
+          path: src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4

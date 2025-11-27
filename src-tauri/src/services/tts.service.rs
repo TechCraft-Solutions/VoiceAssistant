@@ -12,18 +12,23 @@ use crate::models::{response::Response, settings::SettingsModel, tts_config::Tts
 /* traits */
 use crate::traits::tts::TtsServiceFactory;
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 #[allow(non_snake_case)]
 pub struct TtsService {
   config: TtsConfig,
   currentProcess: Arc<Mutex<Option<std::process::Child>>>,
+  logger: Logger,
 }
 
 impl TtsService {
   #[allow(non_snake_case)]
-  pub fn new(config: TtsConfig) -> Self {
+  pub fn new(config: TtsConfig, logger: Logger) -> Self {
     TtsService {
       config,
       currentProcess: Arc::new(Mutex::new(None)),
+      logger,
     }
   }
 
@@ -67,10 +72,17 @@ impl TtsService {
 
   #[allow(non_snake_case)]
   pub async fn playAudioFile(&self, path: &str) -> Result<(), String> {
+    self
+      .logger
+      .debug(&format!("TTS Service: Playing audio file: {}", path));
+
     if let Some(mut child) = self.currentProcess.lock().unwrap().take() {
       if let Ok(_) = child.kill() {
         let _ = child.wait();
       }
+      self
+        .logger
+        .debug("TTS Service: Killed existing audio process");
     }
 
     tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
@@ -81,28 +93,58 @@ impl TtsService {
       .stdout(std::process::Stdio::null())
       .stderr(std::process::Stdio::null())
       .spawn()
-      .map_err(|e| format!("Failed to spawn aplay: {}", e))?;
+      .map_err(|e| {
+        self
+          .logger
+          .error(&format!("TTS Service: Failed to spawn aplay: {}", e));
+        format!("Failed to spawn aplay: {}", e)
+      })?;
 
     *self.currentProcess.lock().unwrap() = Some(process);
+
+    self.logger.success(&format!(
+      "TTS Service: Successfully started playing audio file: {}",
+      path
+    ));
 
     Ok(())
   }
 
   #[allow(non_snake_case)]
   pub async fn speak(&mut self, data: &str, typeSpeak: &str) -> Response {
+    self.logger.debug(&format!(
+      "TTS Service: Starting to speak, type: {}, data length: {} characters",
+      typeSpeak,
+      data.len()
+    ));
+
     if let Some(mut child) = self.currentProcess.lock().unwrap().take() {
       if let Ok(_) = child.kill() {
         let _ = child.wait();
       }
+      self
+        .logger
+        .debug("TTS Service: Killed existing audio process before speaking");
     }
 
     match typeSpeak {
       "file" => match self.playAudioFile(data).await {
-        Ok(()) => Response::success("Successfully played file.".to_string(), Value::Null),
-        Err(e) => Response::error(format!("Failed to play file: {}", e)),
+        Ok(()) => {
+          self.logger.success(&format!(
+            "TTS Service: Successfully played audio file: {}",
+            data
+          ));
+          Response::success("Successfully played file.".to_string(), Value::Null)
+        }
+        Err(e) => {
+          self
+            .logger
+            .error(&format!("TTS Service: Failed to play file: {}", e));
+          Response::error(format!("Failed to play file: {}", e))
+        }
       },
       "text" => {
-        if let Some(mut service) = self.config.createService() {
+        if let Some(mut service) = self.config.createService(self.logger.clone()) {
           let tempFile = format!(
             "/tmp/voice_assistant/chat_{}.wav",
             std::time::SystemTime::now()
@@ -117,8 +159,17 @@ impl TtsService {
                 match Self::getWavDuration(&tempFile) {
                   Ok(duration) => {
                     tokio::spawn(Self::scheduleFileDeletion(tempFile.clone(), duration));
+                    self.logger.success(&format!(
+                      "TTS Service: Successfully played {} TTS audio with duration {} seconds",
+                      service.getProviderName(),
+                      duration
+                    ));
                   }
                   Err(e) => {
+                    self.logger.error(&format!(
+                      "TTS Service: Failed to get WAV duration: {}, deleting immediately",
+                      e
+                    ));
                     eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
                     let _ = std::fs::remove_file(&tempFile);
                   }
@@ -131,33 +182,64 @@ impl TtsService {
                   Value::Null,
                 )
               }
-              Err(e) => Response::error(format!("Failed to play TTS file: {}", e)),
+              Err(e) => {
+                self
+                  .logger
+                  .error(&format!("TTS Service: Failed to play TTS file: {}", e));
+                Response::error(format!("Failed to play TTS file: {}", e))
+              }
             },
-            Err(e) => Response::error(format!(
-              "Failed to generate {} TTS audio: {}",
-              service.getProviderName(),
-              e
-            )),
+            Err(e) => {
+              self.logger.error(&format!(
+                "Failed to generate {} TTS audio: {}",
+                service.getProviderName(),
+                e
+              ));
+              Response::error(format!(
+                "Failed to generate {} TTS audio: {}",
+                service.getProviderName(),
+                e
+              ))
+            }
           }
         } else {
+          self.logger.error("TTS Service: TTS service not configured");
           Response::error("TTS service not configured.".to_string())
         }
       }
-      _ => Response::error(format!("Invalid speak type: {}", typeSpeak)),
+      _ => {
+        self
+          .logger
+          .error(&format!("TTS Service: Invalid speak type: {}", typeSpeak));
+        Response::error(format!("Invalid speak type: {}", typeSpeak))
+      }
     }
   }
 
   #[allow(non_snake_case)]
   pub fn stopSpeech(&self) {
+    self.logger.debug("TTS Service: Stopping speech");
+
     let mut locked = self.currentProcess.lock().unwrap();
     if let Some(child) = locked.as_mut() {
       match child.kill() {
         Ok(()) => {
           let _ = child.wait();
+          self
+            .logger
+            .success("TTS Service: Successfully stopped speech");
         }
-        Err(e) => eprintln!("Failed to kill audio process: {}", e),
+        Err(e) => {
+          self
+            .logger
+            .error(&format!("TTS Service: Failed to kill audio process: {}", e));
+          eprintln!("Failed to kill audio process: {}", e);
+        }
       }
     } else {
+      self
+        .logger
+        .debug("TTS Service: No active audio process to stop");
       println!("No active audio process to stop");
     }
     *locked = None;
@@ -165,23 +247,50 @@ impl TtsService {
 
   #[allow(non_snake_case)]
   pub fn cleanupFinishedProcesses(&self) {
+    self
+      .logger
+      .debug("TTS Service: Cleaning up finished processes");
+
     let mut locked = self.currentProcess.lock().unwrap();
     if let Some(child) = locked.as_mut() {
       match child.try_wait() {
         Ok(Some(_)) => {
+          self
+            .logger
+            .debug("TTS Service: Process finished, cleaning up");
           *locked = None;
         }
-        Ok(None) => {}
+        Ok(None) => {
+          self.logger.debug("TTS Service: Process still running");
+        }
         Err(e) => {
+          self.logger.error(&format!(
+            "TTS Service: Error checking process status: {}",
+            e
+          ));
           eprintln!("Error checking process status: {}", e);
           *locked = None;
         }
       }
+    } else {
+      self
+        .logger
+        .debug("TTS Service: No active process to clean up");
     }
   }
 
   #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+    self.logger.debug(&format!(
+      "TTS Service: Updating configuration from settings, selected TTS: {}",
+      settings.selectedTTS
+    ));
+
     self.config.setFromSettings(settings);
+
+    self.logger.success(&format!(
+      "TTS Service: Configuration updated successfully, new provider: {}",
+      settings.selectedTTS
+    ));
   }
 }

@@ -5,24 +5,41 @@ use tauri::{AppHandle, Emitter};
 /* models */
 use crate::models::response::Response;
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 #[allow(non_snake_case)]
 pub struct VlmCommandService {
   app_handle: Option<AppHandle>,
+  logger: Logger,
 }
 
 impl VlmCommandService {
   #[allow(non_snake_case)]
-  pub fn new(app_handle: Option<AppHandle>) -> Self {
-    VlmCommandService { app_handle }
+  pub fn new(app_handle: Option<AppHandle>, logger: Logger) -> Self {
+    VlmCommandService { app_handle, logger }
   }
 
   #[allow(non_snake_case)]
   pub async fn executeCommand(&self, command: &str) -> Response {
+    self.logger.debug(&format!(
+      "VLM Command Service: Starting command execution with input: {}",
+      &command[..std::cmp::min(command.len(), 100)]
+    ));
+
     let cleanedCommand = self.extractCommand(command);
 
     if cleanedCommand.is_empty() {
+      self
+        .logger
+        .error("VLM Command Service: No executable command found in response");
       return Response::error("No executable command found in response".to_string());
     }
+
+    self.logger.debug(&format!(
+      "VLM Command Service: Extracted command: {}",
+      cleanedCommand
+    ));
 
     let result = self.runCommand(&cleanedCommand).await;
 
@@ -38,6 +55,11 @@ impl VlmCommandService {
             }),
           );
         }
+
+        self.logger.success(&format!(
+          "VLM Command Service: Successfully executed command: {}",
+          cleanedCommand
+        ));
 
         Response::success(
           format!("Command executed successfully: {}", cleanedCommand),
@@ -55,6 +77,11 @@ impl VlmCommandService {
             }),
           );
         }
+
+        self.logger.error(&format!(
+          "VLM Command Service: Command execution failed: {}",
+          e
+        ));
 
         Response::error(format!("Command execution failed: {}", e))
       }

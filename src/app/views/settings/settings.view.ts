@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 
@@ -20,6 +20,7 @@ import { LocalModel } from "@models/setting.model";
 import { ThemeService } from "@services/theme.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
+import { DebugService } from "@services/debug.service";
 
 @Component({
   selector: "app-settings",
@@ -93,16 +94,43 @@ export class Settings implements OnInit {
   listeningTimeoutSeconds: number = 30;
   listenToAppAudio: boolean = false;
   showCharacterWindow: boolean = false;
+  debugWindowEnabled: boolean = false;
+
+  private settingsSubscription: any = null;
 
   constructor(
     private themeService: ThemeService,
     private voiceService: VoiceService,
-    private settingsService: SettingsService
+    private settingsService: SettingsService,
+    private debugService: DebugService,
+    private cdr: ChangeDetectorRef
   ) {}
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.currentTheme = this.themeService.getCurrentTheme();
     this.loadSettingsFromBackend();
+    await this.startSettingsSubscription();
+  }
+
+  async startSettingsSubscription(): Promise<void> {
+    if ((window as any).__TAURI__) {
+      const { emit, listen } = await import("@tauri-apps/api/event");
+
+      this.settingsSubscription = await listen("settings-changed", async (event: any) => {
+        const settings = event.payload;
+        if (settings && typeof settings === "object") {
+          this.debugWindowEnabled = settings.debugWindowEnabled || false;
+
+          this.cdr.detectChanges();
+        }
+      });
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.settingsSubscription) {
+      this.settingsSubscription();
+    }
   }
 
   async loadSettingsFromBackend(): Promise<void> {
@@ -132,6 +160,11 @@ export class Settings implements OnInit {
     this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     this.listenToAppAudio = settings.listenToAppAudio;
     this.showCharacterWindow = settings.showCharacterWindow;
+    this.debugWindowEnabled = settings.debugWindowEnabled || false;
+
+    this.themeService.initializeTheme(settings.currentTheme);
+    this.currentTheme = settings.currentTheme;
+
     this.updateIndices();
     await this.loadOllamaModels();
   }
@@ -226,7 +259,7 @@ export class Settings implements OnInit {
   }
 
   async sendSettingsToBackend(): Promise<Response> {
-    return this.settingsService.saveSettings({
+    const settingsResponse = this.settingsService.saveSettings({
       currentTheme: this.currentTheme,
       selectedAI: this.selectedAI,
       selectedVlm: this.selectedVlm,
@@ -251,7 +284,16 @@ export class Settings implements OnInit {
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
       listenToAppAudio: this.listenToAppAudio,
       showCharacterWindow: this.showCharacterWindow,
+      debugWindowEnabled: this.debugWindowEnabled,
     });
+
+    if ((window as any).__TAURI__) {
+      const { emit } = await import("@tauri-apps/api/event");
+      const settings = await this.settingsService.loadSettings();
+      await emit("settings-changed", settings);
+    }
+
+    return settingsResponse;
   }
 
   async openFolderDialog(): Promise<void> {
@@ -265,6 +307,40 @@ export class Settings implements OnInit {
       }
     } catch (error) {
       console.error("Error opening folder dialog:", error);
+    }
+  }
+
+  async toggleDebugWindow(): Promise<void> {
+    const previousState = this.debugWindowEnabled;
+    this.debugWindowEnabled = !this.debugWindowEnabled;
+    await this.sendSettingsToBackend();
+
+    if (this.debugWindowEnabled) {
+      try {
+        await this.debugService.openDebugWindow();
+      } catch (error) {
+        console.error("Error opening debug window:", error);
+      }
+    } else if (!this.debugWindowEnabled && previousState) {
+      try {
+        await this.debugService.closeDebugWindow();
+      } catch (error) {
+        console.error("Error closing debug window:", error);
+      }
+    }
+  }
+
+  async openTtsFolderDialog(): Promise<void> {
+    try {
+      const selected = await this.settingsService.openFolderDialog(
+        this.localTtsAddress || undefined
+      );
+      if (selected) {
+        this.localTtsAddress = selected;
+        await this.onSettingChange();
+      }
+    } catch (error) {
+      console.error("Error opening TTS folder dialog:", error);
     }
   }
 }

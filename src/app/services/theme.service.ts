@@ -10,16 +10,10 @@ export class ThemeService {
 
   constructor(rendererFactory: RendererFactory2) {
     this.renderer = rendererFactory.createRenderer(null, null);
-    this.loadTheme();
   }
 
-  private loadTheme(): void {
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme === "dark") {
-      this.setTheme("dark");
-    } else {
-      this.setTheme("light");
-    }
+  initializeTheme(theme: "light" | "dark"): void {
+    this.setTheme(theme);
   }
 
   setTheme(theme: "light" | "dark"): void {

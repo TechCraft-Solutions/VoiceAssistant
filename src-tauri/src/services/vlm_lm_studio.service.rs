@@ -9,22 +9,30 @@ use crate::models::vlm_config::VlmLmStudioConfig;
 /* traits */
 use crate::traits::vlm::VlmServiceTrait;
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 pub struct VlmLmStudioService {
   client: Client,
   config: VlmLmStudioConfig,
+  logger: Logger,
 }
 
 impl VlmLmStudioService {
   #[allow(non_snake_case)]
-  pub fn new(config: VlmLmStudioConfig) -> Self {
+  pub fn new(config: VlmLmStudioConfig, logger: Logger) -> Self {
     VlmLmStudioService {
       client: Client::new(),
       config,
+      logger,
     }
   }
 
   #[allow(non_snake_case)]
   async fn generateWithImage(&self, prompt: &str, image_data: &str) -> Result<String, String> {
+    self.logger.debug(&format!("VLM LM Studio Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
+      prompt.len(), image_data.len()));
+
     let apiUrl = format!("{}/v1/chat/completions", self.config.address);
 
     let requestBody = serde_json::json!({
@@ -50,24 +58,42 @@ impl VlmLmStudioService {
       "max_tokens": 500
     });
 
+    self
+      .logger
+      .debug("VLM LM Studio Service: Sending request to LM Studio VLM API");
+
     let response = self
       .client
       .post(&apiUrl)
       .json(&requestBody)
       .send()
       .await
-      .map_err(|e| format!("Failed to send request to LM Studio VLM: {}", e))?;
+      .map_err(|e| {
+        self.logger.error(&format!(
+          "VLM LM Studio Service: Failed to send request to LM Studio VLM: {}",
+          e
+        ));
+        format!("Failed to send request to LM Studio VLM: {}", e)
+      })?;
 
     if response.status().is_success() {
-      let jsonResponse: Value = response
-        .json()
-        .await
-        .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
+      let jsonResponse: Value = response.json().await.map_err(|e| {
+        self.logger.error(&format!(
+          "VLM LM Studio Service: Failed to parse JSON response: {}",
+          e
+        ));
+        format!("Failed to parse JSON response: {}", e)
+      })?;
 
       let text = jsonResponse["choices"][0]["message"]["content"]
         .as_str()
         .ok_or("Missing text in response")?
         .to_string();
+
+      self.logger.success(&format!(
+        "VLM LM Studio Service: Successfully generated text of {} characters",
+        text.len()
+      ));
 
       Ok(text)
     } else {
@@ -76,6 +102,11 @@ impl VlmLmStudioService {
         .text()
         .await
         .unwrap_or_else(|_| "Unknown error".to_string());
+
+      self.logger.error(&format!(
+        "VLM LM Studio Service: LM Studio VLM API returned an error: Status {} - {}",
+        status, errorText
+      ));
       Err(format!(
         "LM Studio VLM API returned an error: Status {} - {}",
         status, errorText

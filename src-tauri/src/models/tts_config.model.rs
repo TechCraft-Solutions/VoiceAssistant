@@ -1,6 +1,9 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 
+/* helpers */
+use crate::helpers::debug_logger::Logger;
+
 /* models */
 use crate::models::settings::SettingsModel;
 
@@ -132,40 +135,38 @@ impl TtsConfig {
   }
 
   #[allow(non_snake_case)]
-  pub fn getCharacterAiServiceBox(&self) -> Option<Box<dyn TtsServiceTrait>> {
+  pub fn getCharacterAiServiceBox(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     self.characterAiConfig.as_ref().map(|config| {
-      Box::new(CharacterAiTtsService::new(config.clone())) as Box<dyn TtsServiceTrait>
+      Box::new(CharacterAiTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
     })
   }
 
   #[allow(non_snake_case)]
-  pub fn getGoogleTtsServiceBox(&self) -> Option<Box<dyn TtsServiceTrait>> {
-    self
-      .googleConfig
-      .as_ref()
-      .map(|config| Box::new(GoogleTtsService::new(config.clone())) as Box<dyn TtsServiceTrait>)
+  pub fn getGoogleTtsServiceBox(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
+    self.googleConfig.as_ref().map(|config| {
+      Box::new(GoogleTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
-  pub fn getLocalTtsServiceBox(&self) -> Option<Box<dyn TtsServiceTrait>> {
-    self
-      .localConfig
-      .as_ref()
-      .map(|config| Box::new(LocalTtsService::new(config.clone())) as Box<dyn TtsServiceTrait>)
+  pub fn getLocalTtsServiceBox(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
+    self.localConfig.as_ref().map(|config| {
+      Box::new(LocalTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
-  pub fn getCurrentService(&self) -> Option<Box<dyn TtsServiceTrait>> {
+  pub fn getCurrentService(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     match self.selectedProvider {
-      TtsProvider::Google => self.getGoogleTtsServiceBox(),
-      TtsProvider::Local => self.getLocalTtsServiceBox(),
-      TtsProvider::CharacterAi => self.getCharacterAiServiceBox(),
+      TtsProvider::Google => self.getGoogleTtsServiceBox(logger),
+      TtsProvider::Local => self.getLocalTtsServiceBox(logger),
+      TtsProvider::CharacterAi => self.getCharacterAiServiceBox(logger),
     }
   }
 }
 
 impl TtsServiceFactory for TtsConfig {
-  fn createService(&self) -> Option<Box<dyn TtsServiceTrait>> {
-    self.getCurrentService()
+  fn createService(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
+    self.getCurrentService(logger)
   }
 }

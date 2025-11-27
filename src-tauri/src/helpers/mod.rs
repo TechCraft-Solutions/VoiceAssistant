@@ -7,5 +7,11 @@ pub mod common;
 #[path = "screenshot.helper.rs"]
 pub mod screenshot;
 
+#[path = "window.helper.rs"]
+pub mod window_helper;
+
 #[path = "audio_loopback.helper.rs"]
 pub mod audio_loopback;
+
+#[path = "debug_logger.helper.rs"]
+pub mod debug_logger;
