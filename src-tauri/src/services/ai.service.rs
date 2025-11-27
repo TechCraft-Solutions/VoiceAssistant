@@ -26,7 +26,7 @@ impl AiService {
       prompt.len()
     ));
 
-    if let Some(service) = self.config.createService() {
+    if let Some(service) = self.config.createService(self.logger.clone()) {
       let providerName = service.getProviderName();
 
       match service.generateText(prompt).await {
