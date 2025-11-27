@@ -37,7 +37,7 @@ pub trait CommandExecutor: Send + Sync {
   async fn execute(
     &self,
     command: &Command,
-    app_handle: &AppHandle,
+    appHandle: &AppHandle,
   ) -> Result<CommandExecutionResult, String>;
   fn canExecute(&self, command_type: &str) -> bool;
   fn supportedPlatforms(&self) -> Vec<&'static str>;
@@ -551,7 +551,7 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
   async fn execute(
     &self,
     command: &Command,
-    app_handle: &AppHandle,
+    appHandle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
@@ -564,17 +564,17 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
       | "switch_to_normal_mode" => Ok(()),
       "show_character" => {
         let mut settings = SettingsModel::default();
-        if let Ok(currentSettings) = FileHelper::loadSettingsFromFile(app_handle) {
+        if let Ok(currentSettings) = FileHelper::loadSettingsFromFile(appHandle) {
           settings = currentSettings;
         }
         settings.showCharacterWindow = true;
 
-        if let Err(e) = FileHelper::saveSettingsToFile(app_handle, &settings) {
+        if let Err(e) = FileHelper::saveSettingsToFile(appHandle, &settings) {
           eprintln!("Error updating settings to show character window: {}", e);
           return Err(e.to_string());
         }
 
-        if let Err(e) = createCharacterWindow(app_handle.clone()).await {
+        if let Err(e) = createCharacterWindow(appHandle.clone()).await {
           eprintln!("Error creating character window: {}", e);
         }
         if let Err(e) = showCharacterWindow().await {
@@ -584,12 +584,12 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
       }
       "hide_character" => {
         let mut settings = SettingsModel::default();
-        if let Ok(currentSettings) = FileHelper::loadSettingsFromFile(app_handle) {
+        if let Ok(currentSettings) = FileHelper::loadSettingsFromFile(appHandle) {
           settings = currentSettings;
         }
         settings.showCharacterWindow = false;
 
-        if let Err(e) = FileHelper::saveSettingsToFile(app_handle, &settings) {
+        if let Err(e) = FileHelper::saveSettingsToFile(appHandle, &settings) {
           eprintln!("Error updating settings to hide character window: {}", e);
           return Err(e.to_string());
         }
@@ -781,7 +781,7 @@ impl CommandService {
           ));
 
           if let Some(executor) = self.executors.get(&command.commandType) {
-            match executor.execute(&command).await {
+            match executor.execute(&command, &context.appHandle).await {
               Ok(result) => {
                 self.logger.success(&format!(
                   "Command Service: Successfully executed command '{}', success: {}",
@@ -1100,7 +1100,6 @@ impl CommandService {
       return Err(e);
     }
 
-    // Update the cache
     *self.commandsCache.lock().unwrap() = commands.clone();
 
     self.logger.success(&format!(

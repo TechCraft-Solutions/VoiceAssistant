@@ -72,7 +72,7 @@ impl Default for SettingsModel {
 
 impl SettingsModel {
   #[allow(non_snake_case)]
-  pub fn getKeys(&self) -> [&'static str; 24] {
+  pub fn getKeys(&self) -> [&'static str; 25] {
     let keys = [
       "currentTheme",
       "selectedAI",
