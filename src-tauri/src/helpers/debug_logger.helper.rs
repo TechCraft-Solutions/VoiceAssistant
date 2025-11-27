@@ -38,8 +38,6 @@ impl Logger {
         },
       );
     }
-
-    let _ = self.appHandle.emit_to("debug", "app-log", logEntry.clone());
   }
 
   pub fn debug(&self, message: &str) {

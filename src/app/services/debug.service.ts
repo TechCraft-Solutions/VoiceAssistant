@@ -30,12 +30,9 @@ export class DebugService {
   }
 
   public async startLogListening(callback: (event: Event<any>) => void): Promise<void> {
-    try {
-      this.eventUnlisten = await listen("app-log", callback);
-    } catch (error) {
-      console.error("Failed to start log listening:", error);
-      throw error;
-    }
+    this.stopLogListening();
+
+    this.eventUnlisten = await listen("app-log", callback);
   }
 
   public stopLogListening(): void {
