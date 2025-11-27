@@ -120,7 +120,6 @@ pub async fn createDebugWindow(appHandle: &AppHandle) -> Result<(), Box<dyn std:
 
           let _ = settingsController.saveSettings(settings.clone()).await;
 
-          // Log the change instead of emitting settings-changed
           let logger = appState.logger.clone();
           logger.info("Debug window closed - debug window enabled state updated");
         }
