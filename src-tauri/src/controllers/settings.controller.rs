@@ -93,7 +93,7 @@ impl SettingsController {
         ollamaConfig.address
       ));
 
-      let ollamaService = OllamaService::new(ollamaConfig.clone());
+      let ollamaService = OllamaService::new(ollamaConfig.clone(), self.logger.clone());
       let result = ollamaService.getAvailableModels().await;
       match &result {
         Ok(models) => self.logger.success(&format!(
