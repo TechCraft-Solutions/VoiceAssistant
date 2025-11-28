@@ -40,3 +40,6 @@ pub mod vlm_command;
 pub mod vlm_google_gemini;
 #[path = "vlm_lm_studio.service.rs"]
 pub mod vlm_lm_studio;
+
+#[path = "debug_window.service.rs"]
+pub mod debug_window;

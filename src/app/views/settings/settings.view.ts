@@ -311,23 +311,8 @@ export class Settings implements OnInit {
   }
 
   async toggleDebugWindow(): Promise<void> {
-    const previousState = this.debugWindowEnabled;
     this.debugWindowEnabled = !this.debugWindowEnabled;
     await this.sendSettingsToBackend();
-
-    if (this.debugWindowEnabled) {
-      try {
-        await this.debugService.openDebugWindow();
-      } catch (error) {
-        console.error("Error opening debug window:", error);
-      }
-    } else if (!this.debugWindowEnabled && previousState) {
-      try {
-        await this.debugService.closeDebugWindow();
-      } catch (error) {
-        console.error("Error closing debug window:", error);
-      }
-    }
   }
 
   async openTtsFolderDialog(): Promise<void> {

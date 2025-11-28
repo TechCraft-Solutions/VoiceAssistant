@@ -1,10 +1,10 @@
 /* sys lib */
 use std::sync::Arc;
-use tauri::{async_runtime, AppHandle, Emitter};
+use tauri::{async_runtime, AppHandle, Emitter, Manager};
 use tokio::sync::Mutex as TokioMutex;
 
 /* helpers */
-use crate::helpers::{debug_logger::enableDebugWindow, debug_logger::Logger, file::FileHelper};
+use crate::helpers::{debug_logger::Logger, file::FileHelper};
 
 /* models */
 use crate::models::{
@@ -591,6 +591,8 @@ impl SettingsService {
         }
         "debugWindowEnabled" => {
           let loggerClone = self.logger.clone();
+          let appHandle = self.appHandle.clone();
+          let shouldEnable = settings.debugWindowEnabled;
 
           if valueChanged {
             if settings.debugWindowEnabled {
@@ -604,14 +606,43 @@ impl SettingsService {
             }
           }
 
-          if settings.debugWindowEnabled {
-            let appHandle = self.appHandle.clone();
-            async_runtime::spawn(async move {
-              loggerClone.info("Service: Opening debug window as per user setting");
+          async_runtime::spawn(async move {
+            loggerClone.info(&format!(
+              "Service: Debug window state should be: {}",
+              shouldEnable
+            ));
 
-              let _ = enableDebugWindow(appHandle).await;
-            });
-          }
+            if let Some(state) = appHandle.try_state::<crate::AppState>() {
+              if shouldEnable {
+                loggerClone.info("Service: Attempting to create debug window as per setting");
+                let controller = state.debugWindowController.lock().await;
+                let result = controller.createDebugWindow().await;
+                if result.status == Status::Success {
+                  loggerClone
+                    .success("Service: Debug window created successfully based on setting");
+                } else {
+                  loggerClone.error(&format!(
+                    "Service: Failed to create debug window: {}",
+                    result.message
+                  ));
+                }
+              } else {
+                loggerClone.info("Service: Attempting to close debug window as per setting");
+                let controller = state.debugWindowController.lock().await;
+                let result = controller.closeDebugWindow().await;
+                if result.status == Status::Success {
+                  loggerClone.success("Service: Debug window closed successfully based on setting");
+                } else {
+                  loggerClone.error(&format!(
+                    "Service: Failed to close debug window: {}",
+                    result.message
+                  ));
+                }
+              }
+            } else {
+              loggerClone.error("Service: Could not access app state to control debug window");
+            }
+          });
         }
         _ => {
           if valueChanged {

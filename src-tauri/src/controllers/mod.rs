@@ -6,3 +6,6 @@ pub mod settings;
 pub mod tts;
 #[path = "voice.controller.rs"]
 pub mod voice;
+
+#[path = "debug_window.controller.rs"]
+pub mod debug_window;

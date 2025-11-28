@@ -8,3 +8,5 @@ pub mod voice;
 pub mod vlm;
 #[path = "character_window.route.rs"]
 pub mod character_window;
+#[path = "debug_window.route.rs"]
+pub mod debug_window;

@@ -13,7 +13,7 @@ export class DebugService {
 
   public async openDebugWindow(): Promise<void> {
     try {
-      await invoke("enableDebugWindow");
+      await invoke("createDebugWindow");
     } catch (error) {
       console.error("Failed to open debug window:", error);
       throw error;
@@ -26,6 +26,15 @@ export class DebugService {
     } catch (error) {
       console.error("Failed to close debug window:", error);
       throw error;
+    }
+  }
+
+  public async isDebugWindowOpen(): Promise<boolean> {
+    try {
+      return await invoke("isDebugWindowOpen");
+    } catch (error) {
+      console.error("Failed to check if debug window is open:", error);
+      return false;
     }
   }
 

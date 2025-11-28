@@ -20,6 +20,7 @@ use routes::{
     setCharacterEmotion, setCharacterWindowPosition, showCharacterWindow, toggleCharacterWindow,
   },
   command::{loadCommands, saveCommands},
+  debug_window::{closeDebugWindow, createDebugWindow, isDebugWindowOpen, toggleDebugWindow},
   settings::{getOllamaAvailableModels, loadSettings, openFolderDialog, saveSettings},
   vlm::{listWindows, processVlmRequest, switchToVlmMode},
   voice::{startVoiceRecognition, stopVoiceRecognition},
@@ -27,15 +28,12 @@ use routes::{
 
 /* controllers */
 use crate::controllers::{
-  command::CommandController, settings::SettingsController, voice::VoiceController,
+  command::CommandController, debug_window::DebugWindowController, settings::SettingsController,
+  voice::VoiceController,
 };
 
 /* helpers */
-use crate::helpers::{
-  common::CommonHelper,
-  debug_logger::{closeDebugWindow, enableDebugWindow, Logger},
-  file::FileHelper,
-};
+use crate::helpers::{common::CommonHelper, debug_logger::Logger, file::FileHelper};
 
 /* models */
 use crate::models::{
@@ -45,8 +43,9 @@ use crate::models::{
 
 /* services */
 use crate::services::{
-  ai::AiService, command::CommandService, settings::SettingsService, stt::SttService,
-  tts::TtsService, vlm::VlmService, vlm_command::VlmCommandService, voice::VoiceService,
+  ai::AiService, command::CommandService, debug_window::DebugWindowService,
+  settings::SettingsService, stt::SttService, tts::TtsService, vlm::VlmService,
+  vlm_command::VlmCommandService, voice::VoiceService,
 };
 
 /* structs */
@@ -55,6 +54,7 @@ pub struct AppState {
   pub settingsController: Arc<TokioMutex<SettingsController>>,
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
+  pub debugWindowController: Arc<TokioMutex<DebugWindowController>>,
   pub vlmService: Arc<TokioMutex<VlmService>>,
   pub logger: Logger,
   pub subwindows: Arc<TokioMutex<HashSet<String>>>,
@@ -145,6 +145,16 @@ pub fn run() {
       );
       let voiceServiceArc = Arc::new(TokioMutex::new(voiceService));
 
+      let debugWindowService = Arc::new(TokioMutex::new(DebugWindowService::new(
+        appHandle.clone(),
+        logger.clone(),
+      )));
+
+      let debugWindowController = Arc::new(TokioMutex::new(DebugWindowController::new(
+        debugWindowService.clone(),
+        logger.clone(),
+      )));
+
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
         voiceServiceArc.clone(),
         logger.clone(),
@@ -186,6 +196,7 @@ pub fn run() {
         settingsController,
         voiceController,
         commandController,
+        debugWindowController,
         vlmService,
         logger,
         subwindows: subwindows.clone(),
@@ -251,8 +262,10 @@ pub fn run() {
       listWindows,
       processVlmRequest,
       switchToVlmMode,
-      enableDebugWindow,
+      createDebugWindow,
       closeDebugWindow,
+      toggleDebugWindow,
+      isDebugWindowOpen,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
