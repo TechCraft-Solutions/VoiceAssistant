@@ -17,7 +17,8 @@ use tokio::sync::Mutex as TokioMutex;
 use routes::{
   character_window::{
     closeCharacterWindow, createCharacterWindow, getCharacterWindowPosition, hideCharacterWindow,
-    setCharacterEmotion, setCharacterWindowPosition, showCharacterWindow, toggleCharacterWindow,
+    isCharacterWindowOpen, setCharacterEmotion, setCharacterWindowPosition, showCharacterWindow,
+    toggleCharacterWindow,
   },
   command::{loadCommands, saveCommands},
   debug_window::{closeDebugWindow, createDebugWindow, isDebugWindowOpen, toggleDebugWindow},
@@ -28,8 +29,8 @@ use routes::{
 
 /* controllers */
 use crate::controllers::{
-  command::CommandController, debug_window::DebugWindowController, settings::SettingsController,
-  voice::VoiceController,
+  character_window::CharacterWindowController, command::CommandController,
+  debug_window::DebugWindowController, settings::SettingsController, voice::VoiceController,
 };
 
 /* helpers */
@@ -37,15 +38,15 @@ use crate::helpers::{common::CommonHelper, debug_logger::Logger, file::FileHelpe
 
 /* models */
 use crate::models::{
-  ai_config::AiConfig, settings::SettingsModel, stt_config::SttConfig, tts_config::TtsConfig,
-  vlm_config::VlmConfig, voice_config::VoiceConfig,
+  ai_config::AiConfig, response::Status, settings::SettingsModel, stt_config::SttConfig,
+  tts_config::TtsConfig, vlm_config::VlmConfig, voice_config::VoiceConfig,
 };
 
 /* services */
 use crate::services::{
-  ai::AiService, command::CommandService, debug_window::DebugWindowService,
-  settings::SettingsService, stt::SttService, tts::TtsService, vlm::VlmService,
-  vlm_command::VlmCommandService, voice::VoiceService,
+  ai::AiService, character_window::CharacterWindowService, command::CommandService,
+  debug_window::DebugWindowService, settings::SettingsService, stt::SttService, tts::TtsService,
+  vlm::VlmService, vlm_command::VlmCommandService, voice::VoiceService,
 };
 
 /* structs */
@@ -55,6 +56,7 @@ pub struct AppState {
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
   pub debugWindowController: Arc<TokioMutex<DebugWindowController>>,
+  pub characterWindowController: Arc<TokioMutex<CharacterWindowController>>,
   pub vlmService: Arc<TokioMutex<VlmService>>,
   pub logger: Logger,
   pub subwindows: Arc<TokioMutex<HashSet<String>>>,
@@ -155,6 +157,16 @@ pub fn run() {
         logger.clone(),
       )));
 
+      let characterWindowService = Arc::new(TokioMutex::new(CharacterWindowService::new(
+        appHandle.clone(),
+        logger.clone(),
+      )));
+
+      let characterWindowController = Arc::new(TokioMutex::new(CharacterWindowController::new(
+        characterWindowService.clone(),
+        logger.clone(),
+      )));
+
       let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
         voiceServiceArc.clone(),
         logger.clone(),
@@ -197,6 +209,7 @@ pub fn run() {
         voiceController,
         commandController,
         debugWindowController,
+        characterWindowController,
         vlmService,
         logger,
         subwindows: subwindows.clone(),
@@ -208,12 +221,17 @@ pub fn run() {
       tauri::async_runtime::spawn(async move {
         let settingsGuard = settingsForInit.lock().await;
         if settingsGuard.showCharacterWindow {
-          if let Err(e) = createCharacterWindow(appHandle).await {
-            println!("Failed to create character window: {}", e);
-          } else {
-            if let Err(e) = showCharacterWindow().await {
-              println!("Failed to show character window: {}", e);
+          // Get the character window controller from the app state and manage the window
+          let state = appHandle.state::<crate::AppState>();
+          let controller = state.characterWindowController.lock().await;
+          let result = controller.createCharacterWindow().await;
+          if result.status == Status::Success {
+            let showResult = controller.showCharacterWindow().await;
+            if showResult.status != Status::Success {
+              println!("Failed to show character window: {}", showResult.message);
             }
+          } else {
+            println!("Failed to create character window: {}", result.message);
           }
         }
       });
@@ -250,6 +268,7 @@ pub fn run() {
       showCharacterWindow,
       hideCharacterWindow,
       toggleCharacterWindow,
+      isCharacterWindowOpen,
       setCharacterEmotion,
       startVoiceRecognition,
       stopVoiceRecognition,

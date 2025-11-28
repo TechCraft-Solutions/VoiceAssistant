@@ -15,11 +15,6 @@ use crate::models::{
 /* services */
 use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
 
-/* routes */
-use crate::routes::character_window::{
-  createCharacterWindow, hideCharacterWindow, showCharacterWindow,
-};
-
 #[allow(non_snake_case)]
 pub struct SettingsService {
   appHandle: AppHandle,
@@ -571,21 +566,66 @@ impl SettingsService {
           });
         }
         "showCharacterWindow" => {
+          let loggerClone = self.logger.clone();
           let appHandle = self.appHandle.clone();
-          let settingsClone = settings.clone();
+          let shouldShow = settings.showCharacterWindow;
+
+          if valueChanged {
+            if settings.showCharacterWindow {
+              self
+                .logger
+                .info("Service: Character window enabled by user setting");
+            } else {
+              self
+                .logger
+                .info("Service: Character window disabled by user setting");
+            }
+          }
+
           async_runtime::spawn(async move {
-            if settingsClone.showCharacterWindow {
-              if let Err(e) = createCharacterWindow(appHandle.clone()).await {
-                println!("Failed to create character window: {}", e);
+            loggerClone.info(&format!(
+              "Service: Character window state should be: {}",
+              shouldShow
+            ));
+
+            if let Some(state) = appHandle.try_state::<crate::AppState>() {
+              if shouldShow {
+                loggerClone.info("Service: Attempting to show character window as per setting");
+                let controller = state.characterWindowController.lock().await;
+                let result = controller.createCharacterWindow().await;
+                if result.status == Status::Success {
+                  let showResult = controller.showCharacterWindow().await;
+                  if showResult.status == Status::Success {
+                    loggerClone
+                      .success("Service: Character window shown successfully based on setting");
+                  } else {
+                    loggerClone.error(&format!(
+                      "Service: Failed to show character window: {}",
+                      showResult.message
+                    ));
+                  }
+                } else {
+                  loggerClone.error(&format!(
+                    "Service: Failed to create character window: {}",
+                    result.message
+                  ));
+                }
               } else {
-                if let Err(e) = showCharacterWindow().await {
-                  println!("Failed to show character window: {}", e);
+                loggerClone.info("Service: Attempting to hide character window as per setting");
+                let controller = state.characterWindowController.lock().await;
+                let result = controller.hideCharacterWindow().await;
+                if result.status == Status::Success {
+                  loggerClone
+                    .success("Service: Character window hidden successfully based on setting");
+                } else {
+                  loggerClone.error(&format!(
+                    "Service: Failed to hide character window: {}",
+                    result.message
+                  ));
                 }
               }
             } else {
-              if let Err(e) = hideCharacterWindow().await {
-                println!("Failed to hide character window: {}", e);
-              }
+              loggerClone.error("Service: Could not access app state to control character window");
             }
           });
         }

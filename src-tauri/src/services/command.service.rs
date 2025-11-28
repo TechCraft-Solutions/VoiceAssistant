@@ -5,7 +5,7 @@ use serde_json::{from_str, to_string};
 use std::collections::HashMap;
 use std::process::Command as OsCommand;
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 /* helpers */
 use crate::helpers::{common::CommonHelper, debug_logger::Logger, file::FileHelper};
@@ -15,11 +15,6 @@ use crate::models::{
   command::{Command, TriggerPhrase},
   settings::SettingsModel,
   voice_config::Language,
-};
-
-/* routes */
-use crate::routes::character_window::{
-  createCharacterWindow, hideCharacterWindow, setCharacterEmotion, showCharacterWindow,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -574,11 +569,15 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
           return Err(e.to_string());
         }
 
-        if let Err(e) = createCharacterWindow(appHandle.clone()).await {
-          eprintln!("Error creating character window: {}", e);
+        let state = appHandle.state::<crate::AppState>();
+        let controller = state.characterWindowController.lock().await;
+        let result = controller.createCharacterWindow().await;
+        if result.status != crate::models::response::Status::Success {
+          eprintln!("Error creating character window: {}", result.message);
         }
-        if let Err(e) = showCharacterWindow().await {
-          eprintln!("Error showing character window: {}", e);
+        let showResult = controller.showCharacterWindow().await;
+        if showResult.status != crate::models::response::Status::Success {
+          eprintln!("Error showing character window: {}", showResult.message);
         }
         Ok(())
       }
@@ -594,32 +593,49 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
           return Err(e.to_string());
         }
 
-        if let Err(e) = hideCharacterWindow().await {
-          eprintln!("Error hiding character window: {}", e);
+        let state = appHandle.state::<crate::AppState>();
+        let controller = state.characterWindowController.lock().await;
+        let result = controller.hideCharacterWindow().await;
+        if result.status != crate::models::response::Status::Success {
+          eprintln!("Error hiding character window: {}", result.message);
         }
         Ok(())
       }
       "emotion_happy" => {
-        if let Err(e) = setCharacterEmotion("happy".to_string()).await {
-          eprintln!("Error setting happy emotion: {}", e);
+        let state = appHandle.state::<crate::AppState>();
+        let controller = state.characterWindowController.lock().await;
+        let result = controller.setCharacterEmotion("happy".to_string()).await;
+        if result.status != crate::models::response::Status::Success {
+          eprintln!("Error setting happy emotion: {}", result.message);
         }
         Ok(())
       }
       "emotion_sad" => {
-        if let Err(e) = setCharacterEmotion("sad".to_string()).await {
-          eprintln!("Error setting sad emotion: {}", e);
+        let state = appHandle.state::<crate::AppState>();
+        let controller = state.characterWindowController.lock().await;
+        let result = controller.setCharacterEmotion("sad".to_string()).await;
+        if result.status != crate::models::response::Status::Success {
+          eprintln!("Error setting sad emotion: {}", result.message);
         }
         Ok(())
       }
       "emotion_surprised" => {
-        if let Err(e) = setCharacterEmotion("surprised".to_string()).await {
-          eprintln!("Error setting surprised emotion: {}", e);
+        let state = appHandle.state::<crate::AppState>();
+        let controller = state.characterWindowController.lock().await;
+        let result = controller
+          .setCharacterEmotion("surprised".to_string())
+          .await;
+        if result.status != crate::models::response::Status::Success {
+          eprintln!("Error setting surprised emotion: {}", result.message);
         }
         Ok(())
       }
       "emotion_thinking" => {
-        if let Err(e) = setCharacterEmotion("thinking".to_string()).await {
-          eprintln!("Error setting thinking emotion: {}", e);
+        let state = appHandle.state::<crate::AppState>();
+        let controller = state.characterWindowController.lock().await;
+        let result = controller.setCharacterEmotion("thinking".to_string()).await;
+        if result.status != crate::models::response::Status::Success {
+          eprintln!("Error setting thinking emotion: {}", result.message);
         }
         Ok(())
       }

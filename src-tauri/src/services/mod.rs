@@ -43,3 +43,6 @@ pub mod vlm_lm_studio;
 
 #[path = "debug_window.service.rs"]
 pub mod debug_window;
+
+#[path = "character_window.service.rs"]
+pub mod character_window;

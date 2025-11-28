@@ -15,3 +15,6 @@ pub mod audio_loopback;
 
 #[path = "debug_logger.helper.rs"]
 pub mod debug_logger;
+
+#[path = "character_window.helper.rs"]
+pub mod character_window;
