@@ -13,8 +13,6 @@
     "tauri:build:debug": "tauri build --debug",
     "tauri:build:fast": "tauri build --no-bundle",
     "tauri:build:android": "tauri android build",
-    "tauri:build:android:apk": "tauri android build --apk",
-    "tauri:build:android:aab": "tauri android build --aab",
     "build:frontend:check": "ng build --configuration production --output-hashing none",
     "build:optimized": "bun run build:prod && bun run tauri:build",
     "build:android:optimized": "bun run build:prod && bun run tauri:build:android",
