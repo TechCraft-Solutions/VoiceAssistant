@@ -8,6 +8,7 @@ import { CommandView } from "@views/command/command.view";
 import { KnowledgeView } from "@views/knowledge/knowledge.view";
 import { VlmView } from "@views/vlm/vlm.view";
 import { DebugView } from "@views/debug/debug.view";
+import { CharacterView } from "@views/character/character.view";
 
 export const routes: Routes = [
   { path: "", redirectTo: "/home", pathMatch: "full" },
@@ -17,4 +18,5 @@ export const routes: Routes = [
   { path: "command", component: CommandView },
   { path: "knowledge", component: KnowledgeView },
   { path: "debug", component: DebugView },
+  { path: "character", component: CharacterView },
 ];
