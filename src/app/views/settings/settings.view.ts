@@ -93,7 +93,7 @@ export class Settings implements OnInit {
   wakeWord: string = "ella";
   listeningTimeoutSeconds: number = 30;
   listenToAppAudio: boolean = false;
-  showCharacterWindow: boolean = false;
+  characterWindowEnabled: boolean = false;
   debugWindowEnabled: boolean = false;
 
   private settingsSubscription: any = null;
@@ -159,7 +159,7 @@ export class Settings implements OnInit {
     this.wakeWord = settings.wakeWord;
     this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     this.listenToAppAudio = settings.listenToAppAudio;
-    this.showCharacterWindow = settings.showCharacterWindow;
+    this.characterWindowEnabled = settings.characterWindowEnabled;
     this.debugWindowEnabled = settings.debugWindowEnabled || false;
 
     this.themeService.initializeTheme(settings.currentTheme);
@@ -283,7 +283,7 @@ export class Settings implements OnInit {
       wakeWord: this.wakeWord,
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
       listenToAppAudio: this.listenToAppAudio,
-      showCharacterWindow: this.showCharacterWindow,
+      characterWindowEnabled: this.characterWindowEnabled,
       debugWindowEnabled: this.debugWindowEnabled,
     });
 

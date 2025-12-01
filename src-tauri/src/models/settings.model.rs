@@ -34,7 +34,7 @@ pub struct SettingsModel {
   pub wakeWord: String,
   pub listeningTimeoutSeconds: u64,
   pub listenToAppAudio: bool,
-  pub showCharacterWindow: bool,
+  pub characterWindowEnabled: bool,
   pub debugWindowEnabled: bool,
 }
 
@@ -64,7 +64,7 @@ impl Default for SettingsModel {
       wakeWord: "ella".to_string(),
       listeningTimeoutSeconds: 30,
       listenToAppAudio: false,
-      showCharacterWindow: false,
+      characterWindowEnabled: false,
       debugWindowEnabled: false,
     }
   }
@@ -97,7 +97,7 @@ impl SettingsModel {
       "wakeWord",
       "listeningTimeoutSeconds",
       "listenToAppAudio",
-      "showCharacterWindow",
+      "characterWindowEnabled",
       "debugWindowEnabled",
     ];
     keys
