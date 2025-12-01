@@ -1,0 +1,63 @@
+<div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 flex flex-col">
+  <div class="flex justify-between items-center mb-4">
+    <div class="flex space-x-4">
+      <button
+        id="reload-btn"
+        (click)="reloadModel()"
+        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+      >
+        Reload Model
+      </button>
+      <button
+        id="reset-emotion-btn"
+        (click)="setCharacterEmotion('idle')"
+        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+      >
+        Reset Emotion
+      </button>
+    </div>
+
+    <div class="flex items-center space-x-4">
+      <button
+        id="idle-emotion-btn"
+        (click)="setCharacterEmotion('idle')"
+        class="px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-all duration-200"
+      >
+        Idle
+      </button>
+      <button
+        id="happy-emotion-btn"
+        (click)="setCharacterEmotion('happy')"
+        class="px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-all duration-200"
+      >
+        Happy
+      </button>
+      <button
+        id="angry-emotion-btn"
+        (click)="setCharacterEmotion('angry')"
+        class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-all duration-200"
+      >
+        Angry
+      </button>
+      <button
+        id="surprised-emotion-btn"
+        (click)="setCharacterEmotion('surprised')"
+        class="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg transition-all duration-200"
+      >
+        Surprised
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="model-container"
+    class="flex-1 overflow-y-auto p-2 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center"
+  >
+    <!-- 3D Model will be loaded here -->
+    @if (isLoading) {
+      <div id="loading" class="text-gray-800 dark:text-gray-200 text-center">
+        Loading 3D character...
+      </div>
+    }
+  </div>
+</div>
