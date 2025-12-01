@@ -15,13 +15,7 @@ use tokio::sync::Mutex as TokioMutex;
 
 /* routes */
 use routes::{
-  character_window::{
-    closeCharacterWindow, createCharacterWindow, getCharacterWindowPosition, hideCharacterWindow,
-    isCharacterWindowOpen, setCharacterEmotion, setCharacterWindowPosition, showCharacterWindow,
-    toggleCharacterWindow,
-  },
   command::{loadCommands, saveCommands},
-  debug_window::{closeDebugWindow, createDebugWindow, isDebugWindowOpen, toggleDebugWindow},
   settings::{getOllamaAvailableModels, loadSettings, openFolderDialog, saveSettings},
   vlm::{listWindows, processVlmRequest, switchToVlmMode},
   voice::{startVoiceRecognition, stopVoiceRecognition},
@@ -29,8 +23,7 @@ use routes::{
 
 /* controllers */
 use crate::controllers::{
-  character_window::CharacterWindowController, command::CommandController,
-  debug_window::DebugWindowController, settings::SettingsController, voice::VoiceController,
+  command::CommandController, settings::SettingsController, voice::VoiceController,
 };
 
 /* helpers */
@@ -55,11 +48,12 @@ pub struct AppState {
   pub settingsController: Arc<TokioMutex<SettingsController>>,
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
-  pub debugWindowController: Arc<TokioMutex<DebugWindowController>>,
-  pub characterWindowController: Arc<TokioMutex<CharacterWindowController>>,
+  pub debugWindowService: Arc<TokioMutex<DebugWindowService>>,
+  pub characterWindowService: Arc<TokioMutex<CharacterWindowService>>,
   pub vlmService: Arc<TokioMutex<VlmService>>,
   pub logger: Logger,
-  pub subwindows: Arc<TokioMutex<HashSet<String>>>,
+  pub debugWindow: Arc<TokioMutex<HashSet<String>>>,
+  pub characterWindow: Arc<TokioMutex<HashSet<String>>>,
   pub appHandle: Arc<TokioMutex<AppHandle>>,
 }
 
@@ -152,18 +146,8 @@ pub fn run() {
         logger.clone(),
       )));
 
-      let debugWindowController = Arc::new(TokioMutex::new(DebugWindowController::new(
-        debugWindowService.clone(),
-        logger.clone(),
-      )));
-
       let characterWindowService = Arc::new(TokioMutex::new(CharacterWindowService::new(
         appHandle.clone(),
-        logger.clone(),
-      )));
-
-      let characterWindowController = Arc::new(TokioMutex::new(CharacterWindowController::new(
-        characterWindowService.clone(),
         logger.clone(),
       )));
 
@@ -201,54 +185,44 @@ pub fn run() {
         logger.clone(),
       )));
 
-      let subwindows = Arc::new(TokioMutex::new(HashSet::new()));
+      let debugWindow = Arc::new(TokioMutex::new(HashSet::new()));
+      let characterWindow = Arc::new(TokioMutex::new(HashSet::new()));
       let appHandleClone = appHandle.clone();
 
       let appState = AppState {
         settingsController,
         voiceController,
         commandController,
-        debugWindowController,
-        characterWindowController,
+        debugWindowService,
+        characterWindowService,
         vlmService,
         logger,
-        subwindows: subwindows.clone(),
+        debugWindow: debugWindow.clone(),
+        characterWindow: characterWindow.clone(),
         appHandle: Arc::new(TokioMutex::new(appHandle.clone())),
       };
-
-      let appHandle = app.handle().clone();
-      let settingsForInit = settings.clone();
-      tauri::async_runtime::spawn(async move {
-        let settingsGuard = settingsForInit.lock().await;
-        if settingsGuard.showCharacterWindow {
-          // Get the character window controller from the app state and manage the window
-          let state = appHandle.state::<crate::AppState>();
-          let controller = state.characterWindowController.lock().await;
-          let result = controller.createCharacterWindow().await;
-          if result.status == Status::Success {
-            let showResult = controller.showCharacterWindow().await;
-            if showResult.status != Status::Success {
-              println!("Failed to show character window: {}", showResult.message);
-            }
-          } else {
-            println!("Failed to create character window: {}", result.message);
-          }
-        }
-      });
 
       app.manage(appState);
 
       if let Some(mainWindow) = app.get_webview_window("main") {
-        let subwindowsClone = subwindows.clone();
+        let debugWindowClone = debugWindow.clone();
+        let characterWindowClone = characterWindow.clone();
 
         mainWindow.on_window_event(move |event| {
           if let tauri::WindowEvent::CloseRequested { .. } = event {
-            let subwindowsClone = subwindowsClone.clone();
+            let debugWindowClone = debugWindowClone.clone();
+            let characterWindowClone = characterWindowClone.clone();
             let appHandleClone = appHandleClone.clone();
 
             tauri::async_runtime::spawn(async move {
-              let subwindows = subwindowsClone.lock().await;
-              for windowLabel in subwindows.iter() {
+              let debugWindow = debugWindowClone.lock().await;
+              let characterWindow = characterWindowClone.lock().await;
+              for windowLabel in debugWindow.iter() {
+                if let Some(window) = appHandleClone.get_webview_window(windowLabel) {
+                  let _ = window.close();
+                }
+              }
+              for windowLabel in characterWindow.iter() {
                 if let Some(window) = appHandleClone.get_webview_window(windowLabel) {
                   let _ = window.close();
                 }
@@ -261,15 +235,6 @@ pub fn run() {
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
-      closeCharacterWindow,
-      createCharacterWindow,
-      getCharacterWindowPosition,
-      setCharacterWindowPosition,
-      showCharacterWindow,
-      hideCharacterWindow,
-      toggleCharacterWindow,
-      isCharacterWindowOpen,
-      setCharacterEmotion,
       startVoiceRecognition,
       stopVoiceRecognition,
       saveCommands,
@@ -281,10 +246,6 @@ pub fn run() {
       listWindows,
       processVlmRequest,
       switchToVlmMode,
-      createDebugWindow,
-      closeDebugWindow,
-      toggleDebugWindow,
-      isDebugWindowOpen,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

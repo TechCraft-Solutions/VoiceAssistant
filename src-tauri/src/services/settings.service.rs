@@ -565,13 +565,13 @@ impl SettingsService {
             vlmServiceLock.setFromSettings(&settingsClone);
           });
         }
-        "showCharacterWindow" => {
+        "characterWindowEnabled" => {
           let loggerClone = self.logger.clone();
           let appHandle = self.appHandle.clone();
-          let shouldShow = settings.showCharacterWindow;
+          let shouldEnable = settings.characterWindowEnabled;
 
           if valueChanged {
-            if settings.showCharacterWindow {
+            if settings.characterWindowEnabled {
               self
                 .logger
                 .info("Service: Character window enabled by user setting");
@@ -585,25 +585,17 @@ impl SettingsService {
           async_runtime::spawn(async move {
             loggerClone.info(&format!(
               "Service: Character window state should be: {}",
-              shouldShow
+              shouldEnable
             ));
 
             if let Some(state) = appHandle.try_state::<crate::AppState>() {
-              if shouldShow {
+              if shouldEnable {
                 loggerClone.info("Service: Attempting to show character window as per setting");
-                let controller = state.characterWindowController.lock().await;
-                let result = controller.createCharacterWindow().await;
+                let service = state.characterWindowService.lock().await;
+                let result = service.createCharacterWindow().await;
                 if result.status == Status::Success {
-                  let showResult = controller.showCharacterWindow().await;
-                  if showResult.status == Status::Success {
-                    loggerClone
-                      .success("Service: Character window shown successfully based on setting");
-                  } else {
-                    loggerClone.error(&format!(
-                      "Service: Failed to show character window: {}",
-                      showResult.message
-                    ));
-                  }
+                  loggerClone
+                    .success("Service: Character window created successfully based on setting");
                 } else {
                   loggerClone.error(&format!(
                     "Service: Failed to create character window: {}",
@@ -612,11 +604,11 @@ impl SettingsService {
                 }
               } else {
                 loggerClone.info("Service: Attempting to hide character window as per setting");
-                let controller = state.characterWindowController.lock().await;
-                let result = controller.hideCharacterWindow().await;
+                let service = state.characterWindowService.lock().await;
+                let result = service.closeCharacterWindow().await;
                 if result.status == Status::Success {
                   loggerClone
-                    .success("Service: Character window hidden successfully based on setting");
+                    .success("Service: Character window closed successfully based on setting");
                 } else {
                   loggerClone.error(&format!(
                     "Service: Failed to hide character window: {}",
@@ -655,8 +647,8 @@ impl SettingsService {
             if let Some(state) = appHandle.try_state::<crate::AppState>() {
               if shouldEnable {
                 loggerClone.info("Service: Attempting to create debug window as per setting");
-                let controller = state.debugWindowController.lock().await;
-                let result = controller.createDebugWindow().await;
+                let service = state.debugWindowService.lock().await;
+                let result = service.createDebugWindow().await;
                 if result.status == Status::Success {
                   loggerClone
                     .success("Service: Debug window created successfully based on setting");
@@ -668,8 +660,8 @@ impl SettingsService {
                 }
               } else {
                 loggerClone.info("Service: Attempting to close debug window as per setting");
-                let controller = state.debugWindowController.lock().await;
-                let result = controller.closeDebugWindow().await;
+                let service = state.debugWindowService.lock().await;
+                let result = service.closeDebugWindow().await;
                 if result.status == Status::Success {
                   loggerClone.success("Service: Debug window closed successfully based on setting");
                 } else {

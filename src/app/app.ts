@@ -30,7 +30,7 @@ export class App implements OnInit {
       const currentWindow = getCurrentWebviewWindow();
       const windowLabel = await currentWindow.label;
 
-      if (windowLabel === "debug") {
+      if (windowLabel === "debug" || windowLabel === "character") {
         this.showBottomNav = false;
         this.showNotifications = false;
       }

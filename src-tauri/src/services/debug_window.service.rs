@@ -63,10 +63,10 @@ impl DebugWindowService {
     .build()?;
 
     let appState: tauri::State<'_, AppState> = self.appHandle.state();
-    let mut subwindows = appState.subwindows.lock().await;
+    let mut subwindows = appState.debugWindow.lock().await;
     subwindows.insert("debug".to_string());
 
-    self.setupWindowCloseHandler(debugWindow.clone()).await;
+    self.setupDebugWindowCloseHandler(debugWindow.clone()).await;
 
     let appState: tauri::State<'_, AppState> = self.appHandle.state();
     let settingsController = appState.settingsController.lock().await;
@@ -82,7 +82,7 @@ impl DebugWindowService {
   }
 
   #[allow(non_snake_case)]
-  async fn setupWindowCloseHandler(&self, debugWindow: WebviewWindow) {
+  async fn setupDebugWindowCloseHandler(&self, debugWindow: WebviewWindow) {
     let appHandleClone = self.appHandle.clone();
     let loggerClone = self.logger.clone();
 
@@ -93,8 +93,8 @@ impl DebugWindowService {
 
         tauri::async_runtime::spawn(async move {
           let appState: tauri::State<'_, AppState> = appHandleClone.state();
-          let mut subwindows = appState.subwindows.lock().await;
-          subwindows.remove("debug");
+          let mut debugWindow = appState.debugWindow.lock().await;
+          debugWindow.remove("debug");
 
           let settingsController = appState.settingsController.lock().await;
           let settingsResponse = settingsController.loadSettings().await;
@@ -144,21 +144,5 @@ impl DebugWindowService {
       self.logger.warn("Service: No debug window found to close");
       Response::error("No debug window found".to_string())
     }
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn toggleDebugWindow(&self) -> Response {
-    self.logger.debug("Service: Toggling debug window");
-
-    if self.appHandle.get_webview_window("debug").is_some() {
-      self.closeDebugWindow().await
-    } else {
-      self.createDebugWindow().await
-    }
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn isDebugWindowOpen(&self) -> bool {
-    self.appHandle.get_webview_window("debug").is_some()
   }
 }

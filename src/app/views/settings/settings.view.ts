@@ -310,11 +310,6 @@ export class Settings implements OnInit {
     }
   }
 
-  async toggleDebugWindow(): Promise<void> {
-    this.debugWindowEnabled = !this.debugWindowEnabled;
-    await this.sendSettingsToBackend();
-  }
-
   async openTtsFolderDialog(): Promise<void> {
     try {
       const selected = await this.settingsService.openFolderDialog(

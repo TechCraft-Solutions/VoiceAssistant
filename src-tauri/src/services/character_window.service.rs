@@ -1,19 +1,12 @@
 /* sys lib */
-use std::sync::Mutex;
-use tauri::{AppHandle, PhysicalPosition, PhysicalSize, WebviewWindow, WebviewWindowBuilder};
+use crate::AppState;
+use tauri::{AppHandle, Manager, WebviewWindow, WebviewWindowBuilder};
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
 
 /* models */
 use crate::models::response::{Response, Status};
-
-/* character window specific imports */
-use lazy_static::lazy_static;
-
-lazy_static! {
-  static ref CHARACTER_WINDOW: Mutex<Option<WebviewWindow>> = Mutex::new(None);
-}
 
 #[allow(non_snake_case)]
 pub struct CharacterWindowService {
@@ -33,59 +26,97 @@ impl CharacterWindowService {
       .logger
       .debug("Service: Attempting to create character window");
 
-    let mut window_guard = CHARACTER_WINDOW.lock().unwrap();
-
-    if window_guard.is_some() {
+    if self.appHandle.get_webview_window("character").is_some() {
       self.logger.warn("Service: Character window already exists");
       return Response::error("Character window already exists".to_string());
     }
 
-    let screen_size = if let Ok(Some(monitor)) = self.appHandle.primary_monitor() {
-      *monitor.size()
-    } else {
-      PhysicalSize::new(1920, 1080)
-    };
-
-    let x = (screen_size.width as f64 * 0.75).max(100.0);
-    let y = (screen_size.height as f64 * 0.5).max(100.0);
-
-    let window = match WebviewWindowBuilder::new(
-      &self.appHandle,
-      "character",
-      tauri::WebviewUrl::App("character.html".into()),
-    )
-    .title("Character Window")
-    .decorations(false)
-    .transparent(true)
-    .always_on_top(true)
-    .visible(true)
-    .focused(false)
-    .resizable(false)
-    .skip_taskbar(true)
-    .inner_size(450.0, 600.0)
-    .position(x, y)
-    .build()
-    {
-      Ok(window) => window,
+    match self.buildCharacterWindow().await {
+      Ok(_) => {
+        self
+          .logger
+          .success("Service: Character window created successfully");
+        Response::success(
+          "Character window created successfully".to_string(),
+          serde_json::Value::Null,
+        )
+      }
       Err(e) => {
         self.logger.error(&format!(
           "Service: Failed to create character window: {}",
           e
         ));
-        return Response::error(format!("Failed to create character window: {}", e));
+        Response::error(format!("Failed to create character window: {}", e))
       }
-    };
+    }
+  }
 
-    *window_guard = Some(window.clone());
-
-    self
-      .logger
-      .success("Service: Character window created successfully");
-
-    Response::success(
-      "Character window created successfully".to_string(),
-      serde_json::Value::Null,
+  #[allow(non_snake_case)]
+  async fn buildCharacterWindow(&self) -> Result<(), Box<dyn std::error::Error>> {
+    let characterWindow = WebviewWindowBuilder::new(
+      &self.appHandle,
+      "character",
+      tauri::WebviewUrl::App("/character".into()),
     )
+    .title("Character Window")
+    .decorations(true)
+    .transparent(false)
+    .always_on_top(false)
+    .visible(true)
+    .focused(false)
+    .resizable(true)
+    .skip_taskbar(false)
+    .inner_size(500.0, 700.0)
+    .build()?;
+
+    self.setupCharacterWindowCloseHandler(characterWindow.clone());
+
+    let appState: tauri::State<'_, AppState> = self.appHandle.state();
+    let settingsController = appState.settingsController.lock().await;
+    let settingsResponse = settingsController.loadSettings().await;
+    if settingsResponse.status == Status::Success {
+      self.logger.debug(&format!(
+        "Character window created with theme: {}",
+        settingsResponse.data.currentTheme
+      ));
+    }
+
+    Ok(())
+  }
+
+  #[allow(non_snake_case)]
+  fn setupCharacterWindowCloseHandler(&self, characterWindow: WebviewWindow) {
+    let appHandleClone = self.appHandle.clone();
+    let loggerClone = self.logger.clone();
+
+    characterWindow.on_window_event(move |event| {
+      if let tauri::WindowEvent::CloseRequested { .. } = event {
+        let appHandleClone = appHandleClone.clone();
+        let loggerClone = loggerClone.clone();
+
+        tauri::async_runtime::spawn(async move {
+          let appState: tauri::State<'_, AppState> = appHandleClone.state();
+          let mut characterWindow = appState.characterWindow.lock().await;
+          characterWindow.remove("character");
+
+          let settingsController = appState.settingsController.lock().await;
+          let settingsResponse = settingsController.loadSettings().await;
+
+          if settingsResponse.status == Status::Success {
+            let mut settings = settingsResponse.data;
+            settings.debugWindowEnabled = false;
+
+            let saveResult = settingsController.saveSettings(settings.clone()).await;
+
+            if saveResult.status == Status::Success {
+              loggerClone.info("Service: Character window closed - settings updated");
+            } else {
+              loggerClone.error("Service: Character window closed - failed to update settings");
+            }
+          }
+        });
+      }
+    });
   }
 
   #[allow(non_snake_case)]
@@ -94,12 +125,9 @@ impl CharacterWindowService {
       .logger
       .debug("Service: Attempting to close character window");
 
-    let mut window_guard = CHARACTER_WINDOW.lock().unwrap();
-
-    if let Some(window) = window_guard.as_ref() {
-      match window.close() {
+    if let Some(characterWindow) = self.appHandle.get_webview_window("character") {
+      match characterWindow.close() {
         Ok(_) => {
-          *window_guard = None;
           self
             .logger
             .success("Service: Character window closed successfully");
@@ -119,221 +147,7 @@ impl CharacterWindowService {
       self
         .logger
         .warn("Service: No character window found to close");
-      Response::error("Character window does not exist".to_string())
-    }
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn getCharacterWindowPosition(&self) -> Response<(f64, f64)> {
-    self
-      .logger
-      .debug("Service: Attempting to get character window position");
-
-    let window_guard = CHARACTER_WINDOW.lock().unwrap();
-
-    if let Some(window) = window_guard.as_ref() {
-      match window.inner_position() {
-        Ok(position) => {
-          let result = (position.x as f64, position.y as f64);
-          self.logger.debug(&format!(
-            "Service: Character window position retrieved: ({}, {})",
-            result.0, result.1
-          ));
-          Response::success(
-            "Character window position retrieved successfully".to_string(),
-            result,
-          )
-        }
-        Err(e) => {
-          self.logger.error(&format!(
-            "Service: Failed to get character window position: {}",
-            e
-          ));
-          Response::new(
-            Status::Error,
-            format!("Failed to get character window position: {}", e),
-            (0.0, 0.0),
-          )
-        }
-      }
-    } else {
-      self
-        .logger
-        .warn("Service: No character window found to get position");
-      Response::new(
-        Status::Error,
-        "Character window does not exist".to_string(),
-        (0.0, 0.0),
-      )
-    }
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn setCharacterWindowPosition(&self, x: f64, y: f64) -> Response {
-    self.logger.debug(&format!(
-      "Service: Attempting to set character window position to ({}, {})",
-      x, y
-    ));
-
-    let window_guard = CHARACTER_WINDOW.lock().unwrap();
-
-    if let Some(window) = window_guard.as_ref() {
-      let position = PhysicalPosition::new(x, y);
-      match window.set_position(position) {
-        Ok(_) => {
-          self.logger.success(&format!(
-            "Service: Character window position updated to ({}, {})",
-            x, y
-          ));
-          Response::success(
-            "Character window position updated".to_string(),
-            serde_json::Value::Null,
-          )
-        }
-        Err(e) => {
-          self.logger.error(&format!(
-            "Service: Failed to set character window position: {}",
-            e
-          ));
-          Response::error(format!("Failed to set character window position: {}", e))
-        }
-      }
-    } else {
-      self
-        .logger
-        .warn("Service: No character window found to set position");
-      Response::error("Character window does not exist".to_string())
-    }
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn showCharacterWindow(&self) -> Response {
-    self
-      .logger
-      .debug("Service: Attempting to show character window");
-
-    let window_guard = CHARACTER_WINDOW.lock().unwrap();
-
-    if let Some(window) = window_guard.as_ref() {
-      match window.show() {
-        Ok(_) => {
-          let _ = window.set_focus();
-          self.logger.success("Service: Character window shown");
-          Response::success(
-            "Character window shown".to_string(),
-            serde_json::Value::Null,
-          )
-        }
-        Err(e) => {
-          self
-            .logger
-            .error(&format!("Service: Failed to show character window: {}", e));
-          Response::error(format!("Failed to show character window: {}", e))
-        }
-      }
-    } else {
-      self
-        .logger
-        .warn("Service: No character window found to show");
-      Response::error("Character window does not exist".to_string())
-    }
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn hideCharacterWindow(&self) -> Response {
-    self
-      .logger
-      .debug("Service: Attempting to hide character window");
-
-    let window_guard = CHARACTER_WINDOW.lock().unwrap();
-
-    if let Some(window) = window_guard.as_ref() {
-      match window.hide() {
-        Ok(_) => {
-          self.logger.success("Service: Character window hidden");
-          Response::success(
-            "Character window hidden".to_string(),
-            serde_json::Value::Null,
-          )
-        }
-        Err(e) => {
-          self
-            .logger
-            .error(&format!("Service: Failed to hide character window: {}", e));
-          Response::error(format!("Failed to hide character window: {}", e))
-        }
-      }
-    } else {
-      self
-        .logger
-        .warn("Service: No character window found to hide");
-      Response::error("Character window does not exist".to_string())
-    }
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn toggleCharacterWindow(&self) -> Response {
-    self
-      .logger
-      .debug("Service: Attempting to toggle character window");
-
-    let window_guard = CHARACTER_WINDOW.lock().unwrap();
-
-    if let Some(window) = window_guard.as_ref() {
-      match window.is_visible() {
-        Ok(is_visible) => {
-          let result = if is_visible {
-            match window.hide() {
-              Ok(_) => {
-                self.logger.success("Service: Character window hidden");
-                Response::success(
-                  "Character window hidden".to_string(),
-                  serde_json::Value::Null,
-                )
-              }
-              Err(e) => {
-                self
-                  .logger
-                  .error(&format!("Service: Failed to hide character window: {}", e));
-                Response::error(format!("Failed to hide character window: {}", e))
-              }
-            }
-          } else {
-            match window.show() {
-              Ok(_) => {
-                let _ = window.set_focus();
-                self.logger.success("Service: Character window shown");
-                Response::success(
-                  "Character window shown".to_string(),
-                  serde_json::Value::Null,
-                )
-              }
-              Err(e) => {
-                self
-                  .logger
-                  .error(&format!("Service: Failed to show character window: {}", e));
-                Response::error(format!("Failed to show character window: {}", e))
-              }
-            }
-          };
-          result
-        }
-        Err(e) => {
-          self.logger.error(&format!(
-            "Service: Failed to check character window visibility: {}",
-            e
-          ));
-          Response::error(format!(
-            "Failed to check character window visibility: {}",
-            e
-          ))
-        }
-      }
-    } else {
-      self
-        .logger
-        .warn("Service: No character window found to toggle");
-      Response::error("Character window does not exist".to_string())
+      Response::error("No character window found".to_string())
     }
   }
 
@@ -344,9 +158,7 @@ impl CharacterWindowService {
       emotion
     ));
 
-    let window_guard = CHARACTER_WINDOW.lock().unwrap();
-
-    if let Some(window) = window_guard.as_ref() {
+    if let Some(characterWindow) = self.appHandle.get_webview_window("character") {
       let script = format!(
         r#"if (window.setCharacterEmotion) {{
             window.setCharacterEmotion("{}");
@@ -354,7 +166,7 @@ impl CharacterWindowService {
         emotion
       );
 
-      match window.eval(&script) {
+      match characterWindow.eval(&script) {
         Ok(_) => {
           self
             .logger
@@ -375,23 +187,7 @@ impl CharacterWindowService {
       self
         .logger
         .warn("Service: No character window found to set emotion");
-      Response::error("Character window does not exist".to_string())
+      Response::error("No character window found".to_string())
     }
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn isCharacterWindowOpen(&self) -> bool {
-    self
-      .logger
-      .debug("Service: Checking if character window is open");
-
-    let window_guard = CHARACTER_WINDOW.lock().unwrap();
-    let is_open = window_guard.is_some();
-
-    self
-      .logger
-      .debug(&format!("Service: Character window is open: {}", is_open));
-
-    is_open
   }
 }

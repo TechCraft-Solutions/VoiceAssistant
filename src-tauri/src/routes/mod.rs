@@ -2,11 +2,7 @@
 pub mod command;
 #[path = "settings.route.rs"]
 pub mod settings;
-#[path = "voice.route.rs"]
-pub mod voice;
 #[path = "vlm.route.rs"]
 pub mod vlm;
-#[path = "character_window.route.rs"]
-pub mod character_window;
-#[path = "debug_window.route.rs"]
-pub mod debug_window;
+#[path = "voice.route.rs"]
+pub mod voice;
