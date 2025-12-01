@@ -31,8 +31,8 @@ use crate::helpers::{common::CommonHelper, debug_logger::Logger, file::FileHelpe
 
 /* models */
 use crate::models::{
-  ai_config::AiConfig, response::Status, settings::SettingsModel, stt_config::SttConfig,
-  tts_config::TtsConfig, vlm_config::VlmConfig, voice_config::VoiceConfig,
+  ai_config::AiConfig, settings::SettingsModel, stt_config::SttConfig, tts_config::TtsConfig,
+  vlm_config::VlmConfig, voice_config::VoiceConfig,
 };
 
 /* services */

@@ -5,12 +5,22 @@ import { invoke } from "@tauri-apps/api/core";
 /* models */
 import { Response } from "@models/response.model";
 import { SettingsData } from "@models/setting.model";
+import { listen } from "@tauri-apps/api/event";
 
 @Injectable({
   providedIn: "root",
 })
 export class SettingsService {
   constructor() {}
+
+  private windowStateListeners: Array<() => void> = [];
+  private settingsSubscription: (() => void) | null = null;
+
+  public characterWindowEnabled: boolean = false;
+  public debugWindowEnabled: boolean = false;
+
+  private stateChangeCallbacks: Array<(key: string, value: boolean) => void> = [];
+  private settingsChangeCallbacks: Array<(settings: any) => void> = [];
 
   async loadSettings(): Promise<SettingsData> {
     try {
@@ -58,5 +68,70 @@ export class SettingsService {
       console.error("Error opening folder dialog:", error);
       throw error;
     }
+  }
+
+  addStateChangeListener(callback: (key: string, value: boolean) => void) {
+    this.stateChangeCallbacks.push(callback);
+  }
+
+  removeStateChangeListener(callback: (key: string, value: boolean) => void) {
+    const index = this.stateChangeCallbacks.indexOf(callback);
+    if (index > -1) {
+      this.stateChangeCallbacks.splice(index, 1);
+    }
+  }
+
+  addSettingsChangeListener(callback: (settings: any) => void) {
+    this.settingsChangeCallbacks.push(callback);
+  }
+
+  removeSettingsChangeListener(callback: (settings: any) => void) {
+    const index = this.settingsChangeCallbacks.indexOf(callback);
+    if (index > -1) {
+      this.settingsChangeCallbacks.splice(index, 1);
+    }
+  }
+
+  async listenersWindows() {
+    this.settingsSubscription = await listen("settings-changed", (event: any) => {
+      const settings = event.payload;
+      if (settings && typeof settings === "object") {
+        this.debugWindowEnabled = settings.debugWindowEnabled || false;
+        this.characterWindowEnabled = settings.characterWindowEnabled || false;
+
+        this.settingsChangeCallbacks.forEach((callback) => callback(settings));
+      }
+    });
+
+    const characterWindowUnlisten = await listen("character-window-state-changed", (event: any) => {
+      const state = event.payload;
+      if (typeof state === "boolean") {
+        this.characterWindowEnabled = state;
+
+        this.stateChangeCallbacks.forEach((callback) => callback("characterWindowEnabled", state));
+      }
+    });
+
+    const debugWindowUnlisten = await listen("debug-window-state-changed", (event: any) => {
+      const state = event.payload;
+      if (typeof state === "boolean") {
+        this.debugWindowEnabled = state;
+
+        this.stateChangeCallbacks.forEach((callback) => callback("debugWindowEnabled", state));
+      }
+    });
+
+    this.windowStateListeners.push(characterWindowUnlisten);
+    this.windowStateListeners.push(debugWindowUnlisten);
+  }
+
+  cleanupListeners() {
+    if (this.settingsSubscription) {
+      this.settingsSubscription();
+    }
+    this.windowStateListeners.forEach((unlisten) => unlisten());
+    this.windowStateListeners = [];
+    this.stateChangeCallbacks = [];
+    this.settingsChangeCallbacks = [];
   }
 }

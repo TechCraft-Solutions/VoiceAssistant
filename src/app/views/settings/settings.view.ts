@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
+import { Component, OnInit, ChangeDetectorRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 
@@ -18,9 +18,7 @@ import { LocalModel } from "@models/setting.model";
 
 /* services */
 import { ThemeService } from "@services/theme.service";
-import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
-import { DebugService } from "@services/debug.service";
 
 @Component({
   selector: "app-settings",
@@ -96,13 +94,12 @@ export class Settings implements OnInit {
   characterWindowEnabled: boolean = false;
   debugWindowEnabled: boolean = false;
 
-  private settingsSubscription: any = null;
+  private stateChangeListener: ((key: string, value: boolean) => void) | null = null;
+  private settingsChangeListener: ((settings: any) => void) | null = null;
 
   constructor(
     private themeService: ThemeService,
-    private voiceService: VoiceService,
     private settingsService: SettingsService,
-    private debugService: DebugService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -113,23 +110,36 @@ export class Settings implements OnInit {
   }
 
   async startSettingsSubscription(): Promise<void> {
-    if ((window as any).__TAURI__) {
-      const { emit, listen } = await import("@tauri-apps/api/event");
+    this.stateChangeListener = (key: string, value: boolean) => {
+      if (key === "characterWindowEnabled") {
+        this.characterWindowEnabled = value;
+      } else if (key === "debugWindowEnabled") {
+        this.debugWindowEnabled = value;
+      }
+      this.cdr.detectChanges();
+    };
 
-      this.settingsSubscription = await listen("settings-changed", async (event: any) => {
-        const settings = event.payload;
-        if (settings && typeof settings === "object") {
-          this.debugWindowEnabled = settings.debugWindowEnabled || false;
+    this.settingsChangeListener = (settings: any) => {
+      if (settings && typeof settings === "object") {
+        this.debugWindowEnabled = settings.debugWindowEnabled || false;
+        this.characterWindowEnabled = settings.characterWindowEnabled || false;
+        this.cdr.detectChanges();
+      }
+    };
 
-          this.cdr.detectChanges();
-        }
-      });
-    }
+    this.settingsService.addStateChangeListener(this.stateChangeListener);
+    this.settingsService.addSettingsChangeListener(this.settingsChangeListener);
+
+    await this.settingsService.listenersWindows();
   }
 
   ngOnDestroy(): void {
-    if (this.settingsSubscription) {
-      this.settingsSubscription();
+    if (this.stateChangeListener) {
+      this.settingsService.removeStateChangeListener(this.stateChangeListener);
+    }
+
+    if (this.settingsChangeListener) {
+      this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
     }
   }
 

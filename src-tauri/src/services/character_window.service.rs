@@ -1,6 +1,6 @@
 /* sys lib */
 use crate::AppState;
-use tauri::{AppHandle, Manager, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
@@ -69,9 +69,12 @@ impl CharacterWindowService {
     .inner_size(500.0, 700.0)
     .build()?;
 
+    let appState: tauri::State<'_, AppState> = self.appHandle.state();
+    let mut subwindows = appState.characterWindow.lock().await;
+    subwindows.insert("character".to_string());
+
     self.setupCharacterWindowCloseHandler(characterWindow.clone());
 
-    let appState: tauri::State<'_, AppState> = self.appHandle.state();
     let settingsController = appState.settingsController.lock().await;
     let settingsResponse = settingsController.loadSettings().await;
     if settingsResponse.status == Status::Success {
@@ -104,12 +107,13 @@ impl CharacterWindowService {
 
           if settingsResponse.status == Status::Success {
             let mut settings = settingsResponse.data;
-            settings.debugWindowEnabled = false;
+            settings.characterWindowEnabled = false;
 
             let saveResult = settingsController.saveSettings(settings.clone()).await;
 
             if saveResult.status == Status::Success {
               loggerClone.info("Service: Character window closed - settings updated");
+              let _ = appHandleClone.emit("character-window-state-changed", false);
             } else {
               loggerClone.error("Service: Character window closed - failed to update settings");
             }

@@ -1,6 +1,6 @@
 /* sys lib */
 use crate::AppState;
-use tauri::{AppHandle, Manager, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
@@ -107,6 +107,7 @@ impl DebugWindowService {
 
             if saveResult.status == Status::Success {
               loggerClone.info("Service: Debug window closed - settings updated");
+              let _ = appHandleClone.emit("debug-window-state-changed", false);
             } else {
               loggerClone.error("Service: Debug window closed - failed to update settings");
             }
