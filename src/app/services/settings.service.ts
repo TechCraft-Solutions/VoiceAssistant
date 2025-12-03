@@ -70,6 +70,16 @@ export class SettingsService {
     }
   }
 
+  async openFileDialog(defaultPath?: string): Promise<string | null> {
+    try {
+      const selected: string | null = await invoke("openFileDialog", { defaultPath });
+      return selected;
+    } catch (error) {
+      console.error("Error opening file dialog:", error);
+      throw error;
+    }
+  }
+
   addStateChangeListener(callback: (key: string, value: boolean) => void) {
     this.stateChangeCallbacks.push(callback);
   }

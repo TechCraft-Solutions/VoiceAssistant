@@ -16,7 +16,9 @@ use tokio::sync::Mutex as TokioMutex;
 /* routes */
 use routes::{
   command::{loadCommands, saveCommands},
-  settings::{getOllamaAvailableModels, loadSettings, openFolderDialog, saveSettings},
+  settings::{
+    getOllamaAvailableModels, loadSettings, openFileDialog, openFolderDialog, saveSettings,
+  },
   vlm::{listWindows, processVlmRequest, switchToVlmMode},
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
@@ -243,6 +245,7 @@ pub fn run() {
       saveSettings,
       getOllamaAvailableModels,
       openFolderDialog,
+      openFileDialog,
       listWindows,
       processVlmRequest,
       switchToVlmMode,

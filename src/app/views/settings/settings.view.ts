@@ -320,17 +320,15 @@ export class Settings implements OnInit {
     }
   }
 
-  async openTtsFolderDialog(): Promise<void> {
+  async openTtsFileDialog(): Promise<void> {
     try {
-      const selected = await this.settingsService.openFolderDialog(
-        this.localTtsAddress || undefined
-      );
+      const selected = await this.settingsService.openFileDialog(this.localTtsAddress || undefined);
       if (selected) {
         this.localTtsAddress = selected;
         await this.onSettingChange();
       }
     } catch (error) {
-      console.error("Error opening TTS folder dialog:", error);
+      console.error("Error opening TTS file dialog:", error);
     }
   }
 }

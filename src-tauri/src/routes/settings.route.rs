@@ -120,3 +120,46 @@ pub async fn openFolderDialog(
     }
   }
 }
+
+#[tauri::command]
+#[allow(non_snake_case)]
+pub async fn openFileDialog(
+  appHandle: tauri::AppHandle,
+  defaultPath: Option<String>,
+) -> Result<Option<String>, String> {
+  if let Some(logger) = appHandle.try_state::<Logger>() {
+    logger.inner().debug("Route: Opening file dialog");
+  }
+
+  let mut dialog = appHandle.dialog().file();
+
+  if let Some(path) = defaultPath {
+    if let Ok(path) = std::path::PathBuf::from(path).canonicalize() {
+      dialog = dialog.set_directory(path);
+    }
+  }
+
+  let selected = dialog
+    .set_title("Select a TTS model file")
+    .blocking_pick_file();
+
+  match selected {
+    Some(path) => {
+      let pathStr = path.to_string();
+
+      if let Some(logger) = appHandle.try_state::<Logger>() {
+        logger
+          .inner()
+          .success(&format!("Route: File selected: {}", pathStr));
+      }
+
+      Ok(Some(pathStr))
+    }
+    None => {
+      if let Some(logger) = appHandle.try_state::<Logger>() {
+        logger.inner().debug("Route: File selection cancelled");
+      }
+      Ok(None)
+    }
+  }
+}
