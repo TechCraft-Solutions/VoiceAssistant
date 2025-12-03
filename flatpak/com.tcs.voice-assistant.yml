@@ -14,8 +14,6 @@ finish-args:
   - --share=ipc
   - --share=network
   - --filesystem=home
-  - --filesystem=xdg-documents
-  - --filesystem=xdg-download
   - --env=LD_LIBRARY_PATH=/app/lib
 
 modules:
