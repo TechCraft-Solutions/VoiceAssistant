@@ -9,6 +9,7 @@ import { MatCheckboxModule } from "@angular/material/checkbox";
 
 /* services */
 import { DebugService } from "@services/debug.service";
+import { NotificationService } from "@services/notification.service";
 
 @Component({
   selector: "app-debug",
@@ -31,7 +32,8 @@ export class DebugView implements OnInit, OnDestroy {
 
   constructor(
     private debugService: DebugService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private notificationService: NotificationService
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -133,9 +135,10 @@ export class DebugView implements OnInit, OnDestroy {
     navigator.clipboard
       .writeText(logText)
       .then(() => {
-        console.log("Logs copied to clipboard");
+        this.notificationService.show({ message: "Logs copied to clipboard.", status: "success" });
       })
       .catch((err) => {
+        this.notificationService.show({ message: "Error copying to clipboard.", status: "error" });
         console.error("Failed to copy logs:", err);
       });
   }
@@ -146,5 +149,17 @@ export class DebugView implements OnInit, OnDestroy {
 
   onCopyLogs(): void {
     this.copyLogs();
+  }
+
+  copyLogMessage(message: string): void {
+    navigator.clipboard
+      .writeText(message)
+      .then(() => {
+        this.notificationService.show({ message: "Log copied to clipboard.", status: "success" });
+      })
+      .catch((err) => {
+        this.notificationService.show({ message: "Error copying to clipboard.", status: "error" });
+        console.error("Failed to copy log message:", err);
+      });
   }
 }
