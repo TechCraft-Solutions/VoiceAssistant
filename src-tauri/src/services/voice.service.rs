@@ -835,15 +835,24 @@ impl VoiceService {
 
     for command in commands {
       for phrase in &command.triggerPhrases {
-        if phrase.language == config.selectedLanguage
-          && textLower.contains(&phrase.phrase.to_lowercase())
-        {
-          if command.isProgrammatic {
-            programmaticCommands.push(command.clone());
+        if phrase.language == config.selectedLanguage {
+          let phraseLower = phrase.phrase.to_lowercase();
+          let isMatch = if let Some(placeholderPos) = phrase.phrase.find("${message}") {
+            let prefix = &phrase.phrase[..placeholderPos];
+            let prefixLower = prefix.to_lowercase();
+            textLower.starts_with(&prefixLower) && textLower.len() > prefixLower.len()
           } else {
-            matchedCommands.push(command.clone());
+            textLower.contains(&phraseLower)
+          };
+
+          if isMatch {
+            if command.isProgrammatic {
+              programmaticCommands.push(command.clone());
+            } else {
+              matchedCommands.push(command.clone());
+            }
+            break;
           }
-          break;
         }
       }
     }
@@ -936,28 +945,37 @@ impl VoiceService {
     for command in commands {
       if command.isProgrammatic {
         for phrase in &command.triggerPhrases {
-          if phrase.language == config.selectedLanguage
-            && textLower.contains(&phrase.phrase.to_lowercase())
-          {
-            match command.id.as_str() {
-              "programmatic-exit-chat" => {
-                *state = VoiceState::WaitingCommand(Instant::now());
-                Self::playAudioFile(ttsService, appHandle, "audio/exit_chat.wav").await?;
-                return Ok(());
+          if phrase.language == config.selectedLanguage {
+            let phraseLower = phrase.phrase.to_lowercase();
+            let isMatch = if let Some(placeholderPos) = phrase.phrase.find("${message}") {
+              let prefix = &phrase.phrase[..placeholderPos];
+              let prefixLower = prefix.to_lowercase();
+              textLower.starts_with(&prefixLower) && textLower.len() > prefixLower.len()
+            } else {
+              textLower.contains(&phraseLower)
+            };
+
+            if isMatch {
+              match command.id.as_str() {
+                "programmatic-exit-chat" => {
+                  *state = VoiceState::WaitingCommand(Instant::now());
+                  Self::playAudioFile(ttsService, appHandle, "audio/exit_chat.wav").await?;
+                  return Ok(());
+                }
+                "programmatic-stop-speech" => {
+                  ttsService.lock().await.stopSpeech();
+                  loggerClone.debug("Speech stopped successfully");
+                  return Ok(());
+                }
+                "programmatic-stop-ai" => {
+                  AI_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
+                  Self::playAudioFile(ttsService, appHandle, "audio/roger_that.wav").await?;
+                  return Ok(());
+                }
+                _ => {}
               }
-              "programmatic-stop-speech" => {
-                ttsService.lock().await.stopSpeech();
-                loggerClone.debug("Speech stopped successfully");
-                return Ok(());
-              }
-              "programmatic-stop-ai" => {
-                AI_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
-                Self::playAudioFile(ttsService, appHandle, "audio/roger_that.wav").await?;
-                return Ok(());
-              }
-              _ => {}
+              break;
             }
-            break;
           }
         }
       }
@@ -1015,15 +1033,24 @@ impl VoiceService {
 
     for command in commands {
       for phrase in &command.triggerPhrases {
-        if phrase.language == config.selectedLanguage
-          && textLower.contains(&phrase.phrase.to_lowercase())
-        {
-          if command.isProgrammatic {
-            programmaticCommands.push(command.clone());
+        if phrase.language == config.selectedLanguage {
+          let phraseLower = phrase.phrase.to_lowercase();
+          let isMatch = if let Some(placeholderPos) = phrase.phrase.find("${message}") {
+            let prefix = &phrase.phrase[..placeholderPos];
+            let prefixLower = prefix.to_lowercase();
+            textLower.starts_with(&prefixLower) && textLower.len() > prefixLower.len()
           } else {
-            matchedCommands.push(command.clone());
+            textLower.contains(&phraseLower)
+          };
+
+          if isMatch {
+            if command.isProgrammatic {
+              programmaticCommands.push(command.clone());
+            } else {
+              matchedCommands.push(command.clone());
+            }
+            break;
           }
-          break;
         }
       }
     }

@@ -506,7 +506,14 @@ impl CommandExecutor for OtherCommandExecutor {
   ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
-    let result = OsCommand::new("sh").arg("-c").arg(&command.target).spawn();
+    let result = match std::env::consts::OS {
+      "windows" => OsCommand::new("cmd").arg("/C").arg(&command.target).spawn(),
+      "linux" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
+      "macos" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
+      "android" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
+      "ios" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
+      _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
+    };
 
     let executionTime = startTime.elapsed().as_millis() as u64;
 
@@ -740,15 +747,41 @@ impl CommandService {
 
     let commands = self.commandsCache.lock().unwrap().clone();
 
-    for command in commands {
+    for mut command in commands {
       for phrase in &command.triggerPhrases {
-        if voiceInput.to_lowercase() == phrase.phrase.to_lowercase()
-          && phrase.language == context.language
-        {
+        let voiceLower = voiceInput.to_lowercase();
+        let phraseLower = &phrase.phrase.to_lowercase();
+        let mut isMatch = false;
+        let mut messageValue = String::new();
+
+        if let Some(placeholderPos) = phrase.phrase.find("${message}") {
+          let prefix = &phrase.phrase[..placeholderPos];
+          let prefixLower = prefix.to_lowercase();
+
+          if voiceLower.starts_with(&prefixLower)
+            && voiceLower.len() > prefixLower.len()
+            && phrase.language == context.language
+          {
+            messageValue = voiceLower[prefixLower.len()..].to_string();
+            isMatch = true;
+          }
+        } else if voiceLower == *phraseLower && phrase.language == context.language {
+          isMatch = true;
+        }
+
+        if isMatch {
           self.logger.debug(&format!(
             "Command Service: Found matching command '{}' for phrase '{}'",
             command.name, phrase.phrase
           ));
+
+          if !messageValue.is_empty() {
+            command.target = command.target.replace("${message}", &messageValue);
+            self.logger.debug(&format!(
+              "Command Service: Replaced ${} in target, new target: {}",
+              "message", command.target
+            ));
+          }
 
           if let Some(executor) = self.executors.get(&command.commandType) {
             match executor.execute(&command, &context.appHandle).await {
