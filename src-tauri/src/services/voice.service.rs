@@ -889,6 +889,10 @@ impl VoiceService {
           Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
           return Ok(());
         }
+        "programmatic-stop" => {
+          *state = VoiceState::Standby;
+          return Ok(());
+        }
         _ => {
           let context = CommandExecutionContext {
             appHandle: appHandle.clone(),
@@ -970,6 +974,10 @@ impl VoiceService {
                 "programmatic-stop-ai" => {
                   AI_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
                   Self::playAudioFile(ttsService, appHandle, "audio/roger_that.wav").await?;
+                  return Ok(());
+                }
+                "programmatic-stop" => {
+                  *state = VoiceState::Standby;
                   return Ok(());
                 }
                 _ => {}
@@ -1087,6 +1095,10 @@ impl VoiceService {
           Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
           return Ok(());
         }
+        "programmatic-stop" => {
+          *state = VoiceState::Standby;
+          return Ok(());
+        }
         _ => {
           let context = CommandExecutionContext {
             appHandle: appHandle.clone(),
@@ -1187,6 +1199,10 @@ impl VoiceService {
                 if let Some(ref loggerState) = logger {
                   loggerState.inner().debug("Speech stopped successfully");
                 }
+                return Ok(());
+              }
+              "programmatic-stop" => {
+                *state = VoiceState::Standby;
                 return Ok(());
               }
               _ => {}

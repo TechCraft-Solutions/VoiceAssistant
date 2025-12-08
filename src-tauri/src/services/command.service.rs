@@ -374,6 +374,23 @@ impl FileCommandRepository {
         commandType: "programmatic".to_string(),
         isProgrammatic: true,
       },
+      Command {
+        id: "programmatic-stop".to_string(),
+        name: "Stop (switch to standby)".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "stop".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "стоп".to_string(),
+          },
+        ],
+        target: "switch_to_standby".to_string(),
+        commandType: "programmatic".to_string(),
+        isProgrammatic: true,
+      },
     ]
   }
 }
@@ -563,7 +580,8 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
       | "stop_speech"
       | "stop_ai"
       | "switch_to_vlm_mode"
-      | "switch_to_normal_mode" => Ok(()),
+      | "switch_to_normal_mode"
+      | "switch_to_standby" => Ok(()),
       "emotion_happy" => {
         let state = appHandle.state::<crate::AppState>();
         let service = state.characterWindowService.lock().await;
