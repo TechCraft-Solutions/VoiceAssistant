@@ -9,7 +9,9 @@ use crate::models::settings::SettingsModel;
 
 /* services */
 use crate::services::{
-  google_gemini::GoogleGeminiService, lm_studio::LmStudioService, ollama::OllamaService,
+  anthropic::AnthropicService, deepseek::DeepseekService, google_gemini::GoogleGeminiService,
+  grok::GrokService, lm_studio::LmStudioService, ollama::OllamaService, openai::OpenAiService,
+  qwen::QwenService,
 };
 
 /* traits */
@@ -313,32 +315,40 @@ impl AiConfig {
 
   #[allow(non_snake_case)]
   pub fn getOpenAiService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
-    // Placeholder - would need to implement OpenAI service
-    None
+    self
+      .openAiConfig
+      .as_ref()
+      .map(|config| Box::new(OpenAiService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
   #[allow(non_snake_case)]
   pub fn getAnthropicService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
-    // Placeholder - would need to implement Anthropic service
-    None
+    self.anthropicConfig.as_ref().map(|config| {
+      Box::new(AnthropicService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
   pub fn getGrokService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
-    // Placeholder - would need to implement Grok service
-    None
+    self
+      .grokConfig
+      .as_ref()
+      .map(|config| Box::new(GrokService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
   #[allow(non_snake_case)]
   pub fn getDeepseekService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
-    // Placeholder - would need to implement Deepseek service
-    None
+    self.deepseekConfig.as_ref().map(|config| {
+      Box::new(DeepseekService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
+    })
   }
 
   #[allow(non_snake_case)]
   pub fn getQwenService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
-    // Placeholder - would need to implement Qwen service
-    None
+    self
+      .qwenConfig
+      .as_ref()
+      .map(|config| Box::new(QwenService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
   #[allow(non_snake_case)]

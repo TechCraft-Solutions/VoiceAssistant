@@ -1,11 +1,21 @@
 #[path = "ai.service.rs"]
 pub mod ai;
+#[path = "anthropic.service.rs"]
+pub mod anthropic;
+#[path = "deepseek.service.rs"]
+pub mod deepseek;
 #[path = "google_gemini.service.rs"]
 pub mod google_gemini;
+#[path = "grok.service.rs"]
+pub mod grok;
 #[path = "lm_studio.service.rs"]
 pub mod lm_studio;
 #[path = "ollama.service.rs"]
 pub mod ollama;
+#[path = "openai.service.rs"]
+pub mod openai;
+#[path = "qwen.service.rs"]
+pub mod qwen;
 
 #[path = "google_stt.service.rs"]
 pub mod google_stt;
