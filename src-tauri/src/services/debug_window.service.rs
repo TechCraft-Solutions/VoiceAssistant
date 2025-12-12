@@ -1,6 +1,9 @@
 /* sys lib */
 use crate::AppState;
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::Emitter;
+#[cfg(desktop)]
+use tauri::{Manager, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::AppHandle;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
@@ -20,6 +23,7 @@ impl DebugWindowService {
     Self { appHandle, logger }
   }
 
+  #[cfg(desktop)]
   #[allow(non_snake_case)]
   pub async fn createDebugWindow(&self) -> Response {
     self
@@ -50,6 +54,22 @@ impl DebugWindowService {
     }
   }
 
+  #[cfg(mobile)]
+  #[allow(non_snake_case)]
+  pub async fn createDebugWindow(&self) -> Response {
+    self
+      .logger
+      .debug("Service: Debug window enabled on mobile - emitting state change");
+
+    let _ = self.appHandle.emit("debug-window-state-changed", true);
+
+    Response::success(
+      "Debug window state updated on mobile".to_string(),
+      serde_json::Value::Null,
+    )
+  }
+
+  #[cfg(desktop)]
   #[allow(non_snake_case)]
   async fn buildDebugWindow(&self) -> Result<(), Box<dyn std::error::Error>> {
     let debugWindow = WebviewWindowBuilder::new(
@@ -57,10 +77,9 @@ impl DebugWindowService {
       "debug",
       tauri::WebviewUrl::App("/debug".into()),
     )
-    .title("Debug Console")
-    .inner_size(800.0, 600.0)
-    .resizable(true)
     .build()?;
+
+    debugWindow.set_title("Debug Console")?;
 
     let appState: tauri::State<'_, AppState> = self.appHandle.state();
     let mut subwindows = appState.debugWindow.lock().await;
@@ -81,6 +100,7 @@ impl DebugWindowService {
     Ok(())
   }
 
+  #[cfg(desktop)]
   #[allow(non_snake_case)]
   async fn setupDebugWindowCloseHandler(&self, debugWindow: WebviewWindow) {
     let appHandleClone = self.appHandle.clone();
@@ -117,6 +137,7 @@ impl DebugWindowService {
     });
   }
 
+  #[cfg(desktop)]
   #[allow(non_snake_case)]
   pub async fn closeDebugWindow(&self) -> Response {
     self
@@ -124,7 +145,7 @@ impl DebugWindowService {
       .debug("Service: Attempting to close debug window");
 
     if let Some(debugWindow) = self.appHandle.get_webview_window("debug") {
-      match debugWindow.close() {
+      match debugWindow.destroy() {
         Ok(_) => {
           self
             .logger
@@ -145,5 +166,20 @@ impl DebugWindowService {
       self.logger.warn("Service: No debug window found to close");
       Response::error("No debug window found".to_string())
     }
+  }
+
+  #[cfg(mobile)]
+  #[allow(non_snake_case)]
+  pub async fn closeDebugWindow(&self) -> Response {
+    self
+      .logger
+      .debug("Service: Debug window disabled on mobile - emitting state change");
+
+    let _ = self.appHandle.emit("debug-window-state-changed", false);
+
+    Response::success(
+      "Debug window state updated on mobile".to_string(),
+      serde_json::Value::Null,
+    )
   }
 }

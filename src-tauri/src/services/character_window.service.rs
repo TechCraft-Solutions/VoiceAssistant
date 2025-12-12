@@ -1,6 +1,10 @@
 /* sys lib */
 use crate::AppState;
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
+#[cfg(desktop)]
+use tauri::WebviewWindow;
+#[cfg(desktop)]
+use tauri::WebviewWindowBuilder;
+use tauri::{AppHandle, Emitter, Manager};
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
@@ -20,6 +24,7 @@ impl CharacterWindowService {
     Self { appHandle, logger }
   }
 
+  #[cfg(desktop)]
   #[allow(non_snake_case)]
   pub async fn createCharacterWindow(&self) -> Response {
     self
@@ -51,6 +56,22 @@ impl CharacterWindowService {
     }
   }
 
+  #[cfg(mobile)]
+  #[allow(non_snake_case)]
+  pub async fn createCharacterWindow(&self) -> Response {
+    self
+      .logger
+      .debug("Service: Character window enabled on mobile - emitting state change");
+
+    let _ = self.appHandle.emit("character-window-state-changed", true);
+
+    Response::success(
+      "Character window state updated on mobile".to_string(),
+      serde_json::Value::Null,
+    )
+  }
+
+  #[cfg(desktop)]
   #[allow(non_snake_case)]
   async fn buildCharacterWindow(&self) -> Result<(), Box<dyn std::error::Error>> {
     let characterWindow = WebviewWindowBuilder::new(
@@ -58,16 +79,9 @@ impl CharacterWindowService {
       "character",
       tauri::WebviewUrl::App("/character".into()),
     )
-    .title("Character Window")
-    .decorations(true)
-    .transparent(false)
-    .always_on_top(false)
-    .visible(true)
-    .focused(false)
-    .resizable(true)
-    .skip_taskbar(false)
-    .inner_size(500.0, 700.0)
     .build()?;
+
+    characterWindow.set_title("Character Window")?;
 
     let appState: tauri::State<'_, AppState> = self.appHandle.state();
     let mut subwindows = appState.characterWindow.lock().await;
@@ -87,6 +101,7 @@ impl CharacterWindowService {
     Ok(())
   }
 
+  #[cfg(desktop)]
   #[allow(non_snake_case)]
   fn setupCharacterWindowCloseHandler(&self, characterWindow: WebviewWindow) {
     let appHandleClone = self.appHandle.clone();
@@ -123,6 +138,7 @@ impl CharacterWindowService {
     });
   }
 
+  #[cfg(desktop)]
   #[allow(non_snake_case)]
   pub async fn closeCharacterWindow(&self) -> Response {
     self
@@ -130,7 +146,7 @@ impl CharacterWindowService {
       .debug("Service: Attempting to close character window");
 
     if let Some(characterWindow) = self.appHandle.get_webview_window("character") {
-      match characterWindow.close() {
+      match characterWindow.destroy() {
         Ok(_) => {
           self
             .logger
@@ -155,43 +171,73 @@ impl CharacterWindowService {
     }
   }
 
+  #[cfg(mobile)]
+  #[allow(non_snake_case)]
+  pub async fn closeCharacterWindow(&self) -> Response {
+    self
+      .logger
+      .debug("Service: Character window disabled on mobile - emitting state change");
+
+    let _ = self.appHandle.emit("character-window-state-changed", false);
+
+    Response::success(
+      "Character window state updated on mobile".to_string(),
+      serde_json::Value::Null,
+    )
+  }
+
   #[allow(non_snake_case)]
   pub async fn setCharacterEmotion(&self, emotion: String) -> Response {
-    self.logger.debug(&format!(
-      "Service: Attempting to set character emotion to '{}'",
-      emotion
-    ));
-
-    if let Some(characterWindow) = self.appHandle.get_webview_window("character") {
-      let script = format!(
-        r#"if (window.setCharacterEmotion) {{
-            window.setCharacterEmotion("{}");
-        }}"#,
+    #[cfg(desktop)]
+    {
+      self.logger.debug(&format!(
+        "Service: Attempting to set character emotion to '{}'",
         emotion
-      );
+      ));
 
-      match characterWindow.eval(&script) {
-        Ok(_) => {
-          self
-            .logger
-            .success(&format!("Service: Emotion '{}' set successfully", emotion));
-          Response::success(
-            format!("Emotion '{}' set successfully", emotion),
-            serde_json::Value::Null,
-          )
+      if let Some(characterWindow) = self.appHandle.get_webview_window("character") {
+        let script = format!(
+          r#"if (window.setCharacterEmotion) {{
+              window.setCharacterEmotion("{}");
+          }}"#,
+          emotion
+        );
+
+        match characterWindow.eval(&script) {
+          Ok(_) => {
+            self
+              .logger
+              .success(&format!("Service: Emotion '{}' set successfully", emotion));
+            Response::success(
+              format!("Emotion '{}' set successfully", emotion),
+              serde_json::Value::Null,
+            )
+          }
+          Err(e) => {
+            self
+              .logger
+              .error(&format!("Service: Failed to execute emotion script: {}", e));
+            Response::error(format!("Failed to execute emotion script: {}", e))
+          }
         }
-        Err(e) => {
-          self
-            .logger
-            .error(&format!("Service: Failed to execute emotion script: {}", e));
-          Response::error(format!("Failed to execute emotion script: {}", e))
-        }
+      } else {
+        self
+          .logger
+          .warn("Service: No character window found to set emotion");
+        Response::error("No character window found".to_string())
       }
-    } else {
-      self
-        .logger
-        .warn("Service: No character window found to set emotion");
-      Response::error("No character window found".to_string())
+    }
+
+    #[cfg(mobile)]
+    {
+      self.logger.debug(&format!(
+        "Service: Character emotion '{}' ignored on mobile - no window",
+        emotion
+      ));
+      Response::success(
+        format!("Emotion '{}' ignored on mobile", emotion),
+        serde_json::Value::Null,
+      )
     }
   }
 }
