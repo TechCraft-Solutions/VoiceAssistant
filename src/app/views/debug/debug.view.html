@@ -2,9 +2,19 @@
   <div
     class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl mb-6 flex items-center justify-between"
   >
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Debug Console</h1>
-      <p class="text-gray-600 dark:text-gray-400">Real-time application logs</p>
+    <div class="flex items-center">
+      @if (isMobile) {
+        <button
+          (click)="onBack()"
+          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 mr-4"
+        >
+          Back
+        </button>
+      }
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Debug Console</h1>
+        <p class="text-gray-600 dark:text-gray-400">Real-time application logs</p>
+      </div>
     </div>
     <mat-icon fontIcon="bug_report" class="text-red-500" />
   </div>
@@ -100,7 +110,7 @@
         >
           <mat-icon
             fontIcon="content_copy"
-            class="!w-5 !h-5 !text-lg text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            class="w-5! h-5! text-lg! text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           />
         </button>
       </div>

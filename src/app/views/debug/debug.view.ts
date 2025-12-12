@@ -2,6 +2,8 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
+import { Router } from "@angular/router";
+import { invoke } from "@tauri-apps/api/core";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -28,15 +30,18 @@ export class DebugView implements OnInit, OnDestroy {
     success: true,
   };
 
+  isMobile = false;
   private windowCloseListener: any = null;
 
   constructor(
     private debugService: DebugService,
     private cdr: ChangeDetectorRef,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private router: Router
   ) {}
 
   async ngOnInit(): Promise<void> {
+    await this.checkDeviceType();
     this.setupLogListener();
     this.setupWindowCloseListener();
   }
@@ -161,5 +166,19 @@ export class DebugView implements OnInit, OnDestroy {
         this.notificationService.show({ message: "Error copying to clipboard.", status: "error" });
         console.error("Failed to copy log message:", err);
       });
+  }
+
+  private async checkDeviceType(): Promise<void> {
+    try {
+      const deviceType = await invoke("getDeviceType");
+      this.isMobile = deviceType === "mobile";
+    } catch (error) {
+      console.error("Failed to get device type:", error);
+      this.isMobile = false;
+    }
+  }
+
+  onBack(): void {
+    this.router.navigate(["/"]);
   }
 }
