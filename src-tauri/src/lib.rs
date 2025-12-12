@@ -17,7 +17,8 @@ use tokio::sync::Mutex as TokioMutex;
 use routes::{
   command::{loadCommands, saveCommands},
   settings::{
-    getOllamaAvailableModels, loadSettings, openFileDialog, openFolderDialog, saveSettings,
+    getDeviceType, getOllamaAvailableModels, loadSettings, openFileDialog, openFolderDialog,
+    saveSettings,
   },
   vlm::{listWindows, processVlmRequest, switchToVlmMode},
   voice::{startVoiceRecognition, stopVoiceRecognition},
@@ -189,6 +190,7 @@ pub fn run() {
 
       let debugWindow = Arc::new(TokioMutex::new(HashSet::new()));
       let characterWindow = Arc::new(TokioMutex::new(HashSet::new()));
+      #[cfg(desktop)]
       let appHandleClone = appHandle.clone();
 
       let appState = AppState {
@@ -206,6 +208,7 @@ pub fn run() {
 
       app.manage(appState);
 
+      #[cfg(desktop)]
       if let Some(mainWindow) = app.get_webview_window("main") {
         let debugWindowClone = debugWindow.clone();
         let characterWindowClone = characterWindow.clone();
@@ -221,12 +224,12 @@ pub fn run() {
               let characterWindow = characterWindowClone.lock().await;
               for windowLabel in debugWindow.iter() {
                 if let Some(window) = appHandleClone.get_webview_window(windowLabel) {
-                  let _ = window.close();
+                  let _ = window.destroy();
                 }
               }
               for windowLabel in characterWindow.iter() {
                 if let Some(window) = appHandleClone.get_webview_window(windowLabel) {
-                  let _ = window.close();
+                  let _ = window.destroy();
                 }
               }
             });
@@ -246,6 +249,7 @@ pub fn run() {
       getOllamaAvailableModels,
       openFolderDialog,
       openFileDialog,
+      getDeviceType,
       listWindows,
       processVlmRequest,
       switchToVlmMode,
