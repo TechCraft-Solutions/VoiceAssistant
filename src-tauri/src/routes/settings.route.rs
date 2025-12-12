@@ -163,3 +163,20 @@ pub async fn openFileDialog(
     }
   }
 }
+
+#[tauri::command]
+#[allow(non_snake_case)]
+pub async fn getDeviceType() -> Result<String, String> {
+  #[cfg(mobile)]
+  {
+    Ok("mobile".to_string())
+  }
+  #[cfg(desktop)]
+  {
+    Ok("desktop".to_string())
+  }
+  #[cfg(not(any(mobile, desktop)))]
+  {
+    Ok("unknown".to_string())
+  }
+}
