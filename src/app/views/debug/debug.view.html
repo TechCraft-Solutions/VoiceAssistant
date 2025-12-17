@@ -37,52 +37,42 @@
       </button>
     </div>
 
-    <div class="flex items-center space-x-4">
-      <mat-checkbox
-        id="debug-filter"
-        [(ngModel)]="filters.debug"
-        (ngModelChange)="updateLogVisibility()"
-        color="primary"
-        class="debug-color"
+    <div class="flex items-center space-x-2">
+      <button
+        (click)="toggleFilter('debug')"
+        [class]="filters.debug ? 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 border-cyan-300 dark:border-cyan-600' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
       >
         DEBUG
-      </mat-checkbox>
-      <mat-checkbox
-        id="info-filter"
-        [(ngModel)]="filters.info"
-        (ngModelChange)="updateLogVisibility()"
-        color="primary"
-        class="info-color"
+      </button>
+      <button
+        (click)="toggleFilter('info')"
+        [class]="filters.info ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-600' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
       >
         INFO
-      </mat-checkbox>
-      <mat-checkbox
-        id="warn-filter"
-        [(ngModel)]="filters.warn"
-        (ngModelChange)="updateLogVisibility()"
-        color="primary"
-        class="warn-color"
+      </button>
+      <button
+        (click)="toggleFilter('warn')"
+        [class]="filters.warn ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-300 dark:border-yellow-600' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
       >
         WARN
-      </mat-checkbox>
-      <mat-checkbox
-        id="error-filter"
-        [(ngModel)]="filters.error"
-        (ngModelChange)="updateLogVisibility()"
-        color="primary"
-        class="error-color"
+      </button>
+      <button
+        (click)="toggleFilter('error')"
+        [class]="filters.error ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300 dark:border-red-600' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
       >
         ERROR
-      </mat-checkbox>
-      <mat-checkbox
-        id="success-filter"
-        [(ngModel)]="filters.success"
-        (ngModelChange)="updateLogVisibility()"
-        color="primary"
-        class="success-color"
+      </button>
+      <button
+        (click)="toggleFilter('success')"
+        [class]="filters.success ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-300 dark:border-green-600' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
       >
         SUCCESS
-      </mat-checkbox>
+      </button>
     </div>
   </div>
 

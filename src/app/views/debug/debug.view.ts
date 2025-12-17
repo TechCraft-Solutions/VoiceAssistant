@@ -7,7 +7,6 @@ import { invoke } from "@tauri-apps/api/core";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
-import { MatCheckboxModule } from "@angular/material/checkbox";
 
 /* services */
 import { DebugService } from "@services/debug.service";
@@ -16,7 +15,7 @@ import { NotificationService } from "@services/notification.service";
 @Component({
   selector: "app-debug",
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, MatCheckboxModule],
+  imports: [CommonModule, FormsModule, MatIconModule],
   templateUrl: "./debug.view.html",
 })
 export class DebugView implements OnInit, OnDestroy {
@@ -123,6 +122,10 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   toggleFilter(level: string): void {
+    const filterLevel = level.toLowerCase();
+    if (filterLevel in this.filters) {
+      this.filters[filterLevel as keyof typeof this.filters] = !this.filters[filterLevel as keyof typeof this.filters];
+    }
     this.updateLogVisibility();
   }
 

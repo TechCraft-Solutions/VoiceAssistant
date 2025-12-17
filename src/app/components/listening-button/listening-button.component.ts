@@ -6,6 +6,7 @@ import { first } from "rxjs/operators";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
+import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 /* services */
 import { VoiceService } from "@services/voice.service";
@@ -18,7 +19,7 @@ interface Settings {
 @Component({
   selector: "app-listening-button",
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [CommonModule, MatIconModule, MatSlideToggleModule],
   templateUrl: "./listening-button.component.html",
 })
 export class ListeningButton implements OnInit {
@@ -52,8 +53,8 @@ export class ListeningButton implements OnInit {
     });
   }
 
-  toggleAppAudio(): void {
-    this.listenToAppAudio = !this.listenToAppAudio;
+  toggleAppAudio(checked: boolean): void {
+    this.listenToAppAudio = checked;
     this.saveSettings();
   }
 
