@@ -1,5 +1,5 @@
 <div
-  class="fixed flex flex-col top-5 right-5 gap-2 z-[9999] group"
+  class="fixed flex flex-col top-5 right-5 gap-2 z-9999 group"
   [class.container-focused]="isFocused"
   (mouseenter)="onContainerMouseEnter()"
   (mouseleave)="onContainerMouseLeave()"
@@ -7,7 +7,7 @@
   @for (notification of notifications; track notification.id; let i = $index) {
     <div
       class="notification-item absolute right-0 group-hover:relative"
-      [ngClass]="notification.status + ' !mt-[' + i * 15 + 'px] group-hover:!mt-0'"
+      [ngClass]="notification.status + ' !mt-[' + i * 15 + 'px] group-hover:mt-0!'"
       [style.margin-top]="i * 15 + 'px'"
     >
       <mat-icon
@@ -23,7 +23,7 @@
         (click)="dismiss(notification.id); $event.stopPropagation()"
         aria-label="Dismiss"
       >
-        <mat-icon class="!w-5 !h-5 !text-xl" fontIcon="close" />
+        <mat-icon class="w-5! h-5! text-xl!" fontIcon="close" />
       </button>
     </div>
   }

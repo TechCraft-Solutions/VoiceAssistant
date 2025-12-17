@@ -11,6 +11,7 @@ import { MatInputModule } from "@angular/material/input";
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
 import { MatExpansionModule } from "@angular/material/expansion";
+import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 /* models */
 import { Response } from "@models/response.model";
@@ -33,6 +34,7 @@ import { SettingsService } from "@services/settings.service";
     MatIconModule,
     MatButtonModule,
     MatExpansionModule,
+    MatSlideToggleModule,
   ],
   templateUrl: "./settings.view.html",
 })
