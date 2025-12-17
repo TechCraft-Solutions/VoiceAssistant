@@ -6,7 +6,7 @@ use std::sync::{
   atomic::{AtomicBool, Ordering},
   Arc,
 };
-use tauri::{path::BaseDirectory, AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::{mpsc, Mutex as TokioMutex};
 use tokio::time::{Duration, Instant};
 
@@ -740,7 +740,11 @@ impl VoiceService {
       VoiceState::Standby => {
         if textLower.contains(&config.wakeWord.to_lowercase()) {
           *state = VoiceState::WaitingCommand(Instant::now());
-          Self::playAudioFile(ttsService, appHandle, "audio/ready_commands.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/ready_commands.wav")
+            .await?;
         }
       }
       VoiceState::WaitingCommand(_) => {
@@ -774,7 +778,11 @@ impl VoiceService {
       VoiceState::VlmStandby => {
         if textLower.contains(&config.wakeWord.to_lowercase()) {
           *state = VoiceState::VlmWaitingCommand(Instant::now());
-          Self::playAudioFile(ttsService, appHandle, "audio/ready_vlm_commands.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/ready_vlm_commands.wav")
+            .await?;
         }
       }
       VoiceState::VlmWaitingCommand(_) => {
@@ -866,12 +874,20 @@ impl VoiceService {
             "VoskStateChanged",
             serde_json::json!({"isListening": false}),
           );
-          Self::playAudioFile(ttsService, appHandle, "audio/stop_listening.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/stop_listening.wav")
+            .await?;
           return Ok(());
         }
         "programmatic-switch-chat" => {
           *state = VoiceState::Chat;
-          Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/switching_chat.wav")
+            .await?;
           return Ok(());
         }
         "programmatic-stop-speech" => {
@@ -881,12 +897,20 @@ impl VoiceService {
         }
         "programmatic-switch-to-vlm-mode" => {
           *state = VoiceState::VlmStandby;
-          Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/switching_chat.wav")
+            .await?;
           return Ok(());
         }
         "programmatic-switch-to-normal-mode" => {
           *state = VoiceState::Standby;
-          Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/switching_chat.wav")
+            .await?;
           return Ok(());
         }
         "programmatic-stop" => {
@@ -925,7 +949,11 @@ impl VoiceService {
         .await
         .executeCommand(text, context)
         .await;
-      Self::playAudioFile(ttsService, appHandle, "audio/command_executed.wav").await?;
+      ttsService
+        .lock()
+        .await
+        .playAudioFile("audio/command_executed.wav")
+        .await?;
     }
 
     Ok(())
@@ -963,7 +991,11 @@ impl VoiceService {
               match command.id.as_str() {
                 "programmatic-exit-chat" => {
                   *state = VoiceState::WaitingCommand(Instant::now());
-                  Self::playAudioFile(ttsService, appHandle, "audio/exit_chat.wav").await?;
+                  ttsService
+                    .lock()
+                    .await
+                    .playAudioFile("audio/exit_chat.wav")
+                    .await?;
                   return Ok(());
                 }
                 "programmatic-stop-speech" => {
@@ -973,7 +1005,11 @@ impl VoiceService {
                 }
                 "programmatic-stop-ai" => {
                   AI_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
-                  Self::playAudioFile(ttsService, appHandle, "audio/roger_that.wav").await?;
+                  ttsService
+                    .lock()
+                    .await
+                    .playAudioFile("audio/roger_that.wav")
+                    .await?;
                   return Ok(());
                 }
                 "programmatic-stop" => {
@@ -1072,17 +1108,29 @@ impl VoiceService {
             "VoskStateChanged",
             serde_json::json!({"isListening": false}),
           );
-          Self::playAudioFile(ttsService, appHandle, "audio/stop_listening.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/stop_listening.wav")
+            .await?;
           return Ok(());
         }
         "programmatic-switch-vlm-chat" => {
           *state = VoiceState::VlmChat;
-          Self::playAudioFile(ttsService, appHandle, "audio/switching_vlm_chat.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/switching_vlm_chat.wav")
+            .await?;
           return Ok(());
         }
         "programmatic-switch-chat" => {
           *state = VoiceState::Chat;
-          Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/switching_chat.wav")
+            .await?;
           return Ok(());
         }
         "programmatic-stop-speech" => {
@@ -1092,7 +1140,11 @@ impl VoiceService {
         }
         "programmatic-switch-to-normal-mode" => {
           *state = VoiceState::Standby;
-          Self::playAudioFile(ttsService, appHandle, "audio/switching_chat.wav").await?;
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/switching_chat.wav")
+            .await?;
           return Ok(());
         }
         "programmatic-stop" => {
@@ -1159,7 +1211,11 @@ impl VoiceService {
         }
       });
 
-      Self::playAudioFile(ttsService, appHandle, "audio/command_executed.wav").await?;
+      ttsService
+        .lock()
+        .await
+        .playAudioFile("audio/command_executed.wav")
+        .await?;
     }
 
     Ok(())
@@ -1191,7 +1247,11 @@ impl VoiceService {
             match command.id.as_str() {
               "programmatic-exit-vlm-chat" => {
                 *state = VoiceState::VlmWaitingCommand(Instant::now());
-                Self::playAudioFile(ttsService, appHandle, "audio/exit_vlm_chat.wav").await?;
+                ttsService
+                  .lock()
+                  .await
+                  .playAudioFile("audio/exit_vlm_chat.wav")
+                  .await?;
                 return Ok(());
               }
               "programmatic-stop-speech" => {
@@ -1245,23 +1305,6 @@ impl VoiceService {
       }
     });
 
-    Ok(())
-  }
-
-  #[allow(non_snake_case)]
-  async fn playAudioFile(
-    ttsService: &Arc<TokioMutex<TtsService>>,
-    appHandle: &AppHandle,
-    audio_file: &str,
-  ) -> Result<(), String> {
-    let filePath = appHandle
-      .path()
-      .resolve(audio_file, BaseDirectory::Resource)
-      .map_err(|e| format!("Failed to resolve audio file path: {}", e))?
-      .to_string_lossy()
-      .to_string();
-
-    ttsService.lock().await.playAudioFile(&filePath).await?;
     Ok(())
   }
 
