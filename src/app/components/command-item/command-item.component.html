@@ -1,6 +1,10 @@
 <div cdkDrag class="h-full">
   <li
-    class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-3 transition-all duration-200 hover:shadow-md flex justify-between items-center"
+    [class]="
+      selected
+        ? 'bg-blue-50 dark:bg-blue-900/20 rounded-lg shadow-sm border-2 border-blue-300 dark:border-blue-600 p-4 mb-3 transition-all duration-200 hover:shadow-md flex justify-between items-center'
+        : 'bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 mb-3 transition-all duration-200 hover:shadow-md flex justify-between items-center'
+    "
   >
     <div class="flex items-center space-x-3 flex-1">
       <button
@@ -27,7 +31,14 @@
         </div>
       </div>
     </div>
-    <div class="flex space-x-2">
+    <div class="flex items-center space-x-2">
+      @if (!command.isProgrammatic) {
+        <mat-slide-toggle
+          [checked]="command.enabled ?? true"
+          (change)="toggleEnabled.emit({ id: command.id, enabled: $event.checked })"
+          (click)="$event.stopPropagation()"
+        ></mat-slide-toggle>
+      }
       <button
         (click)="edit.emit(command)"
         class="p-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900 rounded-lg transition-colors"

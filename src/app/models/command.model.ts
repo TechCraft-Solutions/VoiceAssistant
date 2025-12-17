@@ -12,4 +12,5 @@ export interface Command {
   target: string;
   commandType: "open" | "close" | "other" | "programmatic";
   isProgrammatic?: boolean;
+  enabled?: boolean;
 }

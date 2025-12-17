@@ -130,6 +130,7 @@ impl FileCommandRepository {
         ],
         target: "stop_listening".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -147,6 +148,7 @@ impl FileCommandRepository {
         ],
         target: "exit_chat".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -164,6 +166,7 @@ impl FileCommandRepository {
         ],
         target: "switch_vlm_chat".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -181,6 +184,7 @@ impl FileCommandRepository {
         ],
         target: "exit_chat".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -198,6 +202,7 @@ impl FileCommandRepository {
         ],
         target: "exit_chat".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -215,6 +220,7 @@ impl FileCommandRepository {
         ],
         target: "stop_speech".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -232,6 +238,7 @@ impl FileCommandRepository {
         ],
         target: "stop_ai".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -249,6 +256,7 @@ impl FileCommandRepository {
         ],
         target: "switch_to_vlm_mode".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -266,6 +274,7 @@ impl FileCommandRepository {
         ],
         target: "switch_to_normal_mode".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -283,6 +292,7 @@ impl FileCommandRepository {
         ],
         target: "show_character".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -300,6 +310,7 @@ impl FileCommandRepository {
         ],
         target: "hide_character".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -321,6 +332,7 @@ impl FileCommandRepository {
         ],
         target: "emotion_happy".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -338,6 +350,7 @@ impl FileCommandRepository {
         ],
         target: "emotion_sad".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -355,6 +368,7 @@ impl FileCommandRepository {
         ],
         target: "emotion_surprised".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -372,6 +386,7 @@ impl FileCommandRepository {
         ],
         target: "emotion_thinking".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
       Command {
@@ -389,6 +404,7 @@ impl FileCommandRepository {
         ],
         target: "switch_to_standby".to_string(),
         commandType: "programmatic".to_string(),
+        enabled: true,
         isProgrammatic: true,
       },
     ]
@@ -766,6 +782,9 @@ impl CommandService {
     let commands = self.commandsCache.lock().unwrap().clone();
 
     for mut command in commands {
+      if !command.enabled {
+        continue;
+      }
       for phrase in &command.triggerPhrases {
         let voiceLower = voiceInput.to_lowercase();
         let phraseLower = &phrase.phrase.to_lowercase();

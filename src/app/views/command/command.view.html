@@ -96,9 +96,13 @@
       <app-command-list
         [commands]="filteredCommands"
         [selectedLanguage]="selectedLanguage"
+        [selectedIds]="selectedCommandIds"
         (edit)="editCommand($event)"
         (delete)="deleteCommand($event)"
         (dropped)="drop($event)"
+        (toggleEnabled)="toggleCommandEnabled($event)"
+        (selectionChanged)="onSelectionChanged($event)"
+        #commandList
       />
     }
 
@@ -126,8 +130,8 @@
         class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl"
       >
         <div class="flex items-center">
-          <div class="bg-blue-100 dark:bg-blue-900 p-3 rounded-lg !h-12">
-            <mat-icon fontIcon="mic" class="!w-6 !h-6 !text-2xl text-blue-600 dark:text-blue-400" />
+          <div class="bg-blue-100 dark:bg-blue-900 p-3 rounded-lg h-12!">
+            <mat-icon fontIcon="mic" class="w-6! h-6! text-2xl! text-blue-600 dark:text-blue-400" />
           </div>
           <div class="ml-4">
             <p class="text-sm text-gray-600 dark:text-gray-400">Total Commands</p>
@@ -140,10 +144,10 @@
         class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl"
       >
         <div class="flex items-center">
-          <div class="bg-green-100 dark:bg-green-900 p-3 rounded-lg !h-12">
+          <div class="bg-green-100 dark:bg-green-900 p-3 rounded-lg h-12!">
             <mat-icon
               fontIcon="settings"
-              class="!w-6 !h-6 !text-2xl text-green-600 dark:text-green-400"
+              class="w-6! h-6! text-2xl! text-green-600 dark:text-green-400"
             />
           </div>
           <div class="ml-4">
@@ -159,10 +163,10 @@
         class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl"
       >
         <div class="flex items-center">
-          <div class="bg-purple-100 dark:bg-purple-900 p-3 rounded-lg !h-12">
+          <div class="bg-purple-100 dark:bg-purple-900 p-3 rounded-lg h-12!">
             <mat-icon
               fontIcon="text_fields"
-              class="!w-6 !h-6 !text-2xl text-purple-600 dark:text-purple-400"
+              class="w-6! h-6! text-2xl! text-purple-600 dark:text-purple-400"
             />
           </div>
           <div class="ml-4">
@@ -172,6 +176,33 @@
             </p>
           </div>
         </div>
+      </div>
+    </div>
+  }
+
+  @if (selectedCommandIds.length > 0) {
+    <div class="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-50">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-4 flex items-center space-x-4"
+      >
+        <span class="text-sm text-gray-600 dark:text-gray-400">
+          {{ selectedCommandIds.length }} command{{ selectedCommandIds.length !== 1 ? "s" : "" }}
+          selected
+        </span>
+        <button
+          (click)="toggleSelectedCommands()"
+          class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center space-x-2"
+        >
+          <mat-icon fontIcon="power_settings_new" class="text-lg" />
+          <span>{{ getToggleButtonText() }}</span>
+        </button>
+        <button
+          (click)="clearSelection()"
+          class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-2 rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
+          title="Clear selection"
+        >
+          <mat-icon fontIcon="close" class="text-lg" />
+        </button>
       </div>
     </div>
   }

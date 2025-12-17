@@ -18,4 +18,11 @@ pub struct Command {
   pub target: String,
   pub commandType: String,
   pub isProgrammatic: bool,
+  #[serde(default = "defaultEnabled")]
+  pub enabled: bool,
+}
+
+#[allow(non_snake_case)]
+fn defaultEnabled() -> bool {
+  true
 }

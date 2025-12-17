@@ -5,6 +5,7 @@ import { CommonModule } from "@angular/common";
 /* materials */
 import { DragDropModule } from "@angular/cdk/drag-drop";
 import { MatIconModule } from "@angular/material/icon";
+import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 /* models */
 import { Command, Language } from "@models/command.model";
@@ -12,7 +13,7 @@ import { Command, Language } from "@models/command.model";
 @Component({
   selector: "app-command-item",
   standalone: true,
-  imports: [CommonModule, DragDropModule, MatIconModule],
+  imports: [CommonModule, DragDropModule, MatIconModule, MatSlideToggleModule],
   templateUrl: "./command-item.component.html",
 })
 export class CommandItemComponent {
@@ -24,9 +25,11 @@ export class CommandItemComponent {
     commandType: "open",
   };
   @Input() selectedLanguage!: Language;
+  @Input() selected: boolean = false;
 
   @Output() edit = new EventEmitter<Command>();
   @Output() delete = new EventEmitter<string>();
+  @Output() toggleEnabled = new EventEmitter<{ id: string; enabled: boolean }>();
 
   getPhrase(): string {
     return (

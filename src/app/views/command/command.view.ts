@@ -5,7 +5,7 @@ import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
 import { Subscription } from "rxjs";
 
-/* angular material */
+/* materials */
 import { MatIconModule } from "@angular/material/icon";
 
 /* components */
@@ -48,6 +48,7 @@ export class CommandView implements OnInit, OnDestroy {
   selectedLanguage: Language = "English";
   isLoading: boolean = false;
   errorMessage: string = "";
+  selectedCommandIds: string[] = [];
 
   private commandsSubscription: Subscription = new Subscription();
 
@@ -130,6 +131,20 @@ export class CommandView implements OnInit, OnDestroy {
     }
   }
 
+  async toggleCommandEnabled(event: { id: string; enabled: boolean }): Promise<void> {
+    try {
+      const command = this.commands.find((c) => c.id === event.id);
+      if (command) {
+        const updatedCommand = { ...command, enabled: event.enabled };
+        await this.commandService.updateCommand(updatedCommand);
+      }
+    } catch (error) {
+      console.error("Error toggling command enabled status:", error);
+      this.errorMessage =
+        error instanceof CommandError ? error.message : "Failed to update command";
+    }
+  }
+
   drop(event: CdkDragDrop<Command[]>): void {
     moveItemInArray(this.commands, event.previousIndex, event.currentIndex);
   }
@@ -181,6 +196,44 @@ export class CommandView implements OnInit, OnDestroy {
 
   getFilteredProgrammaticCount(): number {
     return this.filteredCommands.filter((c) => c.isProgrammatic).length;
+  }
+
+  onSelectionChanged(selectedIds: string[]): void {
+    this.selectedCommandIds = selectedIds;
+  }
+
+  async toggleSelectedCommands(): Promise<void> {
+    if (this.selectedCommandIds.length === 0) return;
+
+    try {
+      const selectedCommands = this.commands.filter((c) => this.selectedCommandIds.includes(c.id));
+      const allEnabled = selectedCommands.every((c) => c.enabled ?? true);
+      const newEnabledState = !allEnabled;
+
+      for (const command of selectedCommands) {
+        const updatedCommand = { ...command, enabled: newEnabledState };
+        await this.commandService.updateCommand(updatedCommand);
+      }
+    } catch (error) {
+      console.error("Error toggling selected commands:", error);
+      this.errorMessage =
+        error instanceof CommandError ? error.message : "Failed to update commands";
+    }
+  }
+
+  getToggleButtonText(): string {
+    if (this.selectedCommandIds.length === 0) return "";
+
+    const selectedCommands = this.commands.filter((c) => this.selectedCommandIds.includes(c.id));
+    const allEnabled = selectedCommands.every((c) => c.enabled ?? true);
+
+    return allEnabled ? "Disable" : "Enable";
+  }
+
+  clearSelection(): void {
+    this.selectedCommandIds = [];
+
+    this.onSelectionChanged([]);
   }
 
   searchCommands(query: string): void {

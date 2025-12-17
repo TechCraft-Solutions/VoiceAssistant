@@ -3,8 +3,11 @@
     <app-command-item
       [command]="command"
       [selectedLanguage]="selectedLanguage"
+      [selected]="isSelected(command.id)"
       (edit)="onEdit(command)"
       (delete)="onDelete(command.id)"
+      (toggleEnabled)="onToggleEnabled($event)"
+      (click)="onCommandClick(command, $event)"
     />
   }
 </ul>
