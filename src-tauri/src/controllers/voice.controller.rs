@@ -6,7 +6,7 @@ use tokio::sync::Mutex;
 use crate::models::response::{Response, Status};
 
 /* services */
-use crate::services::voice::{CaptureMode, VoiceService};
+use crate::services::voice::VoiceService;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
@@ -96,18 +96,6 @@ impl VoiceController {
     }
 
     result
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn setVlmModeState(&self) {
-    let mut voiceService = self.voiceService.lock().await;
-    voiceService.setVlmModeState().await;
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn setVlmCaptureState(&self, windowId: Option<u32>, captureMode: CaptureMode) {
-    let voiceService = self.voiceService.lock().await;
-    voiceService.setVlmCaptureState(windowId, captureMode).await;
   }
 
   #[allow(non_snake_case)]

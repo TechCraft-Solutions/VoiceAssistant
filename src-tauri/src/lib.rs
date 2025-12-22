@@ -20,13 +20,17 @@ use routes::{
     getDeviceType, getOllamaAvailableModels, loadSettings, openFileDialog, openFolderDialog,
     saveSettings,
   },
-  vlm::{listWindows, processVlmRequest, switchToVlmMode},
+  vlm::{
+    handleVlmRecognizedText, listWindows, processVlmRequest, startVlmRecognition,
+    stopVlmRecognition, switchToVlmMode,
+  },
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
 
 /* controllers */
 use crate::controllers::{
-  command::CommandController, settings::SettingsController, voice::VoiceController,
+  command::CommandController, settings::SettingsController, vlm::VlmController,
+  voice::VoiceController,
 };
 
 /* helpers */
@@ -51,6 +55,7 @@ pub struct AppState {
   pub settingsController: Arc<TokioMutex<SettingsController>>,
   pub voiceController: Arc<TokioMutex<VoiceController>>,
   pub commandController: Arc<TokioMutex<CommandController>>,
+  pub vlmController: Arc<TokioMutex<VlmController>>,
   pub debugWindowService: Arc<TokioMutex<DebugWindowService>>,
   pub characterWindowService: Arc<TokioMutex<CharacterWindowService>>,
   pub vlmService: Arc<TokioMutex<VlmService>>,
@@ -106,6 +111,7 @@ pub fn run() {
       let initialSettingsClone = initialSettings.clone();
       let mut voiceConfig = VoiceConfig::default();
       voiceConfig.setFromSettings(&initialSettingsClone);
+      let voiceConfigClone = voiceConfig.clone();
       let settings = Arc::new(TokioMutex::new(initialSettings));
 
       let ttsService = Arc::new(TokioMutex::new({
@@ -116,7 +122,7 @@ pub fn run() {
         AiService::new(AiConfig::default(), logger.clone())
       }));
 
-      let vlmCommandService = Arc::new(TokioMutex::new({
+      let _vlmCommandService = Arc::new(TokioMutex::new({
         VlmCommandService::new(Some(appHandle.clone()), logger.clone())
       }));
 
@@ -135,13 +141,7 @@ pub fn run() {
         logger.clone(),
       );
       voiceService.setFromSettings(&initialSettingsClone);
-      voiceService.setServices(
-        appHandle.clone(),
-        ttsService.clone(),
-        aiService.clone(),
-        vlmService.clone(),
-        vlmCommandService.clone(),
-      );
+      voiceService.setServices(appHandle.clone(), ttsService.clone(), aiService.clone());
       let voiceServiceArc = Arc::new(TokioMutex::new(voiceService));
 
       let debugWindowService = Arc::new(TokioMutex::new(DebugWindowService::new(
@@ -161,6 +161,28 @@ pub fn run() {
 
       let commandController = Arc::new(TokioMutex::new(CommandController::new(
         commandService.clone(),
+        logger.clone(),
+      )));
+
+      let vlmCommandService = Arc::new(TokioMutex::new({
+        VlmCommandService::new(Some(appHandle.clone()), logger.clone())
+      }));
+
+      let mut vlmVoiceService = crate::services::vlm_voice::VlmVoiceService::new(
+        voiceConfigClone,
+        commandService.clone(),
+        logger.clone(),
+      );
+      vlmVoiceService.setServices(
+        appHandle.clone(),
+        ttsService.clone(),
+        vlmService.clone(),
+        vlmCommandService.clone(),
+      );
+      let vlmVoiceServiceArc = Arc::new(TokioMutex::new(vlmVoiceService));
+
+      let vlmController = Arc::new(TokioMutex::new(VlmController::new(
+        vlmVoiceServiceArc.clone(),
         logger.clone(),
       )));
 
@@ -197,6 +219,7 @@ pub fn run() {
         settingsController,
         voiceController,
         commandController,
+        vlmController,
         debugWindowService,
         characterWindowService,
         vlmService,
@@ -253,6 +276,9 @@ pub fn run() {
       listWindows,
       processVlmRequest,
       switchToVlmMode,
+      startVlmRecognition,
+      stopVlmRecognition,
+      handleVlmRecognizedText,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

@@ -35,6 +35,10 @@ pub mod tts;
 
 #[path = "voice.service.rs"]
 pub mod voice;
+#[path = "voice_helpers.rs"]
+pub mod voice_helpers;
+#[path = "vlm_voice.service.rs"]
+pub mod vlm_voice;
 
 #[path = "command.service.rs"]
 pub mod command;
