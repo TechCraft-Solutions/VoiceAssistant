@@ -9,13 +9,12 @@ import { MatRadioModule } from "@angular/material/radio";
 import { MatSelectModule } from "@angular/material/select";
 
 /* models */
-import { WindowInfo } from "@models/window.model"; 
+import { WindowInfo } from "@models/window.model";
 
 /* services */
 import { VlmService } from "@services/vlm.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
-
 
 @Component({
   selector: "app-vlm",
@@ -104,7 +103,7 @@ export class VlmView implements OnInit, OnDestroy {
         this.selectedCaptureMode === "window" ? this.selectedWindowId : null,
         this.selectedCaptureMode
       );
-      await this.voiceService.startVoiceRecognition();
+      await this.vlmService.startVlmRecognition();
       this.isListening = true;
       this.vlmResponse = `VLM mode started. Say the wake word "${this.wakeWord}" to begin.`;
     } catch (error) {
@@ -119,7 +118,7 @@ export class VlmView implements OnInit, OnDestroy {
   async stopVlmMode(): Promise<void> {
     try {
       this.isProcessing = true;
-      await this.voiceService.stopVoiceRecognition();
+      await this.vlmService.stopVlmRecognition();
       this.isListening = false;
       this.vlmResponse = "VLM mode stopped.";
     } catch (error) {
