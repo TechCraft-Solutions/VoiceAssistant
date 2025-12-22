@@ -197,8 +197,9 @@ impl CharacterWindowService {
 
       if let Some(characterWindow) = self.appHandle.get_webview_window("character") {
         let script = format!(
-          r#"if (window.setCharacterEmotion) {{
-              window.setCharacterEmotion("{}");
+          r#"
+          if (window.setCharacterEmotion) {{
+            window.setCharacterEmotion("{}");
           }}"#,
           emotion
         );
