@@ -82,15 +82,15 @@ export class DebugView implements OnInit, OnDestroy {
     };
     this.logs = [newLog, ...this.logs];
 
-    if (this.logs.length > 500) {
-      this.logs = this.logs.slice(0, 500);
+    if (this.logs.length > 1500) {
+      this.logs = this.logs.slice(0, 1500);
     }
 
     if (this.isLogVisible(newLog.level)) {
       this.filteredLogs = [newLog, ...this.filteredLogs];
 
-      if (this.filteredLogs.length > 500) {
-        this.filteredLogs = this.filteredLogs.slice(0, 500);
+      if (this.filteredLogs.length > 1500) {
+        this.filteredLogs = this.filteredLogs.slice(0, 1500);
       }
     }
 
@@ -124,7 +124,8 @@ export class DebugView implements OnInit, OnDestroy {
   toggleFilter(level: string): void {
     const filterLevel = level.toLowerCase();
     if (filterLevel in this.filters) {
-      this.filters[filterLevel as keyof typeof this.filters] = !this.filters[filterLevel as keyof typeof this.filters];
+      this.filters[filterLevel as keyof typeof this.filters] =
+        !this.filters[filterLevel as keyof typeof this.filters];
     }
     this.updateLogVisibility();
   }
@@ -136,7 +137,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   copyLogs(): void {
-    const logText = this.logs
+    const logText = this.filteredLogs
       .map((log) => `[${log.timestamp.toLocaleString()}] [${log.level}] ${log.message}`)
       .join("\n");
 
