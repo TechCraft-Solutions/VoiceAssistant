@@ -6,8 +6,7 @@ use tauri::{path::BaseDirectory, AppHandle, Manager};
 use tokio::time::{sleep, Duration};
 
 /* audio lib */
-use rodio::{Decoder, Sink};
-use std::io::BufReader;
+use std::process::Command;
 
 /* models */
 use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
@@ -93,7 +92,6 @@ impl TtsService {
       .logger
       .debug(&format!("TTS Service: Resolved path: {}", &resourcePath));
 
-    // Check if file exists
     if !std::path::Path::new(&resourcePath).exists() {
       self.logger.error(&format!(
         "TTS Service: Audio file does not exist: {}",
@@ -109,59 +107,128 @@ impl TtsService {
     let resourcePathClone = resourcePath.clone();
     let loggerClone = self.logger.clone();
 
-    // Spawn a fire-and-forget task for audio playback using rodio (cross-platform)
-    tokio::spawn(async move {
-      loggerClone.debug("TTS Service: Starting audio playback with rodio");
+    tokio::task::spawn_blocking(move || {
+      loggerClone.debug("TTS Service: Starting audio playback with system command");
 
-      // First get the duration
-      let duration = match Self::getWavDuration(&resourcePathClone) {
-        Ok(d) => {
-          loggerClone.debug(&format!("TTS Service: Audio duration: {} seconds", d));
-          d
-        }
-        Err(e) => {
-          loggerClone.error(&format!("TTS Service: Failed to get audio duration: {}", e));
-          return;
-        }
-      };
+      let mut success = false;
+      if cfg!(target_os = "linux") {
+        let commands = vec![
+          ("aplay", vec![resourcePathClone.as_str()]),
+          ("play", vec![resourcePathClone.as_str()]),
+          ("paplay", vec![resourcePathClone.as_str()]),
+        ];
 
-      let result = tokio::task::spawn_blocking(move || -> Result<(), String> {
-        let (sink, _queue) = Sink::new();
-
-        let file = File::open(&resourcePathClone)
-          .map_err(|e| format!("Failed to open file {}: {}", resourcePathClone, e))?;
-
-        let source = Decoder::new(BufReader::new(file))
-          .map_err(|e| format!("Failed to decode audio from {}: {}", resourcePathClone, e))?;
-
-        sink.append(source);
-
-        // Sleep for the duration plus a small buffer to keep sink alive
-        std::thread::sleep(std::time::Duration::from_secs_f64(duration + 0.1));
-
-        Ok(())
-      });
-
-      match tokio::time::timeout(std::time::Duration::from_secs_f64(duration + 5.0), result).await {
-        Ok(Ok(Ok(()))) => {
-          loggerClone.success("TTS Service: Audio playback completed successfully");
-        }
-        Ok(Ok(Err(e))) => {
-          loggerClone.error(&format!("TTS Service: Failed to play audio: {}", e));
-        }
-        Ok(Err(join_error)) => {
-          loggerClone.error(&format!(
-            "TTS Service: Audio task panicked: {:?}",
-            join_error
+        for (command, args) in commands {
+          loggerClone.debug(&format!(
+            "TTS Service: Trying command: {} {:?}",
+            command, args
           ));
+
+          match Command::new(command).args(args).output() {
+            Ok(output) => {
+              if output.status.success() {
+                loggerClone.success(&format!(
+                  "TTS Service: Audio playback completed successfully using {}",
+                  command
+                ));
+                success = true;
+                break;
+              } else {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                loggerClone.warn(&format!(
+                  "TTS Service: Command {} failed: {}",
+                  command, stderr
+                ));
+              }
+            }
+            Err(e) => {
+              loggerClone.debug(&format!(
+                "TTS Service: Command {} not available: {}",
+                command, e
+              ));
+            }
+          }
         }
-        Err(_) => {
-          loggerClone.error("TTS Service: Audio playback timed out");
+      } else if cfg!(target_os = "macos") {
+        let commands = vec![("afplay", vec![resourcePathClone.as_str()])];
+
+        for (command, args) in commands {
+          loggerClone.debug(&format!(
+            "TTS Service: Trying command: {} {:?}",
+            command, args
+          ));
+
+          match Command::new(command).args(args).output() {
+            Ok(output) => {
+              if output.status.success() {
+                loggerClone.success(&format!(
+                  "TTS Service: Audio playback completed successfully using {}",
+                  command
+                ));
+                success = true;
+                break;
+              } else {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                loggerClone.warn(&format!(
+                  "TTS Service: Command {} failed: {}",
+                  command, stderr
+                ));
+              }
+            }
+            Err(e) => {
+              loggerClone.debug(&format!(
+                "TTS Service: Command {} not available: {}",
+                command, e
+              ));
+            }
+          }
         }
+      } else if cfg!(target_os = "windows") {
+        let powershell_cmd = format!(
+          "(New-Object Media.SoundPlayer '{}').PlaySync()",
+          resourcePathClone.replace("'", "''")
+        );
+        let commands = vec![("powershell", vec!["-c", &powershell_cmd])];
+
+        for (command, args) in commands {
+          loggerClone.debug(&format!(
+            "TTS Service: Trying command: {} {:?}",
+            command, args
+          ));
+
+          match Command::new(command).args(args).output() {
+            Ok(output) => {
+              if output.status.success() {
+                loggerClone.success(&format!(
+                  "TTS Service: Audio playback completed successfully using {}",
+                  command
+                ));
+                success = true;
+                break;
+              } else {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                loggerClone.warn(&format!(
+                  "TTS Service: Command {} failed: {}",
+                  command, stderr
+                ));
+              }
+            }
+            Err(e) => {
+              loggerClone.debug(&format!(
+                "TTS Service: Command {} not available: {}",
+                command, e
+              ));
+            }
+          }
+        }
+      }
+
+      if !success {
+        loggerClone
+          .error("TTS Service: All audio playback commands failed - no audio output available");
       }
     });
 
-    // Return immediately without waiting
     self
       .logger
       .debug("TTS Service: Audio playback initiated (fire-and-forget)");
