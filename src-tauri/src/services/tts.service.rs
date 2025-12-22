@@ -2,9 +2,12 @@
 use serde_json::Value;
 use std::fs::File;
 use std::io::Read;
-use std::process::Command;
-use std::sync::{Arc, Mutex};
+use tauri::{path::BaseDirectory, AppHandle, Manager};
 use tokio::time::{sleep, Duration};
+
+/* audio lib */
+use rodio::{Decoder, Sink};
+use std::io::BufReader;
 
 /* models */
 use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
@@ -18,16 +21,16 @@ use crate::helpers::debug_logger::Logger;
 #[allow(non_snake_case)]
 pub struct TtsService {
   config: TtsConfig,
-  currentProcess: Arc<Mutex<Option<std::process::Child>>>,
+  appHandle: AppHandle,
   logger: Logger,
 }
 
 impl TtsService {
   #[allow(non_snake_case)]
-  pub fn new(config: TtsConfig, logger: Logger) -> Self {
+  pub fn new(config: TtsConfig, appHandle: AppHandle, logger: Logger) -> Self {
     TtsService {
       config,
-      currentProcess: Arc::new(Mutex::new(None)),
+      appHandle,
       logger,
     }
   }
@@ -76,37 +79,92 @@ impl TtsService {
       .logger
       .debug(&format!("TTS Service: Playing audio file: {}", path));
 
-    if let Some(mut child) = self.currentProcess.lock().unwrap().take() {
-      if let Ok(_) = child.kill() {
-        let _ = child.wait();
-      }
-      self
-        .logger
-        .debug("TTS Service: Killed existing audio process");
-    }
-
     tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
 
-    let process = Command::new("aplay")
-      .arg("-q")
-      .arg(path)
-      .stdout(std::process::Stdio::null())
-      .stderr(std::process::Stdio::null())
-      .spawn()
-      .map_err(|e| {
-        self
-          .logger
-          .error(&format!("TTS Service: Failed to spawn aplay: {}", e));
-        format!("Failed to spawn aplay: {}", e)
-      })?;
+    let resourcePath = self
+      .appHandle
+      .path()
+      .resolve(path, BaseDirectory::Resource)
+      .map_err(|e| format!("Failed to resolve resource path: {}", e))?
+      .to_string_lossy()
+      .to_string();
 
-    *self.currentProcess.lock().unwrap() = Some(process);
+    self
+      .logger
+      .debug(&format!("TTS Service: Resolved path: {}", &resourcePath));
 
-    self.logger.success(&format!(
-      "TTS Service: Successfully started playing audio file: {}",
-      path
-    ));
+    // Check if file exists
+    if !std::path::Path::new(&resourcePath).exists() {
+      self.logger.error(&format!(
+        "TTS Service: Audio file does not exist: {}",
+        &resourcePath
+      ));
+      return Err(format!("Audio file does not exist: {}", &resourcePath));
+    }
 
+    self
+      .logger
+      .debug("TTS Service: Audio file exists, proceeding with playback");
+
+    let resourcePathClone = resourcePath.clone();
+    let loggerClone = self.logger.clone();
+
+    // Spawn a fire-and-forget task for audio playback using rodio (cross-platform)
+    tokio::spawn(async move {
+      loggerClone.debug("TTS Service: Starting audio playback with rodio");
+
+      // First get the duration
+      let duration = match Self::getWavDuration(&resourcePathClone) {
+        Ok(d) => {
+          loggerClone.debug(&format!("TTS Service: Audio duration: {} seconds", d));
+          d
+        }
+        Err(e) => {
+          loggerClone.error(&format!("TTS Service: Failed to get audio duration: {}", e));
+          return;
+        }
+      };
+
+      let result = tokio::task::spawn_blocking(move || -> Result<(), String> {
+        let (sink, _queue) = Sink::new();
+
+        let file = File::open(&resourcePathClone)
+          .map_err(|e| format!("Failed to open file {}: {}", resourcePathClone, e))?;
+
+        let source = Decoder::new(BufReader::new(file))
+          .map_err(|e| format!("Failed to decode audio from {}: {}", resourcePathClone, e))?;
+
+        sink.append(source);
+
+        // Sleep for the duration plus a small buffer to keep sink alive
+        std::thread::sleep(std::time::Duration::from_secs_f64(duration + 0.1));
+
+        Ok(())
+      });
+
+      match tokio::time::timeout(std::time::Duration::from_secs_f64(duration + 5.0), result).await {
+        Ok(Ok(Ok(()))) => {
+          loggerClone.success("TTS Service: Audio playback completed successfully");
+        }
+        Ok(Ok(Err(e))) => {
+          loggerClone.error(&format!("TTS Service: Failed to play audio: {}", e));
+        }
+        Ok(Err(join_error)) => {
+          loggerClone.error(&format!(
+            "TTS Service: Audio task panicked: {:?}",
+            join_error
+          ));
+        }
+        Err(_) => {
+          loggerClone.error("TTS Service: Audio playback timed out");
+        }
+      }
+    });
+
+    // Return immediately without waiting
+    self
+      .logger
+      .debug("TTS Service: Audio playback initiated (fire-and-forget)");
     Ok(())
   }
 
@@ -118,14 +176,7 @@ impl TtsService {
       data.len()
     ));
 
-    if let Some(mut child) = self.currentProcess.lock().unwrap().take() {
-      if let Ok(_) = child.kill() {
-        let _ = child.wait();
-      }
-      self
-        .logger
-        .debug("TTS Service: Killed existing audio process before speaking");
-    }
+    let _ = self.stopSpeech();
 
     match typeSpeak {
       "file" => match self.playAudioFile(data).await {
@@ -220,63 +271,16 @@ impl TtsService {
   pub fn stopSpeech(&self) {
     self.logger.debug("TTS Service: Stopping speech");
 
-    let mut locked = self.currentProcess.lock().unwrap();
-    if let Some(child) = locked.as_mut() {
-      match child.kill() {
-        Ok(()) => {
-          let _ = child.wait();
-          self
-            .logger
-            .success("TTS Service: Successfully stopped speech");
-        }
-        Err(e) => {
-          self
-            .logger
-            .error(&format!("TTS Service: Failed to kill audio process: {}", e));
-          eprintln!("Failed to kill audio process: {}", e);
-        }
-      }
-    } else {
-      self
-        .logger
-        .debug("TTS Service: No active audio process to stop");
-      println!("No active audio process to stop");
-    }
-    *locked = None;
+    self
+      .logger
+      .success("TTS Service: Speech stopping not needed for external commands");
   }
 
   #[allow(non_snake_case)]
   pub fn cleanupFinishedProcesses(&self) {
     self
       .logger
-      .debug("TTS Service: Cleaning up finished processes");
-
-    let mut locked = self.currentProcess.lock().unwrap();
-    if let Some(child) = locked.as_mut() {
-      match child.try_wait() {
-        Ok(Some(_)) => {
-          self
-            .logger
-            .debug("TTS Service: Process finished, cleaning up");
-          *locked = None;
-        }
-        Ok(None) => {
-          self.logger.debug("TTS Service: Process still running");
-        }
-        Err(e) => {
-          self.logger.error(&format!(
-            "TTS Service: Error checking process status: {}",
-            e
-          ));
-          eprintln!("Error checking process status: {}", e);
-          *locked = None;
-        }
-      }
-    } else {
-      self
-        .logger
-        .debug("TTS Service: No active process to clean up");
-    }
+      .debug("TTS Service: No processes to clean up (using external commands)");
   }
 
   #[allow(non_snake_case)]
