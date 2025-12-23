@@ -85,7 +85,9 @@ impl CommandRepository for FileCommandRepository {
 
         let programmaticCommands = Self::getProgrammaticCommands();
         for progCmd in &programmaticCommands {
-          if !commands.iter().any(|c| c.id == progCmd.id) {
+          if let Some(existing) = commands.iter_mut().find(|c| c.id == progCmd.id) {
+            *existing = progCmd.clone();
+          } else {
             commands.push(progCmd.clone());
           }
         }
@@ -129,6 +131,24 @@ impl FileCommandRepository {
           },
         ],
         target: "stop_listening".to_string(),
+        commandType: "programmatic".to_string(),
+        enabled: true,
+        isProgrammatic: true,
+      },
+      Command {
+        id: "programmatic-stop".to_string(),
+        name: "Stop (switch to standby)".to_string(),
+        triggerPhrases: vec![
+          TriggerPhrase {
+            language: Language::English,
+            phrase: "stop".to_string(),
+          },
+          TriggerPhrase {
+            language: Language::Russian,
+            phrase: "стоп".to_string(),
+          },
+        ],
+        target: "switch_to_standby".to_string(),
         commandType: "programmatic".to_string(),
         enabled: true,
         isProgrammatic: true,
@@ -385,24 +405,6 @@ impl FileCommandRepository {
           },
         ],
         target: "emotion_thinking".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-stop".to_string(),
-        name: "Stop (switch to standby)".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "stop".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "стоп".to_string(),
-          },
-        ],
-        target: "switch_to_standby".to_string(),
         commandType: "programmatic".to_string(),
         enabled: true,
         isProgrammatic: true,

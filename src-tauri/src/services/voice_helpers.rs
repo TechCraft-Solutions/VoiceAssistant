@@ -5,6 +5,9 @@ use tokio::time::{Duration, Instant};
 /* models */
 use crate::models::voice_config::VoiceConfig;
 
+/* services */
+use crate::services::voice::VoiceState;
+
 #[async_trait::async_trait]
 #[allow(non_snake_case)]
 pub trait AudioProcessor: Send + Sync {
@@ -27,15 +30,15 @@ impl ContinuousSpeechProcessor {
   #[allow(non_snake_case)]
   pub fn new(sampleRate: u32, isCommandMode: bool) -> Self {
     let (silenceDuration, maxAudioLength) = if isCommandMode {
-      (Duration::from_millis(300), (sampleRate * 3) as usize)
+      (Duration::from_millis(500), (sampleRate * 4) as usize)
     } else {
-      (Duration::from_millis(800), (sampleRate * 10) as usize)
+      (Duration::from_millis(1000), (sampleRate * 15) as usize)
     };
 
     Self {
       audioBuffer: Vec::new(),
-      silenceThreshold: 0.015,
-      minAudioLength: (sampleRate / 4) as usize,
+      silenceThreshold: 0.01,
+      minAudioLength: (sampleRate / 6) as usize,
       maxAudioLength,
       silenceDuration,
       lastAudioTime: Instant::now(),
@@ -50,9 +53,9 @@ impl ContinuousSpeechProcessor {
       let sampleRate = 16000u32;
 
       let (silenceDuration, maxAudioLength) = if isCommandMode {
-        (Duration::from_millis(300), (sampleRate * 3) as usize)
+        (Duration::from_millis(500), (sampleRate * 4) as usize)
       } else {
-        (Duration::from_millis(800), (sampleRate * 10) as usize)
+        (Duration::from_millis(1000), (sampleRate * 15) as usize)
       };
 
       self.silenceDuration = silenceDuration;
@@ -140,14 +143,14 @@ pub fn resampleAudioChunk(audioData: &[i16], inputSampleRate: u32) -> Vec<i16> {
 
 #[allow(non_snake_case)]
 pub fn updateStateTimeout(
-  state: &mut crate::services::voice::VoiceState,
+  state: &mut VoiceState,
   config: &VoiceConfig,
   appHandle: &tauri::AppHandle,
 ) -> Result<(), String> {
   match state {
-    crate::services::voice::VoiceState::WaitingCommand(start) => {
+    VoiceState::WaitingCommand(start) => {
       if start.elapsed() > Duration::from_secs(config.listeningTimeoutSeconds) {
-        *state = crate::services::voice::VoiceState::Standby;
+        *state = VoiceState::Standby;
         let _ = appHandle.emit("CommandTimeout", serde_json::json!({}));
       }
     }

@@ -38,11 +38,6 @@ impl LocalSTTService {
     audioBytes: &[i16],
     _language: &str,
   ) -> Result<String, String> {
-    self.logger.debug(&format!(
-      "Local STT Service: Starting speech recognition with {} audio samples",
-      audioBytes.len()
-    ));
-
     let mut recognizer = self.recognizer.lock().await;
 
     match recognizer.accept_waveform(audioBytes) {

@@ -1,18 +1,17 @@
 /* sys lib */
-use cpal::traits::StreamTrait;
-use cpal::traits::{DeviceTrait, HostTrait};
-use cpal::SampleFormat;
 use std::sync::{
   atomic::{AtomicBool, Ordering},
   Arc,
 };
 use tauri::{AppHandle, Emitter};
-use tokio::sync::{mpsc, Mutex as TokioMutex};
+use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
 use tokio::time::{Duration, Instant};
 
 /* helpers */
 use crate::helpers::{
-  audio_loopback::AudioLoopbackCapture, common::CommonHelper, debug_logger::Logger,
+  audio_capture::{AudioCaptureHelper, AudioCaptureMode, AudioCaptureResult},
+  common::CommonHelper,
+  debug_logger::Logger,
 };
 
 /* voice helpers */
@@ -190,7 +189,7 @@ impl VoiceService {
 
           CommonHelper::emitUserError(
             &appHandle,
-            "Voice recognition failed to start. Please check your microphone and audio settings.",
+            "Voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
           );
         }
       });
@@ -255,241 +254,105 @@ impl VoiceService {
   ) -> Result<(), String> {
     let loggerClone = logger.clone();
 
-    let host = cpal::default_host();
-    let device = match host.default_input_device() {
-      Some(dev) => dev,
-      None => {
-        loggerClone.warn("No audio input device found - running in headless mode");
-        // Return early or implement virtual audio handling
-        return Ok(());
-      }
-    };
-
-    let supportedConfigs: Vec<_> = device
-      .supported_input_configs()
-      .map_err(|e| format!("Error querying audio configs: {}", e))?
-      .collect();
-
-    let (supportedConfig, actualSampleRate) = {
-      let preferredRates = [16000, 44100, 48000];
-
-      let mut result = None;
-      for &rate in &preferredRates {
-        if let Some(config) = supportedConfigs.iter().find(|c| {
-          c.channels() == 1
-            && c.min_sample_rate().0 <= rate
-            && c.max_sample_rate().0 >= rate
-            && matches!(
-              c.sample_format(),
-              SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
-            )
-        }) {
-          result = Some((config.clone(), rate));
-          break;
-        }
-      }
-
-      if result.is_none() {
-        if let Some(config) = supportedConfigs.iter().find(|c| {
-          c.channels() == 1
-            && matches!(
-              c.sample_format(),
-              SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
-            )
-        }) {
-          result = Some((config.clone(), config.min_sample_rate().0));
-        }
-      }
-
-      if let Some((config, rate)) = result {
-        (config, rate)
-      } else {
-        return Err("No compatible audio config found".to_string());
-      }
-    };
-
-    let audioConfig = cpal::StreamConfig {
-      channels: supportedConfig.channels(),
-      sample_rate: cpal::SampleRate(actualSampleRate),
-      buffer_size: cpal::BufferSize::Default,
-    };
-
-    let (mainTx, mut mainRx) = tokio::sync::mpsc::channel::<Vec<i16>>(200);
-    let isListening = listening.clone();
-
-    let mut appAudioRxOpt = if listenToAppAudio {
-      loggerClone.debug("Setting up application audio capture...");
-
-      let (appTx, appRx) = mpsc::unbounded_channel::<Vec<i16>>();
-
-      if let Ok(mut loopbackCapture) = AudioLoopbackCapture::new() {
-        match loopbackCapture.startCapture(appTx) {
-          Ok(_) => {
-            loopbackCapture.startListening();
-            loggerClone.debug("Application audio capture started");
-            Some(appRx)
-          }
-          Err(e) => {
-            loggerClone.error(&format!("Failed to start app audio capture: {}", e));
-            None
-          }
-        }
-      } else {
-        loggerClone.error("Failed to create loopback capture");
-        None
-      }
+    let captureMode = if listenToAppAudio {
+      AudioCaptureMode::MicrophoneAndApplication
     } else {
-      None
+      AudioCaptureMode::MicrophoneOnly
     };
 
-    let stream = match supportedConfig.sample_format() {
-      SampleFormat::I16 => device
-        .build_input_stream(
-          &audioConfig,
-          move |data: &[i16], _: &cpal::InputCallbackInfo| {
-            if isListening.load(Ordering::SeqCst) {
-              let _ = mainTx.try_send(data.to_vec());
-            }
-          },
-          {
-            let loggerCloneForClosure = loggerClone.clone();
-            move |err| {
-              loggerCloneForClosure.error(&format!("Audio stream error: {:?}", err));
-            }
-          },
-          None,
-        )
-        .map_err(|e| format!("Failed to build I16 input stream: {}", e))?,
-      SampleFormat::F32 => device
-        .build_input_stream(
-          &audioConfig,
-          move |data: &[f32], _: &cpal::InputCallbackInfo| {
-            if isListening.load(Ordering::SeqCst) {
-              let dataI16: Vec<i16> = data.iter().map(|&s| (s * i16::MAX as f32) as i16).collect();
-              let _ = mainTx.try_send(dataI16);
-            }
-          },
-          {
-            let loggerCloneForClosure = loggerClone.clone();
-            move |err| {
-              loggerCloneForClosure.error(&format!("Audio stream error: {:?}", err));
-            }
-          },
-          None,
-        )
-        .map_err(|e| format!("Failed to build F32 input stream: {}", e))?,
-      SampleFormat::U16 => device
-        .build_input_stream(
-          &audioConfig,
-          move |data: &[u16], _: &cpal::InputCallbackInfo| {
-            if isListening.load(Ordering::SeqCst) {
-              let dataI16: Vec<i16> = data
-                .iter()
-                .map(|&s| (s as i16).wrapping_sub(i16::MIN))
-                .collect();
-              let _ = mainTx.try_send(dataI16);
-            }
-          },
-          {
-            let loggerCloneForClosure = loggerClone.clone();
-            move |err| {
-              loggerCloneForClosure.error(&format!("Audio stream error: {:?}", err));
-            }
-          },
-          None,
-        )
-        .map_err(|e| format!("Failed to build U16 input stream: {}", e))?,
-      _ => return Err("Unsupported sample format".to_string()),
-    };
+    let mut audioCapture = AudioCaptureHelper::new(loggerClone.clone());
 
-    stream
-      .play()
-      .map_err(|e| format!("Failed to start audio stream: {}", e))?;
-    loggerClone.debug(&format!(
-      "Audio recognition started on device: {:?}",
-      device.name()
-    ));
+    let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
+
+    audioCapture
+      .startCapture(captureMode, audioTx)
+      .await
+      .map_err(|e| format!("Failed to start audio capture: {}", e))?;
+
+    loggerClone.debug("Audio recognition started");
 
     let mut state = initialState;
-
-    let mut audioProcessor = ContinuousSpeechProcessor::new(actualSampleRate, true);
+    let mut audioProcessor = ContinuousSpeechProcessor::new(16000, true);
 
     while listening.load(Ordering::SeqCst) {
-      if let Ok(audioChunk) = mainRx.try_recv() {
-        let mut stt = sttService.lock().await;
+      if let Ok(audioResult) = audioRx.try_recv() {
+        let isCommandMode = matches!(state, VoiceState::Standby | VoiceState::WaitingCommand(_));
+        audioProcessor.setMode(isCommandMode);
 
-        let processedAudioChunk = if actualSampleRate != 16000 {
-          Self::resampleAudioChunk(&audioChunk, actualSampleRate)
-        } else {
-          audioChunk.clone()
-        };
+        if let Some(microphoneData) = audioResult.microphoneData {
+          match audioProcessor.processAudioChunk(&microphoneData).await {
+            Ok(Some(processedAudio)) => {
+              let mut stt = sttService.lock().await;
 
-        match stt.recognizeSpeech(&processedAudioChunk).await {
-          Ok(recognizedText) if !recognizedText.is_empty() => {
-            loggerClone.debug(&format!("Recognized from main input: {}", recognizedText));
+              match stt.recognizeSpeech(&processedAudio).await {
+                Ok(recognizedText) if !recognizedText.is_empty() => {
+                  loggerClone.debug(&format!("Recognized from microphone: {}", recognizedText));
 
-            let isCommandMode =
-              matches!(state, VoiceState::Standby | VoiceState::WaitingCommand(_));
-            audioProcessor.setMode(isCommandMode);
-
-            Self::handleRecognizedText(
-              &recognizedText,
-              &config,
-              &mut state,
-              &appHandle,
-              &ttsService,
-              &aiService,
-              &commandService,
-              &listening,
-              loggerClone.clone(),
-            )
-            .await?;
-          }
-          Ok(_) => {}
-          Err(e) => {
-            if e != "STT service not initialized" {
-              loggerClone.error(&format!("STT recognition error: {}", e));
+                  Self::handleRecognizedText(
+                    &recognizedText,
+                    &config,
+                    &mut state,
+                    &appHandle,
+                    &ttsService,
+                    &aiService,
+                    &commandService,
+                    &listening,
+                    loggerClone.clone(),
+                  )
+                  .await?;
+                }
+                Ok(_) => {}
+                Err(e) => {
+                  if e != "STT service not initialized" {
+                    loggerClone.error(&format!("STT recognition error on microphone: {}", e));
+                  }
+                }
+              }
+            }
+            Ok(None) => {
+              // No complete utterance yet, continue accumulating
+            }
+            Err(e) => {
+              loggerClone.error(&format!("Audio processing error: {}", e));
             }
           }
         }
-      }
 
-      if let Some(ref mut appAudioRx) = appAudioRxOpt {
-        if let Ok(audioChunk) = appAudioRx.try_recv() {
-          let mut stt = sttService.lock().await;
+        if let Some(applicationData) = audioResult.applicationData {
+          match audioProcessor.processAudioChunk(&applicationData).await {
+            Ok(Some(processedAudio)) => {
+              let mut stt = sttService.lock().await;
 
-          let processedAudioChunk = if actualSampleRate != 16000 {
-            Self::resampleAudioChunk(&audioChunk, actualSampleRate)
-          } else {
-            audioChunk.clone()
-          };
+              match stt.recognizeSpeech(&processedAudio).await {
+                Ok(recognizedText) if !recognizedText.is_empty() => {
+                  loggerClone.debug(&format!("Recognized from application: {}", recognizedText));
 
-          match stt.recognizeSpeech(&processedAudioChunk).await {
-            Ok(recognizedText) if !recognizedText.is_empty() => {
-              loggerClone.debug(&format!("Recognized from app audio: {}", recognizedText));
-
-              let isCommandMode =
-                matches!(state, VoiceState::Standby | VoiceState::WaitingCommand(_));
-              audioProcessor.setMode(isCommandMode);
-
-              Self::handleRecognizedText(
-                &recognizedText,
-                &config,
-                &mut state,
-                &appHandle,
-                &ttsService,
-                &aiService,
-                &commandService,
-                &listening,
-                loggerClone.clone(),
-              )
-              .await?;
-            }
-            Ok(_) => {}
-            Err(e) => {
-              if e != "STT service not initialized" {
-                loggerClone.error(&format!("STT recognition error on app audio: {}", e));
+                  Self::handleRecognizedText(
+                    &recognizedText,
+                    &config,
+                    &mut state,
+                    &appHandle,
+                    &ttsService,
+                    &aiService,
+                    &commandService,
+                    &listening,
+                    loggerClone.clone(),
+                  )
+                  .await?;
+                }
+                Ok(_) => {}
+                Err(e) => {
+                  if e != "STT service not initialized" {
+                    loggerClone.error(&format!("STT recognition error on application: {}", e));
+                  }
+                }
               }
+            }
+            Ok(None) => {
+              // No complete utterance yet, continue accumulating
+            }
+            Err(e) => {
+              loggerClone.error(&format!("Audio processing error: {}", e));
             }
           }
         }
@@ -497,15 +360,12 @@ impl VoiceService {
 
       updateStateTimeout(&mut state, &config, &appHandle)?;
 
-      if let Ok(tts) = ttsService.try_lock() {
-        tts.cleanupFinishedProcesses();
-      }
-
       tokio::time::sleep(Duration::from_millis(10)).await;
     }
 
-    stream.pause().ok();
+    audioCapture.stopCapture();
     loggerClone.debug("Audio recognition stopped");
+
     Ok(())
   }
 
@@ -556,6 +416,26 @@ impl VoiceService {
             .await
             .playAudioFile("audio/ready_commands.wav")
             .await?;
+
+          let wakeLower = config.wakeWord.to_lowercase();
+          let mut commandPart = textLower.clone();
+          if let Some(pos) = commandPart.find(&wakeLower) {
+            commandPart = commandPart[pos + wakeLower.len()..].trim().to_string();
+          }
+          if !commandPart.is_empty() {
+            Self::processCommandMode(
+              &commandPart,
+              &textLower,
+              config,
+              state,
+              appHandle,
+              ttsService,
+              commandService,
+              listening,
+              logger.clone(),
+            )
+            .await?;
+          }
         }
       }
       VoiceState::WaitingCommand(_) => {

@@ -115,7 +115,7 @@ pub fn run() {
       let settings = Arc::new(TokioMutex::new(initialSettings));
 
       let ttsService = Arc::new(TokioMutex::new({
-        TtsService::new(TtsConfig::default(), appHandle.clone(), logger.clone())
+        TtsService::new(TtsConfig::default(), logger.clone())
       }));
 
       let aiService = Arc::new(TokioMutex::new({

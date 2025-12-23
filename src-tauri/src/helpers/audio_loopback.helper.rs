@@ -36,8 +36,8 @@ impl AudioLoopbackCapture {
 
     let loopbackDevice = devices
       .filter(|device| {
-        if let Ok(deviceName) = device.name() {
-          let nameLower = deviceName.to_lowercase();
+        if let Ok(deviceName) = device.description() {
+          let nameLower = deviceName.name().to_lowercase();
           device.supported_input_configs().is_ok()
             && (nameLower.contains("monitor")
               || nameLower.contains("virtual")
@@ -50,7 +50,10 @@ impl AudioLoopbackCapture {
       .next();
 
     let device = if let Some(loopbackDev) = loopbackDevice {
-      println!("Using loopback device: {:?}", loopbackDev.name());
+      println!(
+        "Using loopback device: {:?}",
+        loopbackDev.description().unwrap().name()
+      );
       loopbackDev
     } else {
       host
@@ -58,22 +61,25 @@ impl AudioLoopbackCapture {
         .ok_or("No input device found for loopback capture")?
     };
 
-    println!("Using device for capture: {:?}", device.name());
+    println!(
+      "Using device for capture: {:?}",
+      device.description().unwrap().name()
+    );
 
-    let supported_configs: Vec<_> = device
+    let supportedConfigs: Vec<_> = device
       .supported_input_configs()
       .map_err(|e| format!("Error querying input configs: {}", e))?
       .collect();
 
-    let (supported_config, actual_sample_rate) = {
-      let preferred_rates = [16000, 44100, 48000];
+    let (supportedConfig, actualSampleRate) = {
+      let preferredRates = [16000, 44100, 48000];
 
       let mut result = None;
-      for &rate in &preferred_rates {
-        if let Some(config) = supported_configs.iter().find(|c| {
+      for &rate in &preferredRates {
+        if let Some(config) = supportedConfigs.iter().find(|c| {
           c.channels() == 1
-            && c.min_sample_rate().0 <= rate
-            && c.max_sample_rate().0 >= rate
+            && c.min_sample_rate() <= rate
+            && c.max_sample_rate() >= rate
             && matches!(
               c.sample_format(),
               SampleFormat::F32 | SampleFormat::I16 | SampleFormat::U16
@@ -85,14 +91,14 @@ impl AudioLoopbackCapture {
       }
 
       if result.is_none() {
-        if let Some(config) = supported_configs.iter().find(|c| {
+        if let Some(config) = supportedConfigs.iter().find(|c| {
           c.channels() == 1
             && matches!(
               c.sample_format(),
               SampleFormat::F32 | SampleFormat::I16 | SampleFormat::U16
             )
         }) {
-          result = Some((config.clone(), config.min_sample_rate().0));
+          result = Some((config.clone(), config.min_sample_rate()));
         }
       }
 
@@ -104,30 +110,30 @@ impl AudioLoopbackCapture {
     };
 
     let config = StreamConfig {
-      channels: supported_config.channels(),
-      sample_rate: cpal::SampleRate(actual_sample_rate),
+      channels: supportedConfig.channels(),
+      sample_rate: actualSampleRate,
       buffer_size: cpal::BufferSize::Default,
     };
 
     let listening = self.listening.clone();
 
-    let stream = match supported_config.sample_format() {
+    let stream = match supportedConfig.sample_format() {
       SampleFormat::F32 => device
         .build_input_stream(
           &config,
           move |data: &[f32], _: &cpal::InputCallbackInfo| {
             if listening.load(Ordering::SeqCst) {
-              let audio_data: Vec<i16> =
+              let audioData: Vec<i16> =
                 data.iter().map(|&s| (s * i16::MAX as f32) as i16).collect();
 
-              if audio_data.iter().any(|&x| x != 0) {
+              if audioData.iter().any(|&x| x != 0) {
                 println!(
                   "Captured app audio sample: {:?}",
-                  &audio_data[0..std::cmp::min(5, audio_data.len())]
+                  &audioData[0..std::cmp::min(5, audioData.len())]
                 );
               }
 
-              if let Err(_) = appAudioTx.send(audio_data) {
+              if let Err(_) = appAudioTx.send(audioData) {
                 // Receiver dropped
               }
             }
@@ -141,16 +147,16 @@ impl AudioLoopbackCapture {
           &config,
           move |data: &[i16], _: &cpal::InputCallbackInfo| {
             if listening.load(Ordering::SeqCst) {
-              let audio_data = data.to_vec();
+              let audioData = data.to_vec();
 
-              if audio_data.iter().any(|&x| x != 0) {
+              if audioData.iter().any(|&x| x != 0) {
                 println!(
                   "Captured app audio sample: {:?}",
-                  &audio_data[0..std::cmp::min(5, audio_data.len())]
+                  &audioData[0..std::cmp::min(5, audioData.len())]
                 );
               }
 
-              if let Err(_) = appAudioTx.send(audio_data) {
+              if let Err(_) = appAudioTx.send(audioData) {
                 // Receiver dropped
               }
             }
@@ -164,19 +170,19 @@ impl AudioLoopbackCapture {
           &config,
           move |data: &[u16], _: &cpal::InputCallbackInfo| {
             if listening.load(Ordering::SeqCst) {
-              let audio_data: Vec<i16> = data
+              let audioData: Vec<i16> = data
                 .iter()
                 .map(|&s| (s as i16).wrapping_sub(i16::MIN))
                 .collect();
 
-              if audio_data.iter().any(|&x| x != 0) {
+              if audioData.iter().any(|&x| x != 0) {
                 println!(
                   "Captured app audio sample: {:?}",
-                  &audio_data[0..std::cmp::min(5, audio_data.len())]
+                  &audioData[0..std::cmp::min(5, audioData.len())]
                 );
               }
 
-              if let Err(_) = appAudioTx.send(audio_data) {
+              if let Err(_) = appAudioTx.send(audioData) {
                 // Receiver dropped
               }
             }

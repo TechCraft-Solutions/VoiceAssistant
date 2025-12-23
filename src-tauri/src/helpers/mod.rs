@@ -10,6 +10,8 @@ pub mod screenshot;
 #[path = "window.helper.rs"]
 pub mod window_helper;
 
+#[path = "audio_capture.helper.rs"]
+pub mod audio_capture;
 #[path = "audio_loopback.helper.rs"]
 pub mod audio_loopback;
 
