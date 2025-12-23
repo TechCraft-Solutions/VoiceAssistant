@@ -4,6 +4,7 @@ import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
 import { Subscription } from "rxjs";
+import { invoke } from "@tauri-apps/api/core";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -18,6 +19,7 @@ import { SettingsService } from "@services/settings.service";
 
 /* models */
 import { Command, Language } from "@models/command.model";
+import { Response } from "@models/response.model";
 
 @Component({
   selector: "app-command-view",
@@ -145,8 +147,52 @@ export class CommandView implements OnInit, OnDestroy {
     }
   }
 
-  drop(event: CdkDragDrop<Command[]>): void {
-    moveItemInArray(this.commands, event.previousIndex, event.currentIndex);
+  async drop(event: CdkDragDrop<Command[]>): Promise<void> {
+    const draggedCommand = this.commands[event.previousIndex];
+    const isDraggedSelected = this.selectedCommandIds.includes(draggedCommand.id);
+
+    if (isDraggedSelected && this.selectedCommandIds.length > 1) {
+      const selectedIndices = this.commands
+        .map((cmd, index) => ({ cmd, index }))
+        .filter(({ cmd }) => this.selectedCommandIds.includes(cmd.id))
+        .map(({ index }) => index)
+        .sort((a, b) => a - b);
+
+      const draggedPositionInSelection = selectedIndices.indexOf(event.previousIndex);
+
+      const newStartIndex = event.currentIndex - draggedPositionInSelection;
+
+      const clampedStartIndex = Math.max(
+        0,
+        Math.min(newStartIndex, this.commands.length - selectedIndices.length)
+      );
+
+      const selectedCommands = [];
+      for (let i = selectedIndices.length - 1; i >= 0; i--) {
+        selectedCommands.unshift(this.commands.splice(selectedIndices[i], 1)[0]);
+      }
+
+      for (let i = 0; i < selectedCommands.length; i++) {
+        this.commands.splice(clampedStartIndex + i, 0, selectedCommands[i]);
+      }
+    } else {
+      moveItemInArray(this.commands, event.previousIndex, event.currentIndex);
+    }
+
+    await this.updateCommandOrder();
+  }
+
+  private async updateCommandOrder(): Promise<void> {
+    try {
+      const response: Response<void> = await invoke("saveCommands", { commands: this.commands });
+      if (response.status !== "success") {
+        throw new Error(response.message);
+      }
+    } catch (error) {
+      console.error("Error updating command order:", error);
+      this.errorMessage =
+        error instanceof CommandError ? error.message : "Failed to update command order";
+    }
   }
 
   openCommandModal(): void {
