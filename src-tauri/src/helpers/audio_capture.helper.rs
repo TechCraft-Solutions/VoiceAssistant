@@ -54,7 +54,13 @@ impl AudioCaptureHelper {
       .logger
       .debug(&format!("Starting audio capture with mode: {:?}", mode));
 
-    let host = cpal::default_host();
+    self.listening.store(true, Ordering::SeqCst);
+
+    let host = if cfg!(target_os = "linux") {
+      cpal::host_from_id(cpal::HostId::Alsa).unwrap_or_else(|_| cpal::default_host())
+    } else {
+      cpal::default_host()
+    };
 
     if matches!(
       mode,
@@ -67,10 +73,9 @@ impl AudioCaptureHelper {
       mode,
       AudioCaptureMode::ApplicationOnly | AudioCaptureMode::MicrophoneAndApplication
     ) {
-      self.startApplicationCapture(&audioTx).await?;
+      self.startApplicationCapture(&host, &audioTx).await?;
     }
 
-    self.listening.store(true, Ordering::SeqCst);
     self.logger.debug("Audio capture started successfully");
 
     Ok(())
@@ -310,6 +315,7 @@ impl AudioCaptureHelper {
   #[allow(non_snake_case)]
   async fn startApplicationCapture(
     &mut self,
+    host: &cpal::Host,
     audioTx: &mpsc::UnboundedSender<AudioCaptureResult>,
   ) -> Result<(), String> {
     self.logger.debug("Starting application audio capture");
@@ -335,7 +341,7 @@ impl AudioCaptureHelper {
     });
 
     let mut loopbackCapture = AudioLoopbackCapture::new()?;
-    loopbackCapture.startCapture(appTx)?;
+    loopbackCapture.startCaptureWithHost(host, appTx)?;
 
     self.applicationCapture = Some(loopbackCapture);
     self
