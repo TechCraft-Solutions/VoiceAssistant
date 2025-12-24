@@ -21,6 +21,7 @@ use crate::services::voice_helpers::{
 
 /* models */
 use crate::models::{
+  command::Command,
   response::{Response, Status},
   settings::SettingsModel,
   voice_config::VoiceConfig,
@@ -370,30 +371,6 @@ impl VoiceService {
   }
 
   #[allow(non_snake_case)]
-  fn resampleAudioChunk(audioData: &[i16], inputSampleRate: u32) -> Vec<i16> {
-    if inputSampleRate == 16000 {
-      return audioData.to_vec();
-    }
-
-    let inputLen = audioData.len();
-    let outputLen = (inputLen as f64 * 16000.0 / inputSampleRate as f64) as usize;
-
-    if outputLen == 0 {
-      return vec![];
-    }
-
-    let mut resampled = Vec::with_capacity(outputLen);
-    for i in 0..outputLen {
-      let inputIdx = (i as f64 * inputSampleRate as f64 / 16000.0) as usize;
-      if inputIdx < inputLen {
-        resampled.push(audioData[inputIdx]);
-      }
-    }
-
-    resampled
-  }
-
-  #[allow(non_snake_case)]
   async fn handleRecognizedText(
     text: &str,
     config: &VoiceConfig,
@@ -425,7 +402,6 @@ impl VoiceService {
           if !commandPart.is_empty() {
             Self::processCommandMode(
               &commandPart,
-              &textLower,
               config,
               state,
               appHandle,
@@ -441,7 +417,6 @@ impl VoiceService {
       VoiceState::WaitingCommand(_) => {
         Self::processCommandMode(
           text,
-          &textLower,
           config,
           state,
           appHandle,
@@ -473,7 +448,6 @@ impl VoiceService {
   #[allow(non_snake_case)]
   async fn processCommandMode(
     text: &str,
-    textLower: &str,
     config: &VoiceConfig,
     state: &mut VoiceState,
     appHandle: &AppHandle,
@@ -483,108 +457,138 @@ impl VoiceService {
     logger: Logger,
   ) -> Result<(), String> {
     let loggerClone = logger.clone();
-    let commands = commandService.lock().await.getCommands();
 
-    let mut matchedCommands = Vec::new();
-    let mut programmaticCommands = Vec::new();
+    let context = CommandExecutionContext {
+      appHandle: appHandle.clone(),
+      language: config.selectedLanguage.clone(),
+      voiceInput: text.to_string(),
+    };
 
-    for command in commands {
-      for phrase in &command.triggerPhrases {
-        if phrase.language == config.selectedLanguage {
-          let phraseLower = phrase.phrase.to_lowercase();
-          let isMatch = if let Some(placeholderPos) = phrase.phrase.find("${message}") {
-            let prefix = &phrase.phrase[..placeholderPos];
-            let prefixLower = prefix.to_lowercase();
-            textLower.starts_with(&prefixLower) && textLower.len() > prefixLower.len()
-          } else {
-            textLower.contains(&phraseLower)
-          };
+    let (programmaticCommands, regularCommands) = commandService
+      .lock()
+      .await
+      .findCommandsByPhrases(text, &context);
 
-          if isMatch {
-            if command.isProgrammatic {
-              programmaticCommands.push(command.clone());
-            } else {
-              matchedCommands.push(command.clone());
-            }
-            break;
-          }
+    for command in programmaticCommands {
+      Self::executeProgrammaticCommand(
+        command,
+        state,
+        appHandle,
+        ttsService,
+        commandService,
+        listening,
+        &context,
+        &loggerClone,
+      )
+      .await?;
+    }
+
+    if !regularCommands.is_empty() {
+      Self::executeRegularCommands(
+        regularCommands,
+        &context,
+        commandService,
+        ttsService,
+        &loggerClone,
+      )
+      .await?;
+    }
+
+    Ok(())
+  }
+
+  #[allow(non_snake_case)]
+  async fn executeProgrammaticCommand(
+    command: Command,
+    state: &mut VoiceState,
+    appHandle: &AppHandle,
+    ttsService: &Arc<TokioMutex<TtsService>>,
+    commandService: &Arc<TokioMutex<CommandService>>,
+    listening: &Arc<AtomicBool>,
+    context: &CommandExecutionContext,
+    logger: &Logger,
+  ) -> Result<(), String> {
+    match command.id.as_str() {
+      "programmatic-stop-listening" => {
+        *state = VoiceState::Standby;
+        listening.store(false, Ordering::SeqCst);
+        let _ = appHandle.emit(
+          "VoskStateChanged",
+          serde_json::json!({"isListening": false}),
+        );
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/stop_listening.wav")
+          .await?;
+        return Ok(());
+      }
+      "programmatic-switch-chat" => {
+        *state = VoiceState::Chat;
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/switching_chat.wav")
+          .await?;
+        return Ok(());
+      }
+      "programmatic-stop-speech" => {
+        ttsService.lock().await.stopSpeech();
+        logger.debug("Speech stopped successfully");
+        return Ok(());
+      }
+      "programmatic-stop" => {
+        *state = VoiceState::Standby;
+        return Ok(());
+      }
+      _ => {
+        let cmdContext = CommandExecutionContext {
+          appHandle: context.appHandle.clone(),
+          language: context.language.clone(),
+          voiceInput: context.voiceInput.clone(),
+        };
+        if let Some(result) = commandService
+          .lock()
+          .await
+          .executeSpecificCommand(&command, cmdContext)
+          .await
+        {
+          logger.debug(&format!(
+            "Programmatic command executed: {}",
+            result.message
+          ));
         }
       }
     }
+    Ok(())
+  }
 
-    for cmd in programmaticCommands {
-      match cmd.id.as_str() {
-        "programmatic-stop-listening" => {
-          *state = VoiceState::Standby;
-          listening.store(false, Ordering::SeqCst);
-          let _ = appHandle.emit(
-            "VoskStateChanged",
-            serde_json::json!({"isListening": false}),
-          );
-          ttsService
-            .lock()
-            .await
-            .playAudioFile("audio/stop_listening.wav")
-            .await?;
-          return Ok(());
-        }
-        "programmatic-switch-chat" => {
-          *state = VoiceState::Chat;
-          ttsService
-            .lock()
-            .await
-            .playAudioFile("audio/switching_chat.wav")
-            .await?;
-          return Ok(());
-        }
-        "programmatic-stop-speech" => {
-          ttsService.lock().await.stopSpeech();
-          loggerClone.debug("Speech stopped successfully");
-          return Ok(());
-        }
-        "programmatic-stop" => {
-          *state = VoiceState::Standby;
-          return Ok(());
-        }
-        _ => {
-          let context = CommandExecutionContext {
-            appHandle: appHandle.clone(),
-            language: config.selectedLanguage.clone(),
-            voiceInput: text.to_string(),
-          };
-          if let Some(result) = commandService
-            .lock()
-            .await
-            .executeCommand(text, context)
-            .await
-          {
-            loggerClone.debug(&format!(
-              "Programmatic command executed: {}",
-              result.message
-            ));
-          }
-        }
-      }
+  #[allow(non_snake_case)]
+  async fn executeRegularCommands(
+    commands: Vec<Command>,
+    context: &CommandExecutionContext,
+    commandService: &Arc<TokioMutex<CommandService>>,
+    ttsService: &Arc<TokioMutex<TtsService>>,
+    logger: &Logger,
+  ) -> Result<(), String> {
+    let results = commandService
+      .lock()
+      .await
+      .executeMultipleCommands(&commands, context)
+      .await;
+
+    for (command, result) in commands.iter().zip(results.iter()) {
+      logger.debug(&format!(
+        "Executed command '{}': {}",
+        command.name, result.message
+      ));
     }
 
-    if !matchedCommands.is_empty() {
-      let context = CommandExecutionContext {
-        appHandle: appHandle.clone(),
-        language: config.selectedLanguage.clone(),
-        voiceInput: text.to_string(),
-      };
-      let _ = commandService
-        .lock()
-        .await
-        .executeCommand(text, context)
-        .await;
-      ttsService
-        .lock()
-        .await
-        .playAudioFile("audio/command_executed.wav")
-        .await?;
-    }
-
+    ttsService
+      .lock()
+      .await
+      .playAudioFile("audio/command_executed.wav")
+      .await?;
     Ok(())
   }
 

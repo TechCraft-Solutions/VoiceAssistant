@@ -115,300 +115,180 @@ impl FileCommandRepository {
   }
 
   #[allow(non_snake_case)]
+  fn createProgrammaticCommand(
+    id: &str,
+    name: &str,
+    english_phrase: &str,
+    russian_phrase: &str,
+    target: &str,
+  ) -> Command {
+    Command {
+      id: id.to_string(),
+      name: name.to_string(),
+      triggerPhrases: vec![
+        TriggerPhrase {
+          language: Language::English,
+          phrase: english_phrase.to_string(),
+        },
+        TriggerPhrase {
+          language: Language::Russian,
+          phrase: russian_phrase.to_string(),
+        },
+      ],
+      target: target.to_string(),
+      commandType: "programmatic".to_string(),
+      enabled: true,
+      isProgrammatic: true,
+    }
+  }
+
+  #[allow(non_snake_case)]
+  fn createEmotionCommand(
+    id: &str,
+    name: &str,
+    english_phrases: Vec<&str>,
+    russian_phrase: &str,
+    target: &str,
+  ) -> Command {
+    let mut triggerPhrases = english_phrases
+      .into_iter()
+      .map(|phrase| TriggerPhrase {
+        language: Language::English,
+        phrase: phrase.to_string(),
+      })
+      .collect::<Vec<_>>();
+
+    triggerPhrases.push(TriggerPhrase {
+      language: Language::Russian,
+      phrase: russian_phrase.to_string(),
+    });
+
+    Command {
+      id: id.to_string(),
+      name: name.to_string(),
+      triggerPhrases,
+      target: target.to_string(),
+      commandType: "programmatic".to_string(),
+      enabled: true,
+      isProgrammatic: true,
+    }
+  }
+
+  #[allow(non_snake_case)]
   fn getProgrammaticCommands() -> Vec<Command> {
     vec![
-      Command {
-        id: "programmatic-stop-listening".to_string(),
-        name: "Stop Listening".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "stop listening".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "остановить прослушивание".to_string(),
-          },
-        ],
-        target: "stop_listening".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-stop".to_string(),
-        name: "Stop (switch to standby)".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "stop".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "стоп".to_string(),
-          },
-        ],
-        target: "switch_to_standby".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-switch-chat".to_string(),
-        name: "Switching to chat".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "switching to chat".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "переключиться в чат".to_string(),
-          },
-        ],
-        target: "exit_chat".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-switch-vlm-chat".to_string(),
-        name: "Switching to VLM chat".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "switching to vision chat".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "переключиться в зрительный чат".to_string(),
-          },
-        ],
-        target: "switch_vlm_chat".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-exit-chat".to_string(),
-        name: "Exit from chat".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "exit from chat".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "выйти из чата".to_string(),
-          },
-        ],
-        target: "exit_chat".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-exit-vlm-chat".to_string(),
-        name: "Exit from chat".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "exit from vision chat".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "выйти из зрительного чата".to_string(),
-          },
-        ],
-        target: "exit_chat".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-stop-speech".to_string(),
-        name: "Stop speech".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "stop speech".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "остановить речь".to_string(),
-          },
-        ],
-        target: "stop_speech".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-stop-ai".to_string(),
-        name: "Stop AI generation".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "stop think".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "остановить размышление".to_string(),
-          },
-        ],
-        target: "stop_ai".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-switch-to-vlm-mode".to_string(),
-        name: "Switch to Vision Mode".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "switching to vision mode".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "переключиться в режим зрения".to_string(),
-          },
-        ],
-        target: "switch_to_vlm_mode".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-switch-to-normal-mode".to_string(),
-        name: "Switch to Normal Mode".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "switching to simple mode".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "переключиться в простой режим".to_string(),
-          },
-        ],
-        target: "switch_to_normal_mode".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-show-character".to_string(),
-        name: "Show Character".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "show yourself".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "покажи себя".to_string(),
-          },
-        ],
-        target: "show_character".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-hide-character".to_string(),
-        name: "Hide Character".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "hide yourself".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "спрячься".to_string(),
-          },
-        ],
-        target: "hide_character".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-character-happy".to_string(),
-        name: "Character Happy Emotion".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "you make me happy".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "show happiness".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "покажи радость".to_string(),
-          },
-        ],
-        target: "emotion_happy".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-character-sad".to_string(),
-        name: "Character Sad Emotion".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "show sadness".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "покажи грусть".to_string(),
-          },
-        ],
-        target: "emotion_sad".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-character-surprised".to_string(),
-        name: "Character Surprised Emotion".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "show surprise".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "покажи удивление".to_string(),
-          },
-        ],
-        target: "emotion_surprised".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
-      Command {
-        id: "programmatic-character-thinking".to_string(),
-        name: "Character Thinking Emotion".to_string(),
-        triggerPhrases: vec![
-          TriggerPhrase {
-            language: Language::English,
-            phrase: "show thinking".to_string(),
-          },
-          TriggerPhrase {
-            language: Language::Russian,
-            phrase: "покажи размышление".to_string(),
-          },
-        ],
-        target: "emotion_thinking".to_string(),
-        commandType: "programmatic".to_string(),
-        enabled: true,
-        isProgrammatic: true,
-      },
+      Self::createProgrammaticCommand(
+        "programmatic-stop-listening",
+        "Stop Listening",
+        "stop listening",
+        "остановить прослушивание",
+        "stop_listening",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-stop",
+        "Stop (switch to standby)",
+        "stop",
+        "стоп",
+        "switch_to_standby",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-switch-chat",
+        "Switching to chat",
+        "switching to chat",
+        "переключиться в чат",
+        "exit_chat",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-switch-vlm-chat",
+        "Switching to VLM chat",
+        "switching to vision chat",
+        "переключиться в зрительный чат",
+        "switch_vlm_chat",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-exit-chat",
+        "Exit from chat",
+        "exit from chat",
+        "выйти из чата",
+        "exit_chat",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-exit-vlm-chat",
+        "Exit from chat",
+        "exit from vision chat",
+        "выйти из зрительного чата",
+        "exit_chat",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-stop-speech",
+        "Stop speech",
+        "stop speech",
+        "остановить речь",
+        "stop_speech",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-stop-ai",
+        "Stop AI generation",
+        "stop think",
+        "остановить размышление",
+        "stop_ai",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-switch-to-vlm-mode",
+        "Switch to Vision Mode",
+        "switching to vision mode",
+        "переключиться в режим зрения",
+        "switch_to_vlm_mode",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-switch-to-normal-mode",
+        "Switch to Normal Mode",
+        "switching to simple mode",
+        "переключиться в простой режим",
+        "switch_to_normal_mode",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-show-character",
+        "Show Character",
+        "show yourself",
+        "покажи себя",
+        "show_character",
+      ),
+      Self::createProgrammaticCommand(
+        "programmatic-hide-character",
+        "Hide Character",
+        "hide yourself",
+        "спрячься",
+        "hide_character",
+      ),
+      Self::createEmotionCommand(
+        "programmatic-character-happy",
+        "Character Happy Emotion",
+        vec!["you make me happy", "show happiness"],
+        "покажи радость",
+        "emotion_happy",
+      ),
+      Self::createEmotionCommand(
+        "programmatic-character-sad",
+        "Character Sad Emotion",
+        vec!["show sadness"],
+        "покажи грусть",
+        "emotion_sad",
+      ),
+      Self::createEmotionCommand(
+        "programmatic-character-surprised",
+        "Character Surprised Emotion",
+        vec!["show surprise"],
+        "покажи удивление",
+        "emotion_surprised",
+      ),
+      Self::createEmotionCommand(
+        "programmatic-character-thinking",
+        "Character Thinking Emotion",
+        vec!["show thinking"],
+        "покажи размышление",
+        "emotion_thinking",
+      ),
     ]
   }
 }
@@ -771,125 +651,173 @@ impl CommandService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn executeCommand(
+  async fn executeCommandInternal(
     &self,
-    voiceInput: &str,
+    command: &Command,
+    context: &CommandExecutionContext,
+    logPrefix: &str,
+  ) -> Option<CommandExecutionResult> {
+    if let Some(executor) = self.executors.get(&command.commandType) {
+      match executor.execute(command, &context.appHandle).await {
+        Ok(result) => {
+          self.logger.success(&format!(
+            "Command Service: Successfully executed {}'{}', success: {}",
+            logPrefix, command.name, result.success
+          ));
+          Some(result)
+        }
+        Err(e) => {
+          self.logger.error(&format!(
+            "Command Service: Failed to execute {}'{}': {}",
+            logPrefix, command.name, e
+          ));
+          println!("Command execution error: {}", e);
+          CommonHelper::emitUserError(
+            &context.appHandle,
+            "Failed to execute the command. Please check the command configuration and try again.",
+          );
+          let _ = context.appHandle.emit(
+            "CommandExecutionError",
+            serde_json::json!({
+              "commandId": command.id,
+              "error": e
+            }),
+          );
+          Some(CommandExecutionResult {
+            success: false,
+            message: "Command execution failed".to_string(),
+            commandId: command.id.clone(),
+            executionTimeMs: 0,
+          })
+        }
+      }
+    } else {
+      self.logger.error(&format!(
+        "Command Service: No executor found for command type: {}",
+        command.commandType
+      ));
+      println!(
+        "No executor found for command type: {}",
+        command.commandType
+      );
+      let _ = self.appHandle.emit(
+        "CommandExecutionError",
+        serde_json::json!({
+          "commandId": command.id,
+          "error": format!("No executor found for command type: {}", command.commandType),
+        }),
+      );
+      Some(CommandExecutionResult {
+        success: false,
+        message: "No executor found".to_string(),
+        commandId: command.id.clone(),
+        executionTimeMs: 0,
+      })
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub async fn executeSpecificCommand(
+    &self,
+    command: &Command,
     context: CommandExecutionContext,
   ) -> Option<CommandExecutionResult> {
-    self.logger.debug(&format!(
-      "Command Service: Attempting to execute command from voice input of {} characters",
-      voiceInput.len()
-    ));
+    self
+      .executeCommandInternal(command, &context, "specific command ")
+      .await
+  }
 
-    let commands = self.commandsCache.lock().unwrap().clone();
+  #[allow(non_snake_case)]
+  pub async fn executeMultipleCommands(
+    &self,
+    commands: &[Command],
+    context: &CommandExecutionContext,
+  ) -> Vec<CommandExecutionResult> {
+    let mut results = Vec::with_capacity(commands.len());
 
-    for mut command in commands {
+    for command in commands {
+      if let Some(result) = self
+        .executeCommandInternal(command, context, "command ")
+        .await
+      {
+        results.push(result);
+      }
+    }
+
+    results
+  }
+
+  #[allow(non_snake_case)]
+  pub fn findCommandsByPhrases(
+    &self,
+    voiceInput: &str,
+    context: &CommandExecutionContext,
+  ) -> (Vec<Command>, Vec<Command>) {
+    let commands = self.commandsCache.lock().unwrap();
+    let mut programmaticCommands = Vec::new();
+    let mut regularCommands = Vec::new();
+    let voiceLower = voiceInput.to_lowercase();
+
+    for command in commands.iter() {
       if !command.enabled {
         continue;
       }
+
       for phrase in &command.triggerPhrases {
-        let voiceLower = voiceInput.to_lowercase();
-        let phraseLower = &phrase.phrase.to_lowercase();
-        let mut isMatch = false;
-        let mut messageValue = String::new();
+        if phrase.language == context.language
+          && self.matchesPhraseOptimized(&phrase.phrase, &voiceLower)
+        {
+          let mut commandClone = command.clone();
+          self.applyMessageReplacementOptimized(&mut commandClone, phrase, &voiceLower);
 
-        if let Some(placeholderPos) = phrase.phrase.find("${message}") {
-          let prefix = &phrase.phrase[..placeholderPos];
-          let prefixLower = prefix.to_lowercase();
-
-          if voiceLower.starts_with(&prefixLower)
-            && voiceLower.len() > prefixLower.len()
-            && phrase.language == context.language
-          {
-            messageValue = voiceLower[prefixLower.len()..].to_string();
-            isMatch = true;
-          }
-        } else if voiceLower == *phraseLower && phrase.language == context.language {
-          isMatch = true;
-        }
-
-        if isMatch {
-          self.logger.debug(&format!(
-            "Command Service: Found matching command '{}' for phrase '{}'",
-            command.name, phrase.phrase
-          ));
-
-          if !messageValue.is_empty() {
-            command.target = command.target.replace("${message}", &messageValue);
-            self.logger.debug(&format!(
-              "Command Service: Replaced ${} in target, new target: {}",
-              "message", command.target
-            ));
-          }
-
-          if let Some(executor) = self.executors.get(&command.commandType) {
-            match executor.execute(&command, &context.appHandle).await {
-              Ok(result) => {
-                self.logger.success(&format!(
-                  "Command Service: Successfully executed command '{}', success: {}",
-                  command.name, result.success
-                ));
-
-                return Some(result);
-              }
-              Err(e) => {
-                self.logger.error(&format!(
-                  "Command Service: Failed to execute command '{}': {}",
-                  command.name, e
-                ));
-
-                println!("Command execution error: {}", e);
-                CommonHelper::emitUserError(&context.appHandle, "Failed to execute the command. Please check the command configuration and try again.");
-                let _ = context.appHandle.emit(
-                  "CommandExecutionError",
-                  serde_json::json!({
-                    "commandId": command.id,
-                    "error": e
-                  }),
-                );
-
-                return Some(CommandExecutionResult {
-                  success: false,
-                  message: "Command execution failed".to_string(),
-                  commandId: command.id,
-                  executionTimeMs: 0,
-                });
-              }
-            }
+          if command.isProgrammatic {
+            programmaticCommands.push(commandClone);
           } else {
-            self.logger.error(&format!(
-              "Command Service: No executor found for command type: {}",
-              command.commandType
-            ));
-
-            println!(
-              "No executor found for command type: {}",
-              command.commandType
-            );
-            let _ = self.appHandle.emit(
-              "CommandExecutionError",
-              serde_json::json!({
-                "commandId": command.id,
-                "error": format!("No executor found for command type: {}", command.commandType),
-              }),
-            );
-
-            return Some(CommandExecutionResult {
-              success: false,
-              message: "No executor found".to_string(),
-              commandId: command.id,
-              executionTimeMs: 0,
-            });
+            regularCommands.push(commandClone);
           }
+          break;
         }
       }
     }
 
-    self
-      .logger
-      .debug("Command Service: No matching command found for voice input");
+    (programmaticCommands, regularCommands)
+  }
 
-    None
+  #[allow(non_snake_case)]
+  fn matchesPhraseOptimized(&self, phrase: &str, voiceLower: &str) -> bool {
+    if voiceLower.is_empty() || phrase.is_empty() {
+      return false;
+    }
+
+    if let Some(placeholderPos) = phrase.find("${message}") {
+      let prefix = &phrase[..placeholderPos];
+      if prefix.is_empty() {
+        return voiceLower.len() > placeholderPos;
+      }
+
+      let prefixLower = prefix.to_lowercase();
+      voiceLower.starts_with(&prefixLower) && voiceLower.len() > prefixLower.len()
+    } else {
+      voiceLower.contains(&phrase.to_lowercase())
+    }
+  }
+
+  #[allow(non_snake_case)]
+  fn applyMessageReplacementOptimized(
+    &self,
+    command: &mut Command,
+    phrase: &TriggerPhrase,
+    voiceLower: &str,
+  ) {
+    if let Some(placeholderPos) = phrase.phrase.find("${message}") {
+      let prefix = &phrase.phrase[..placeholderPos];
+      let prefixLower = prefix.to_lowercase();
+
+      if voiceLower.starts_with(&prefixLower) && voiceLower.len() > prefixLower.len() {
+        let messageValue = voiceLower[prefixLower.len()..].to_string();
+        command.target = command.target.replace("${message}", &messageValue);
+      }
+    }
   }
 
   #[allow(non_snake_case)]
