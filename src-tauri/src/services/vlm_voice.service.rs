@@ -243,7 +243,6 @@ impl VlmVoiceService {
       VlmVoiceState::VlmWaitingCommand(_) => {
         Self::processVlmCommandMode(
           text,
-          &textLower,
           &self.config,
           &mut self.state,
           &self.appHandle.as_ref().unwrap(),
@@ -260,7 +259,6 @@ impl VlmVoiceService {
       VlmVoiceState::VlmChat => {
         Self::processVlmChatMode(
           text,
-          &textLower,
           &self.config,
           &mut self.state,
           &self.appHandle.as_ref().unwrap(),
@@ -281,7 +279,6 @@ impl VlmVoiceService {
   #[allow(non_snake_case)]
   async fn processVlmCommandMode(
     text: &str,
-    textLower: &str,
     config: &VoiceConfig,
     state: &mut VlmVoiceState,
     appHandle: &AppHandle,
@@ -294,156 +291,189 @@ impl VlmVoiceService {
     logger: Logger,
   ) -> Result<(), String> {
     let loggerClone = logger.clone();
-    let commands = commandService.lock().await.getCommands();
 
-    let mut matchedCommands = Vec::new();
-    let mut programmaticCommands = Vec::new();
+    let context = CommandExecutionContext {
+      appHandle: appHandle.clone(),
+      language: config.selectedLanguage.clone(),
+      voiceInput: text.to_string(),
+    };
 
-    for command in commands {
-      for phrase in &command.triggerPhrases {
-        if phrase.language == config.selectedLanguage {
-          let phraseLower = phrase.phrase.to_lowercase();
-          let isMatch = if let Some(placeholderPos) = phrase.phrase.find("${message}") {
-            let prefix = &phrase.phrase[..placeholderPos];
-            let prefixLower = prefix.to_lowercase();
-            textLower.starts_with(&prefixLower) && textLower.len() > prefixLower.len()
-          } else {
-            textLower.contains(&phraseLower)
-          };
+    let (programmaticCommands, regularCommands) = commandService
+      .lock()
+      .await
+      .findCommandsByPhrases(text, &context);
 
-          if isMatch {
-            if command.isProgrammatic {
-              programmaticCommands.push(command.clone());
-            } else {
-              matchedCommands.push(command.clone());
-            }
-            break;
-          }
-        }
-      }
+    for command in programmaticCommands {
+      Self::executeVlmProgrammaticCommand(
+        command,
+        state,
+        appHandle,
+        ttsService,
+        commandService,
+        listening,
+        &context,
+        &loggerClone,
+      )
+      .await?;
     }
 
-    for cmd in programmaticCommands {
-      match cmd.id.as_str() {
-        "programmatic-stop-listening" => {
-          *state = VlmVoiceState::VlmStandby;
-          listening.store(false, Ordering::SeqCst);
-          let _ = appHandle.emit(
-            "VlmVoskStateChanged",
-            serde_json::json!({"isListening": false}),
-          );
-          ttsService
-            .lock()
-            .await
-            .playAudioFile("audio/stop_listening.wav")
-            .await?;
-          return Ok(());
-        }
-        "programmatic-switch-vlm-chat" => {
-          *state = VlmVoiceState::VlmChat;
-          ttsService
-            .lock()
-            .await
-            .playAudioFile("audio/switching_vlm_chat.wav")
-            .await?;
-          return Ok(());
-        }
-        "programmatic-switch-chat" => {
-          // This would switch back to regular voice service
-          *state = VlmVoiceState::VlmStandby;
-          ttsService
-            .lock()
-            .await
-            .playAudioFile("audio/switching_chat.wav")
-            .await?;
-          return Ok(());
-        }
-        "programmatic-stop-speech" => {
-          ttsService.lock().await.stopSpeech();
-          loggerClone.debug("Speech stopped successfully");
-          return Ok(());
-        }
-        "programmatic-switch-to-normal-mode" => {
-          *state = VlmVoiceState::VlmStandby;
-          ttsService
-            .lock()
-            .await
-            .playAudioFile("audio/switching_chat.wav")
-            .await?;
-          return Ok(());
-        }
-        "programmatic-stop" => {
-          *state = VlmVoiceState::VlmStandby;
-          return Ok(());
-        }
-        _ => {
-          let context = CommandExecutionContext {
-            appHandle: appHandle.clone(),
-            language: config.selectedLanguage.clone(),
-            voiceInput: text.to_string(),
-          };
-          if let Some(result) = commandService
-            .lock()
-            .await
-            .executeCommand(text, context)
-            .await
-          {
-            loggerClone.debug(&format!(
-              "Programmatic command executed: {}",
-              result.message
-            ));
-          }
-        }
-      }
-    }
-
-    if !matchedCommands.is_empty() {
-      let imageData = match vlmCaptureState.captureMode {
-        CaptureMode::SpecificWindow => {
-          ScreenshotHelper::captureWindow(vlmCaptureState.windowId).await?
-        }
-        CaptureMode::EntireScreen => ScreenshotHelper::captureScreen().await?,
-      };
-
-      let vlmServiceClone = vlmService.clone();
-      let vlmCommandServiceClone = vlmCommandService.clone();
-      let ttsServiceClone = ttsService.clone();
-      let userCommand = text.to_string();
-      let imageData = imageData.clone();
-
-      tokio::spawn(async move {
-        let mut vlmLock = vlmServiceClone.lock().await;
-        let response = vlmLock.generateWithImage(&userCommand, &imageData).await;
-
-        if let Response {
-          status: Status::Success,
-          data: textResponse,
-          ..
-        } = response
-        {
-          let vlmCommandServiceLock = vlmCommandServiceClone.lock().await;
-          let _ = vlmCommandServiceLock.executeCommand(&textResponse).await;
-
-          let cleanedText = CommonHelper::cleanMarkdownForTts(&textResponse);
-          let mut ttsLock = ttsServiceClone.lock().await;
-          let _ = ttsLock.speak(&cleanedText, "text").await;
-        }
-      });
-
-      ttsService
-        .lock()
-        .await
-        .playAudioFile("audio/command_executed.wav")
-        .await?;
+    if !regularCommands.is_empty() {
+      Self::executeVlmRegularCommands(
+        regularCommands,
+        &context,
+        vlmService,
+        vlmCommandService,
+        ttsService,
+        vlmCaptureState,
+        &loggerClone,
+      )
+      .await?;
     }
 
     Ok(())
   }
 
   #[allow(non_snake_case)]
+  async fn executeVlmProgrammaticCommand(
+    command: crate::models::command::Command,
+    state: &mut VlmVoiceState,
+    appHandle: &AppHandle,
+    ttsService: &Arc<TokioMutex<TtsService>>,
+    commandService: &Arc<TokioMutex<CommandService>>,
+    listening: &Arc<AtomicBool>,
+    context: &CommandExecutionContext,
+    logger: &Logger,
+  ) -> Result<(), String> {
+    match command.id.as_str() {
+      "programmatic-stop-listening" => {
+        *state = VlmVoiceState::VlmStandby;
+        listening.store(false, Ordering::SeqCst);
+        let _ = appHandle.emit(
+          "VlmVoskStateChanged",
+          serde_json::json!({"isListening": false}),
+        );
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/stop_listening.wav")
+          .await?;
+        return Ok(());
+      }
+      "programmatic-switch-vlm-chat" => {
+        *state = VlmVoiceState::VlmChat;
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/switching_vlm_chat.wav")
+          .await?;
+        return Ok(());
+      }
+      "programmatic-switch-chat" => {
+        *state = VlmVoiceState::VlmStandby;
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/switching_chat.wav")
+          .await?;
+        return Ok(());
+      }
+      "programmatic-stop-speech" => {
+        ttsService.lock().await.stopSpeech();
+        logger.debug("Speech stopped successfully");
+        return Ok(());
+      }
+      "programmatic-switch-to-normal-mode" => {
+        *state = VlmVoiceState::VlmStandby;
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/switching_chat.wav")
+          .await?;
+        return Ok(());
+      }
+      "programmatic-stop" => {
+        *state = VlmVoiceState::VlmStandby;
+        return Ok(());
+      }
+      _ => {
+        let cmd_context = CommandExecutionContext {
+          appHandle: context.appHandle.clone(),
+          language: context.language.clone(),
+          voiceInput: context.voiceInput.clone(),
+        };
+        if let Some(result) = commandService
+          .lock()
+          .await
+          .executeSpecificCommand(&command, cmd_context)
+          .await
+        {
+          logger.debug(&format!(
+            "Programmatic command executed: {}",
+            result.message
+          ));
+        }
+      }
+    }
+    Ok(())
+  }
+
+  #[allow(non_snake_case)]
+  async fn executeVlmRegularCommands(
+    commands: Vec<crate::models::command::Command>,
+    context: &CommandExecutionContext,
+    vlmService: &Arc<TokioMutex<VlmService>>,
+    vlmCommandService: &Arc<TokioMutex<VlmCommandService>>,
+    ttsService: &Arc<TokioMutex<TtsService>>,
+    vlmCaptureState: VlmCaptureState,
+    logger: &Logger,
+  ) -> Result<(), String> {
+    let imageData = match vlmCaptureState.captureMode {
+      CaptureMode::SpecificWindow => {
+        ScreenshotHelper::captureWindow(vlmCaptureState.windowId).await?
+      }
+      CaptureMode::EntireScreen => ScreenshotHelper::captureScreen().await?,
+    };
+
+    for command in &commands {
+      logger.debug(&format!("Processing VLM command: '{}'", command.name));
+    }
+
+    let vlmServiceClone = vlmService.clone();
+    let vlmCommandServiceClone = vlmCommandService.clone();
+    let ttsServiceClone = ttsService.clone();
+    let userCommand = context.voiceInput.clone();
+    let imageData = imageData.clone();
+
+    tokio::spawn(async move {
+      let mut vlmLock = vlmServiceClone.lock().await;
+      let response = vlmLock.generateWithImage(&userCommand, &imageData).await;
+
+      if let Response {
+        status: Status::Success,
+        data: textResponse,
+        ..
+      } = response
+      {
+        let vlmCommandServiceLock = vlmCommandServiceClone.lock().await;
+        let _ = vlmCommandServiceLock.executeCommand(&textResponse).await;
+
+        let cleanedText = CommonHelper::cleanMarkdownForTts(&textResponse);
+        let mut ttsLock = ttsServiceClone.lock().await;
+        let _ = ttsLock.speak(&cleanedText, "text").await;
+      }
+    });
+
+    ttsService
+      .lock()
+      .await
+      .playAudioFile("audio/command_executed.wav")
+      .await?;
+    Ok(())
+  }
+
+  #[allow(non_snake_case)]
   async fn processVlmChatMode(
     text: &str,
-    textLower: &str,
     config: &VoiceConfig,
     state: &mut VlmVoiceState,
     _appHandle: &AppHandle,
@@ -459,7 +489,7 @@ impl VlmVoiceService {
       if command.isProgrammatic {
         for phrase in &command.triggerPhrases {
           if phrase.language == config.selectedLanguage
-            && textLower.contains(&phrase.phrase.to_lowercase())
+            && text.to_lowercase().contains(&phrase.phrase.to_lowercase())
           {
             match command.id.as_str() {
               "programmatic-exit-vlm-chat" => {
@@ -473,7 +503,7 @@ impl VlmVoiceService {
               }
               "programmatic-stop-speech" => {
                 ttsService.lock().await.stopSpeech();
-                // logger.debug("Speech stopped successfully");
+
                 return Ok(());
               }
               "programmatic-stop" => {
