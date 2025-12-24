@@ -24,40 +24,31 @@ export class VoiceService {
     });
   }
 
-  async startVoiceRecognition(): Promise<Response> {
+  private async invokeVoiceRecognition(invokeArgs?: {
+    listenToAppAudio: boolean;
+  }): Promise<Response> {
     try {
-      const response: Response = await invoke("startVoiceRecognition");
+      const response: Response = await invoke("startVoiceRecognition", invokeArgs);
       if (response.status === "success") {
         this.isListening$$.next(true);
       }
       return response;
     } catch (error) {
       console.error("Error starting voice recognition:", error);
-      const errorResponse = {
+      return {
         status: "error" as const,
         message: `Failed to start voice recognition: ${error}`,
         data: "",
       };
-      return errorResponse;
     }
   }
 
+  async startVoiceRecognition(): Promise<Response> {
+    return this.invokeVoiceRecognition();
+  }
+
   async startVoiceRecognitionWithAudioMode(listenToAppAudio: boolean): Promise<Response> {
-    try {
-      const response: Response = await invoke("startVoiceRecognition", { listenToAppAudio });
-      if (response.status === "success") {
-        this.isListening$$.next(true);
-      }
-      return response;
-    } catch (error) {
-      console.error("Error starting voice recognition:", error);
-      const errorResponse = {
-        status: "error" as const,
-        message: `Failed to start voice recognition: ${error}`,
-        data: "",
-      };
-      return errorResponse;
-    }
+    return this.invokeVoiceRecognition({ listenToAppAudio });
   }
 
   async stopVoiceRecognition(): Promise<Response> {
