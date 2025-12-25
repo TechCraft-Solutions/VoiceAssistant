@@ -24,8 +24,6 @@ pub mod local_stt;
 #[path = "stt.service.rs"]
 pub mod stt;
 
-#[path = "character_ai_tts.service.rs"]
-pub mod character_ai_tts;
 #[path = "google_tts.service.rs"]
 pub mod google_tts;
 #[path = "local_tts.service.rs"]
@@ -33,12 +31,12 @@ pub mod local_tts;
 #[path = "tts.service.rs"]
 pub mod tts;
 
+#[path = "vlm_voice.service.rs"]
+pub mod vlm_voice;
 #[path = "voice.service.rs"]
 pub mod voice;
 #[path = "voice_helpers.rs"]
 pub mod voice_helpers;
-#[path = "vlm_voice.service.rs"]
-pub mod vlm_voice;
 
 #[path = "command.service.rs"]
 pub mod command;

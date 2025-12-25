@@ -28,8 +28,6 @@ pub struct SettingsModel {
   pub ollamaAddress: String,
   pub selectedOllamaModel: String,
   pub localTtsAddress: String,
-  pub characterAiTtsUserToken: String,
-  pub characterAiTtsCharacterId: String,
   pub localSttModels: Vec<SettingsLocalModel>,
   pub wakeWord: String,
   pub listeningTimeoutSeconds: u64,
@@ -58,8 +56,6 @@ impl Default for SettingsModel {
       ollamaAddress: "http://127.0.0.1:11434".to_string(),
       selectedOllamaModel: "llama2".to_string(),
       localTtsAddress: "".to_string(),
-      characterAiTtsUserToken: "".to_string(),
-      characterAiTtsCharacterId: "".to_string(),
       localSttModels: vec![],
       wakeWord: "ella".to_string(),
       listeningTimeoutSeconds: 30,
@@ -72,7 +68,7 @@ impl Default for SettingsModel {
 
 impl SettingsModel {
   #[allow(non_snake_case)]
-  pub fn getKeys(&self) -> [&'static str; 25] {
+  pub fn getKeys(&self) -> [&'static str; 23] {
     let keys = [
       "currentTheme",
       "selectedAI",
@@ -91,8 +87,6 @@ impl SettingsModel {
       "ollamaAddress",
       "selectedOllamaModel",
       "localTtsAddress",
-      "characterAiTtsUserToken",
-      "characterAiTtsCharacterId",
       "localSttModels",
       "wakeWord",
       "listeningTimeoutSeconds",

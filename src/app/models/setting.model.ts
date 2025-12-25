@@ -21,8 +21,6 @@ export interface SettingsData {
   ollamaAddress: string;
   selectedOllamaModel: string;
   localTtsAddress: string;
-  characterAiTtsUserToken: string;
-  characterAiTtsCharacterId: string;
   localSttModels: LocalModel[];
   wakeWord: string;
   listeningTimeoutSeconds: number;

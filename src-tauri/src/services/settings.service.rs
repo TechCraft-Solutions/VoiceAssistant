@@ -156,12 +156,6 @@ impl SettingsService {
           settings.selectedOllamaModel != currentSettings.selectedOllamaModel
         }
         "localTtsAddress" => settings.localTtsAddress != currentSettings.localTtsAddress,
-        "characterAiTtsUserToken" => {
-          settings.characterAiTtsUserToken != currentSettings.characterAiTtsUserToken
-        }
-        "characterAiTtsCharacterId" => {
-          settings.characterAiTtsCharacterId != currentSettings.characterAiTtsCharacterId
-        }
         "localSttModels" => settings.localSttModels != currentSettings.localSttModels,
         "wakeWord" => settings.wakeWord != currentSettings.wakeWord,
         "listeningTimeoutSeconds" => {
@@ -445,49 +439,6 @@ impl SettingsService {
             if valueChanged {
               loggerClone.debug(&format!(
                 "Service: Local TTS address changed from '{}' to '{}'",
-                oldValue, newValue
-              ));
-            }
-
-            let mut ttsServiceLock = ttsServiceClone.lock().await;
-            ttsServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "characterAiTtsUserToken" => {
-          let ttsServiceClone = self.ttsService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let hasOldValue = !currentSettings.characterAiTtsUserToken.is_empty();
-          let hasNewValue = !settings.characterAiTtsUserToken.is_empty();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              let status = if !hasOldValue && hasNewValue {
-                "added"
-              } else if hasOldValue && !hasNewValue {
-                "removed"
-              } else {
-                "updated"
-              };
-              loggerClone.debug(&format!(
-                "Service: Character AI user token {} for TTS service",
-                status
-              ));
-            }
-
-            let mut ttsServiceLock = ttsServiceClone.lock().await;
-            ttsServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "characterAiTtsCharacterId" => {
-          let ttsServiceClone = self.ttsService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let oldValue = currentSettings.characterAiTtsCharacterId.clone();
-          let newValue = settings.characterAiTtsCharacterId.clone();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              loggerClone.debug(&format!(
-                "Service: Character AI character ID changed from '{}' to '{}'",
                 oldValue, newValue
               ));
             }

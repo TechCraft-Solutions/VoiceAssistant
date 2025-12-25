@@ -516,31 +516,6 @@
                   </p>
                 </div>
               </mat-tab>
-              <mat-tab label="Character AI">
-                <div class="p-4 space-y-4">
-                  <mat-form-field class="w-full">
-                    <mat-label>User Token</mat-label>
-                    <input
-                      matInput
-                      [(ngModel)]="characterAiTtsUserToken"
-                      (ngModelChange)="onSettingChange()"
-                    />
-                    <mat-icon matSuffix fontIcon="person" />
-                  </mat-form-field>
-                  <mat-form-field class="w-full">
-                    <mat-label>Character ID</mat-label>
-                    <input
-                      matInput
-                      [(ngModel)]="characterAiTtsCharacterId"
-                      (ngModelChange)="onSettingChange()"
-                    />
-                    <mat-icon matSuffix fontIcon="account_circle" />
-                  </mat-form-field>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Provide your Character AI TTS credentials
-                  </p>
-                </div>
-              </mat-tab>
             </mat-tab-group>
           </div>
         </mat-expansion-panel>

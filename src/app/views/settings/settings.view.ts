@@ -58,7 +58,7 @@ export class Settings implements OnInit {
   selectedVlm: string = this.availableVlms[0];
   selectedVlmIndex: number = 0;
 
-  availableTTSs: string[] = ["Google TTS", "Local TTS", "Character AI"];
+  availableTTSs: string[] = ["Google TTS", "Local TTS"];
   selectedTTS: string = this.availableTTSs[0];
   selectedTTSIndex: number = 0;
 
@@ -81,8 +81,6 @@ export class Settings implements OnInit {
 
   googleTtsApiKey: string = "";
   localTtsAddress: string = "";
-  characterAiTtsUserToken: string = "";
-  characterAiTtsCharacterId: string = "";
 
   localSttModels: LocalModel[] = [];
   newModelLanguage: string = "English";
@@ -164,8 +162,6 @@ export class Settings implements OnInit {
     this.ollamaAddress = settings.ollamaAddress;
     this.selectedOllamaModel = settings.selectedOllamaModel || "";
     this.localTtsAddress = settings.localTtsAddress;
-    this.characterAiTtsUserToken = settings.characterAiTtsUserToken;
-    this.characterAiTtsCharacterId = settings.characterAiTtsCharacterId;
     this.localSttModels = settings.localSttModels || [];
     this.currentModelPath = this.getCurrentLocalModelPath() || "";
     this.wakeWord = settings.wakeWord;
@@ -289,8 +285,6 @@ export class Settings implements OnInit {
       ollamaAddress: this.ollamaAddress,
       selectedOllamaModel: this.selectedOllamaModel,
       localTtsAddress: this.localTtsAddress,
-      characterAiTtsUserToken: this.characterAiTtsUserToken,
-      characterAiTtsCharacterId: this.characterAiTtsCharacterId,
       localSttModels: this.localSttModels,
       wakeWord: this.wakeWord,
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
