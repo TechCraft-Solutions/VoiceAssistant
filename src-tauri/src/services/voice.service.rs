@@ -99,6 +99,19 @@ impl VoiceService {
 
     self.config.setFromSettings(settings);
 
+    if let Some(ref stt) = self.sttService {
+      if let Ok(mut sttLock) = stt.try_lock() {
+        sttLock.setFromSettings(settings);
+      } else {
+        let sttClone = Arc::clone(stt);
+        let settingsClone = settings.clone();
+        tokio::spawn(async move {
+          let mut sttLock = sttClone.lock().await;
+          sttLock.setFromSettings(&settingsClone);
+        });
+      }
+    }
+
     self.logger.success(&format!(
       "Voice Service: Configuration updated successfully, new language: {}",
       settings.selectedVoiceLanguage
