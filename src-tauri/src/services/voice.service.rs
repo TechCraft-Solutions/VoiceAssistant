@@ -144,9 +144,9 @@ impl VoiceService {
 
     if self.appHandle.is_none()
       || self.ttsService.is_none()
+      || self.sttService.is_none()
       || self.aiService.is_none()
       || self.commandService.is_none()
-      || self.sttService.is_none()
     {
       self
         .logger
@@ -169,9 +169,9 @@ impl VoiceService {
     let appHandle = self.appHandle.as_ref().unwrap().clone();
     let config = self.config.clone();
     let ttsService = self.ttsService.as_ref().unwrap().clone();
+    let sttService = self.sttService.as_ref().unwrap().clone();
     let aiService = self.aiService.as_ref().unwrap().clone();
     let commandService = self.commandService.as_ref().unwrap().clone();
-    let sttService = self.sttService.as_ref().unwrap().clone();
 
     let loggerClone = self.logger.clone();
 
@@ -443,12 +443,13 @@ impl VoiceService {
       VoiceState::Chat => {
         Self::processChatMode(
           text,
-          &textLower,
           config,
           state,
+          appHandle,
           ttsService,
           aiService,
           commandService,
+          listening,
           logger.clone(),
         )
         .await?;
@@ -550,6 +551,24 @@ impl VoiceService {
         logger.debug("Speech stopped successfully");
         return Ok(());
       }
+      "programmatic-exit-chat" => {
+        *state = VoiceState::WaitingCommand(Instant::now());
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/exit_chat.wav")
+          .await?;
+        return Ok(());
+      }
+      "programmatic-stop-ai" => {
+        AI_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/roger_that.wav")
+          .await?;
+        return Ok(());
+      }
       "programmatic-stop" => {
         *state = VoiceState::Standby;
         return Ok(());
@@ -608,66 +627,40 @@ impl VoiceService {
   #[allow(non_snake_case)]
   async fn processChatMode(
     text: &str,
-    textLower: &str,
     config: &VoiceConfig,
     state: &mut VoiceState,
+    appHandle: &AppHandle,
     ttsService: &Arc<TokioMutex<TtsService>>,
     aiService: &Arc<TokioMutex<AiService>>,
     commandService: &Arc<TokioMutex<CommandService>>,
+    listening: &Arc<AtomicBool>,
     logger: Logger,
   ) -> Result<(), String> {
     let loggerClone = logger.clone();
-    let commands = commandService.lock().await.getCommands();
 
-    for command in commands {
-      if command.isProgrammatic {
-        for phrase in &command.triggerPhrases {
-          if phrase.language == config.selectedLanguage {
-            let phraseLower = phrase.phrase.to_lowercase();
-            let isMatch = if let Some(placeholderPos) = phrase.phrase.find("${message}") {
-              let prefix = &phrase.phrase[..placeholderPos];
-              let prefixLower = prefix.to_lowercase();
-              textLower.starts_with(&prefixLower) && textLower.len() > prefixLower.len()
-            } else {
-              textLower.contains(&phraseLower)
-            };
+    let context = CommandExecutionContext {
+      appHandle: appHandle.clone(),
+      language: config.selectedLanguage.clone(),
+      voiceInput: text.to_string(),
+    };
 
-            if isMatch {
-              match command.id.as_str() {
-                "programmatic-exit-chat" => {
-                  *state = VoiceState::WaitingCommand(Instant::now());
-                  ttsService
-                    .lock()
-                    .await
-                    .playAudioFile("audio/exit_chat.wav")
-                    .await?;
-                  return Ok(());
-                }
-                "programmatic-stop-speech" => {
-                  ttsService.lock().await.stopSpeech();
-                  loggerClone.debug("Speech stopped successfully");
-                  return Ok(());
-                }
-                "programmatic-stop-ai" => {
-                  AI_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
-                  ttsService
-                    .lock()
-                    .await
-                    .playAudioFile("audio/roger_that.wav")
-                    .await?;
-                  return Ok(());
-                }
-                "programmatic-stop" => {
-                  *state = VoiceState::Standby;
-                  return Ok(());
-                }
-                _ => {}
-              }
-              break;
-            }
-          }
-        }
-      }
+    let (programmaticCommands, _) = commandService
+      .lock()
+      .await
+      .findCommandsByPhrases(text, &context);
+
+    for command in programmaticCommands {
+      Self::executeProgrammaticCommand(
+        command,
+        state,
+        appHandle,
+        ttsService,
+        commandService,
+        listening,
+        &context,
+        &loggerClone,
+      )
+      .await?;
     }
 
     AI_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
