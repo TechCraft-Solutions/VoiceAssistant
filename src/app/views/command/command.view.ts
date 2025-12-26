@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Component, OnInit, OnDestroy, HostListener } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
@@ -280,6 +280,14 @@ export class CommandView implements OnInit, OnDestroy {
     this.selectedCommandIds = [];
 
     this.onSelectionChanged([]);
+  }
+
+  @HostListener("document:keydown.escape", ["$event"])
+  onEscapeKey(event: Event): void {
+    const keyboardEvent = event as KeyboardEvent;
+    if (this.selectedCommandIds.length > 0) {
+      this.clearSelection();
+    }
   }
 
   searchCommands(query: string): void {
