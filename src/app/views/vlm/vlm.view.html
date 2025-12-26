@@ -1,109 +1,222 @@
-<div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 !pb-27">
+<div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 pb-27!">
   <div
-    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl mb-6 animate-fade-in"
+    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl mb-6 animate-fade-in flex items-center justify-between"
   >
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Vision Language Model</h1>
-        <p class="text-gray-600 dark:text-gray-400">Analyze images and screen captures with AI</p>
-      </div>
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Vision Language Model</h1>
+      <p class="text-gray-600 dark:text-gray-400">Analyze images and screen captures with AI</p>
+    </div>
+    <div class="flex items-center space-x-4">
+      @if (isListening) {
+        <div class="flex items-center text-green-600 dark:text-green-400">
+          <div class="w-3 h-3 bg-green-500 rounded-full animate-pulse mr-2"></div>
+          <span class="text-sm font-medium">Active</span>
+        </div>
+      }
       <mat-icon fontIcon="image_search" class="text-purple-500 text-3xl" />
     </div>
   </div>
 
-  <div
-    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl mb-6 animate-slide-up delay-100"
-  >
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-      <mat-icon fontIcon="camera" class="mr-2 text-blue-500" />
-      Capture Settings
-    </h2>
-    <div class="mb-6">
-      <div class="flex flex-wrap gap-4 mb-4">
-        <mat-radio-group
-          [(ngModel)]="selectedCaptureMode"
-          (change)="onCaptureModeChange($event.value)"
-          class="flex items-center"
-        >
-          <mat-radio-button value="screen" class="mr-6">Entire Screen</mat-radio-button>
-          <mat-radio-button value="window" [disabled]="windows.length === 0"
-            >Specific Window</mat-radio-button
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="space-y-6">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-100"
+      >
+        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+          <mat-icon fontIcon="camera" class="mr-2 text-blue-500" />
+          Capture Mode
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div
+            (click)="selectCaptureMode('screen')"
+            [class]="
+              selectedCaptureMode === 'screen'
+                ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-500 dark:border-blue-700'
+                : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600'
+            "
+            class="rounded-xl shadow-md border-2 p-4 transition-all duration-300 hover:shadow-xl cursor-pointer animate-fade-in"
           >
-        </mat-radio-group>
+            <div class="flex flex-col items-center text-center">
+              <mat-icon fontIcon="monitor" class="text-4xl text-blue-500 mb-2" />
+              <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Entire Screen</h3>
+              <p class="text-sm text-gray-600 dark:text-gray-400">Capture the full display</p>
+            </div>
+          </div>
+
+          <div
+            (click)="selectCaptureMode('window')"
+            [class]="
+              selectedCaptureMode === 'window'
+                ? 'bg-blue-50 dark:bg-blue-900/20 border-blue-500 dark:border-blue-700'
+                : 'bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600'
+            "
+            class="rounded-xl shadow-md border-2 p-4 transition-all duration-300 hover:shadow-xl cursor-pointer animate-fade-in delay-100"
+            [class.opacity-50]="windows.length === 0"
+          >
+            <div class="flex flex-col items-center text-center">
+              <mat-icon fontIcon="window" class="text-4xl text-green-500 mb-2" />
+              <h3 class="font-semibold text-gray-900 dark:text-white mb-1">Specific Window</h3>
+              <p class="text-sm text-gray-600 dark:text-gray-400">Choose an application</p>
+            </div>
+          </div>
+        </div>
+
+        @if (selectedCaptureMode === "window") {
+          <div class="mt-4 animate-slide-up">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-medium text-gray-900 dark:text-white">Select Window</h3>
+              <button
+                (click)="loadWindows()"
+                [disabled]="isProcessing"
+                class="bg-gray-600 hover:bg-gray-700 disabled:bg-gray-400 text-white px-3 py-1 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center space-x-1 text-sm"
+                title="Refresh windows"
+              >
+                <mat-icon fontIcon="refresh" class="text-sm" [class.animate-spin]="isProcessing" />
+                <span>Refresh</span>
+              </button>
+            </div>
+            @if (windows.length > 0) {
+              <div class="space-y-2 max-h-64 overflow-y-auto">
+                @for (window of windows; track window.id) {
+                  <div
+                    (click)="selectWindow(window.id)"
+                    [class]="
+                      selectedWindowId === window.id
+                        ? 'bg-blue-100 dark:bg-blue-900/30 border-blue-500'
+                        : 'bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-600/50'
+                    "
+                    class="border rounded-lg p-3 cursor-pointer transition-all duration-200 animate-fade-in"
+                  >
+                    <div class="flex items-center">
+                      <mat-icon fontIcon="web" class="text-gray-500 mr-3" />
+                      <div>
+                        <p class="font-medium text-gray-900 dark:text-white">
+                          {{ window.title || "Untitled Window" }}
+                        </p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">{{ window.appName }}</p>
+                      </div>
+                      @if (selectedWindowId === window.id) {
+                        <mat-icon fontIcon="check_circle" class="text-blue-500 ml-auto" />
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="text-center py-8 text-gray-500 dark:text-gray-400">
+                <mat-icon fontIcon="web" class="text-4xl mb-2" />
+                <p>No windows found</p>
+                <p class="text-sm">Try refreshing or opening more applications</p>
+              </div>
+            }
+          </div>
+        }
       </div>
-      @if (selectedCaptureMode === "window") {
-        <div class="mt-4">
-          <mat-form-field class="w-full">
-            <mat-label>Select Window:</mat-label>
-            <mat-select [(value)]="selectedWindowId" [disabled]="windows.length === 0">
-              <mat-option [value]="null">Select a window...</mat-option>
-              @for (window of windows; track window.id) {
-                <mat-option [value]="window.id"
-                  >{{ window.title }} ({{ window.appName }})</mat-option
-                >
-              }
-            </mat-select>
-          </mat-form-field>
-          <div class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            <p>
-              Available windows:
-              {{ windows.length > 0 ? "Found " + windows.length + " windows" : "No windows found" }}
-            </p>
+
+      <div
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-200"
+      >
+        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+          <mat-icon fontIcon="settings" class="mr-2 text-purple-500" />
+          Controls
+        </h2>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button
+            (click)="startVlmMode()"
+            [disabled]="isProcessing || isListening"
+            class="bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white px-6 py-3 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center space-x-2 flex-1"
+          >
+            <mat-icon fontIcon="play_arrow" />
+            <span>Start VLM Mode</span>
+          </button>
+          <button
+            (click)="stopVlmMode()"
+            [disabled]="!isListening || isProcessing"
+            class="bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white px-6 py-3 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center space-x-2 flex-1"
+          >
+            <mat-icon fontIcon="stop" />
+            <span>Stop VLM Mode</span>
+          </button>
+        </div>
+        @if (isListening) {
+          <div
+            class="mt-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg"
+          >
+            <div class="flex items-center justify-center text-green-700 dark:text-green-300">
+              <mat-icon fontIcon="mic" class="mr-2" />
+              <span class="font-medium">Listening for "{{ wakeWord }}"</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      <div
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-300"
+      >
+        <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+          <mat-icon fontIcon="image" class="mr-2 text-indigo-500" />
+          Captured Screenshot
+        </h2>
+        <div
+          class="aspect-video bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-600"
+        >
+          @if (lastScreenshot) {
+            <img
+              [src]="lastScreenshot"
+              alt="Captured screenshot"
+              class="max-w-full max-h-full rounded-lg object-contain"
+            />
+          } @else {
+            <div class="text-center text-gray-500 dark:text-gray-400">
+              <mat-icon fontIcon="image" class="text-6xl mb-2 opacity-50" />
+              <p class="text-lg font-medium">No screenshot captured</p>
+              <p class="text-sm">Start VLM mode to capture and analyze images</p>
+            </div>
+          }
+        </div>
+        @if (lastScreenshot) {
+          <div class="mt-3 text-xs text-gray-600 dark:text-gray-400 text-center">
+            Last captured: {{ captureTime | date: "short" }}
+          </div>
+        }
+      </div>
+
+      @if (vlmResponse) {
+        <div
+          class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-400"
+        >
+          <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+            <mat-icon fontIcon="smart_toy" class="mr-2 text-indigo-500" />
+            VLM Response
+          </h2>
+          <div
+            class="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg border border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 whitespace-pre-wrap"
+          >
+            {{ vlmResponse }}
           </div>
         </div>
       }
     </div>
   </div>
 
-  <div
-    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl mb-6 animate-slide-up delay-100"
-  >
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-      <mat-icon fontIcon="camera" class="mr-2 text-blue-500" />
-      Controls
-    </h2>
-    <div class="flex flex-wrap gap-3 justify-center">
-      <button
-        (click)="startVlmMode()"
-        [disabled]="isProcessing || isListening"
-        class="bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white px-6 py-3 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center space-x-2 min-w-[160px]"
-      >
-        <mat-icon fontIcon="play_arrow" />
-        <span>Start VLM Mode</span>
-      </button>
-      <button
-        (click)="stopVlmMode()"
-        [disabled]="!isListening || isProcessing"
-        class="bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white px-6 py-3 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center space-x-2 min-w-[160px]"
-      >
-        <mat-icon fontIcon="stop" />
-        <span>Stop VLM Mode</span>
-      </button>
-    </div>
-    <div class="mt-4 text-center text-sm text-gray-600 dark:text-gray-400" *ngIf="isListening">
-      <p>
-        Current VLM State: Active | Capture Mode:
-        {{ selectedCaptureMode === "window" ? "Window" : "Screen" }} | Wake Word: "{{ wakeWord }}"
-      </p>
-    </div>
-  </div>
-
   @if (isListening) {
     <div
-      class="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-6 transition-all duration-300 animate-pulse mb-6"
+      class="bg-linear-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 border border-blue-200 dark:border-blue-800 rounded-xl p-6 transition-all duration-300 animate-pulse mt-6"
     >
-      <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-        <mat-icon fontIcon="mic" class="mr-2 text-green-500" />
-        Voice Command
-      </h2>
-      <p class="text-gray-600 dark:text-gray-300 mb-4">Listening for wake word: "{{ wakeWord }}"</p>
-      <div class="flex items-center justify-center space-x-3 mb-4">
-        <div class="flex items-center">
-          <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse mr-2"></div>
-          <span class="text-lg font-medium text-gray-800 dark:text-gray-200">Listening...</span>
+      <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <mat-icon fontIcon="mic" class="text-green-500 text-2xl" />
+          <div>
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
+              Voice Command Active
+            </h2>
+            <p class="text-gray-600 dark:text-gray-300">
+              Listening for wake word: "{{ wakeWord }}"
+            </p>
+          </div>
         </div>
-      </div>
-      <div class="flex justify-center gap-3">
         <button
           (click)="stopVlmMode()"
           class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg shadow-md transition-all duration-200 flex items-center space-x-2"
@@ -112,21 +225,13 @@
           <span>Stop Listening</span>
         </button>
       </div>
-    </div>
-  }
-
-  @if (vlmResponse) {
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 transition-all duration-300 hover:shadow-xl animate-slide-up delay-300"
-    >
-      <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-        <mat-icon fontIcon="smart_toy" class="mr-2 text-indigo-500" />
-        VLM Response
-      </h2>
-      <div
-        class="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg border border-gray-200 dark:border-gray-600 text-gray-800 dark:text-gray-200 whitespace-pre-wrap"
-      >
-        {{ vlmResponse }}
+      <div class="flex items-center justify-center mt-4">
+        <div class="flex items-center">
+          <div class="w-4 h-4 bg-green-500 rounded-full animate-pulse mr-3"></div>
+          <span class="text-lg font-medium text-gray-800 dark:text-gray-200"
+            >Active and Listening...</span
+          >
+        </div>
       </div>
     </div>
   }

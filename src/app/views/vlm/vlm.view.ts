@@ -1,12 +1,10 @@
 /* sys lib */
-import { CommonModule } from "@angular/common";
+import { CommonModule, DatePipe } from "@angular/common";
 import { Component, OnInit, OnDestroy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
-import { MatRadioModule } from "@angular/material/radio";
-import { MatSelectModule } from "@angular/material/select";
 
 /* models */
 import { WindowInfo } from "@models/window.model";
@@ -19,7 +17,7 @@ import { SettingsService } from "@services/settings.service";
 @Component({
   selector: "app-vlm",
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatRadioModule, MatSelectModule, FormsModule],
+  imports: [CommonModule, DatePipe, MatIconModule, FormsModule],
   templateUrl: "./vlm.view.html",
   providers: [VlmService, VoiceService, SettingsService],
 })
@@ -31,6 +29,8 @@ export class VlmView implements OnInit, OnDestroy {
   windows: WindowInfo[] = [];
   selectedCaptureMode: "screen" | "window" = "screen";
   selectedWindowId: number | null = null;
+  lastScreenshot: string | null = null;
+  captureTime: Date | null = null;
 
   constructor(
     private vlmService: VlmService,
@@ -128,6 +128,15 @@ export class VlmView implements OnInit, OnDestroy {
       this.isProcessing = false;
       this.saveState();
     }
+  }
+
+  selectCaptureMode(mode: "screen" | "window"): void {
+    this.onCaptureModeChange(mode);
+  }
+
+  selectWindow(id: number): void {
+    this.selectedWindowId = id;
+    this.saveState();
   }
 
   onCaptureModeChange(mode: any): void {
