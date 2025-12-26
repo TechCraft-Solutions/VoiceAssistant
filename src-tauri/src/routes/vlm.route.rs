@@ -66,14 +66,14 @@ pub async fn processVlmRequest(
 
 #[tauri::command]
 #[allow(non_snake_case)]
-pub async fn switchToVlmMode(
+pub async fn startVlmRecognition(
   state: State<'_, AppState>,
   windowId: Option<u32>,
   captureMode: Option<String>,
-) -> Result<Response<()>, String> {
+) -> Result<Response<serde_json::Value>, String> {
   let logger = state.logger.clone();
   logger.debug(&format!(
-    "Route: Switching to VLM mode with windowId: {:?}, captureMode: {:?}",
+    "Route: Starting VLM voice recognition with windowId: {:?}, captureMode: {:?}",
     windowId, captureMode
   ));
 
@@ -87,26 +87,7 @@ pub async fn switchToVlmMode(
     let _ = vlmController
       .setVlmCaptureState(windowId, captureModeResult)
       .await;
-    let _ = vlmController.setVlmModeState().await;
   }
-
-  logger.success(&format!(
-    "Route: VLM mode activated with capture settings - windowId: {:?}, mode: {:?}",
-    windowId, captureMode
-  ));
-  Ok(Response::success(
-    "VLM mode activated with capture settings".to_string(),
-    (),
-  ))
-}
-
-#[tauri::command]
-#[allow(non_snake_case)]
-pub async fn startVlmRecognition(
-  state: State<'_, AppState>,
-) -> Result<Response<serde_json::Value>, String> {
-  let logger = state.logger.clone();
-  logger.debug("Route: Starting VLM voice recognition");
 
   let vlmController = state.vlmController.lock().await;
   let result = vlmController.startVlmRecognition().await;
@@ -144,33 +125,6 @@ pub async fn stopVlmRecognition(
     _ => {
       logger.error(&format!(
         "Route: Failed to stop VLM voice recognition - {}",
-        result.message
-      ));
-    }
-  }
-
-  Ok(result)
-}
-
-#[tauri::command]
-#[allow(non_snake_case)]
-pub async fn handleVlmRecognizedText(
-  state: State<'_, AppState>,
-  text: String,
-) -> Result<Response<serde_json::Value>, String> {
-  let logger = state.logger.clone();
-  logger.debug(&format!("Route: Handling VLM recognized text - '{}'", text));
-
-  let vlmController = state.vlmController.lock().await;
-  let result = vlmController.handleRecognizedText(&text).await;
-
-  match result.status {
-    Status::Success => {
-      logger.success("Route: VLM recognized text handled successfully");
-    }
-    _ => {
-      logger.error(&format!(
-        "Route: Failed to handle VLM recognized text - {}",
         result.message
       ));
     }

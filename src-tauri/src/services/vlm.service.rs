@@ -1,5 +1,9 @@
 /* models */
-use crate::models::{response::Response, settings::SettingsModel, vlm_config::VlmConfig};
+use crate::models::{
+  response::{Response, Status},
+  settings::SettingsModel,
+  vlm_config::VlmConfig,
+};
 
 /* traits */
 use crate::traits::vlm::VlmServiceFactory;
@@ -20,13 +24,14 @@ impl VlmService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn generateWithImage(&mut self, prompt: &str, image_data: &str) -> Response<String> {
+  pub async fn generateWithImage(&mut self, prompt: &str, imageData: &str) -> Response<String> {
     self.logger.debug(&format!("VLM Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
-      prompt.len(), image_data.len()));
+      prompt.len(), imageData.len()));
 
     if let Some(service) = self.config.createService(self.logger.clone()) {
       let providerName = service.getProviderName();
-      match service.generateWithImage(prompt, image_data).await {
+
+      match service.generateWithImage(prompt, imageData).await {
         Ok(text) => {
           self.logger.success(&format!(
             "VLM Service: Successfully generated {} characters of text using {}.",
@@ -48,7 +53,7 @@ impl VlmService {
             providerName, e
           ));
           Response::new(
-            crate::models::response::Status::Error,
+            Status::Error,
             format!("Failed to generate text with {}: {}", providerName, e),
             format!("Failed to generate text with {}: {}", providerName, e),
           )
@@ -57,7 +62,7 @@ impl VlmService {
     } else {
       self.logger.error("VLM Service: VLM service not configured");
       Response::new(
-        crate::models::response::Status::Error,
+        Status::Error,
         "VLM service not configured.".to_string(),
         "VLM service not configured.".to_string(),
       )

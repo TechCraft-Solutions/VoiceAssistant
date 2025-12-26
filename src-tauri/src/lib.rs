@@ -20,10 +20,7 @@ use routes::{
     getDeviceType, getOllamaAvailableModels, loadSettings, openFileDialog, openFolderDialog,
     saveSettings,
   },
-  vlm::{
-    handleVlmRecognizedText, listWindows, processVlmRequest, startVlmRecognition,
-    stopVlmRecognition, switchToVlmMode,
-  },
+  vlm::{listWindows, processVlmRequest, startVlmRecognition, stopVlmRecognition},
   voice::{startVoiceRecognition, stopVoiceRecognition},
 };
 
@@ -171,6 +168,7 @@ pub fn run() {
       let mut vlmVoiceService = crate::services::vlm_voice::VlmVoiceService::new(
         voiceConfigClone,
         commandService.clone(),
+        sttService.clone(),
         logger.clone(),
       );
       vlmVoiceService.setServices(
@@ -275,10 +273,8 @@ pub fn run() {
       getDeviceType,
       listWindows,
       processVlmRequest,
-      switchToVlmMode,
       startVlmRecognition,
       stopVlmRecognition,
-      handleVlmRecognizedText,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

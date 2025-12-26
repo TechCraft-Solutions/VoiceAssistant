@@ -96,52 +96,6 @@ impl VlmController {
   }
 
   #[allow(non_snake_case)]
-  pub async fn setVlmModeState(&self) -> Response {
-    self.logger.debug("Controller: Setting VLM mode state");
-
-    let mut service = self.vlmVoiceService.lock().await;
-    service.setVlmModeState().await;
-
-    self
-      .logger
-      .success("Controller: VLM mode state set successfully");
-    Response::success(
-      "VLM mode state set successfully".to_string(),
-      serde_json::Value::Null,
-    )
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn handleRecognizedText(&self, text: &str) -> Response {
-    self.logger.debug(&format!(
-      "Controller: Handling recognized text - '{}'",
-      text
-    ));
-
-    let mut service = self.vlmVoiceService.lock().await;
-    let result = service.handleRecognizedText(text).await;
-
-    match result {
-      Ok(_) => {
-        self
-          .logger
-          .success("Controller: Recognized text handled successfully");
-        Response::success(
-          "Text handled successfully".to_string(),
-          serde_json::Value::Null,
-        )
-      }
-      Err(e) => {
-        self.logger.error(&format!(
-          "Controller: Failed to handle recognized text - {}",
-          e
-        ));
-        Response::error(format!("Failed to handle recognized text: {}", e))
-      }
-    }
-  }
-
-  #[allow(non_snake_case)]
   pub async fn getVlmVoiceService(&self) -> Arc<Mutex<VlmVoiceService>> {
     Arc::clone(&self.vlmVoiceService)
   }

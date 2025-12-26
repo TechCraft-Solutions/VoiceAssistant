@@ -99,11 +99,10 @@ export class VlmView implements OnInit, OnDestroy {
     try {
       this.isProcessing = true;
 
-      await this.vlmService.switchToVlmMode(
+      await this.vlmService.startVlmRecognition(
         this.selectedCaptureMode === "window" ? this.selectedWindowId : null,
         this.selectedCaptureMode
       );
-      await this.vlmService.startVlmRecognition();
       this.isListening = true;
       this.vlmResponse = `VLM mode started. Say the wake word "${this.wakeWord}" to begin.`;
     } catch (error) {

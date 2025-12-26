@@ -41,29 +41,15 @@ export class VlmService {
     }
   }
 
-  async switchToVlmMode(
+  async startVlmRecognition(
     windowId: number | null = null,
     captureMode: string = "screen"
-  ): Promise<Response<string>> {
+  ): Promise<Response<any>> {
     try {
-      const result: any = await invoke("switchToVlmMode", {
+      const result: any = await invoke("startVlmRecognition", {
         windowId: windowId,
         captureMode: captureMode,
       });
-      return result;
-    } catch (error) {
-      console.error("Error switching to VLM mode:", error);
-      return {
-        status: "error",
-        message: `Failed to switch to VLM mode: ${error}`,
-        data: "",
-      };
-    }
-  }
-
-  async startVlmRecognition(): Promise<Response<any>> {
-    try {
-      const result: any = await invoke("startVlmRecognition");
       return result;
     } catch (error) {
       console.error("Error starting VLM recognition:", error);
@@ -84,22 +70,6 @@ export class VlmService {
       return {
         status: "error",
         message: `Failed to stop VLM recognition: ${error}`,
-        data: null,
-      };
-    }
-  }
-
-  async handleVlmRecognizedText(text: string): Promise<Response<any>> {
-    try {
-      const result: any = await invoke("handleVlmRecognizedText", {
-        text: text,
-      });
-      return result;
-    } catch (error) {
-      console.error("Error handling VLM recognized text:", error);
-      return {
-        status: "error",
-        message: `Failed to handle VLM recognized text: ${error}`,
         data: null,
       };
     }
