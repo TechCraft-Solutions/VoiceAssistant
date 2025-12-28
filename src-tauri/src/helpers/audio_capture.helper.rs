@@ -341,6 +341,7 @@ impl AudioCaptureHelper {
     });
 
     let mut loopbackCapture = AudioLoopbackCapture::new()?;
+    loopbackCapture.setListeningFlag(self.listening.clone());
     loopbackCapture.startCaptureWithHost(host, appTx)?;
 
     self.applicationCapture = Some(loopbackCapture);

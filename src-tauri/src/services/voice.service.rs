@@ -333,13 +333,24 @@ impl VoiceService {
         }
 
         if let Some(applicationData) = audioResult.applicationData {
+          loggerClone.debug(&format!(
+            "Received application audio: {} samples",
+            applicationData.len()
+          ));
           match audioProcessor.processAudioChunk(&applicationData).await {
             Ok(Some(processedAudio)) => {
+              loggerClone.debug(&format!(
+                "Processing application audio chunk: {} samples",
+                processedAudio.len()
+              ));
               let mut stt = sttService.lock().await;
 
               match stt.recognizeSpeech(&processedAudio).await {
                 Ok(recognizedText) if !recognizedText.is_empty() => {
-                  loggerClone.debug(&format!("Recognized from application: {}", recognizedText));
+                  loggerClone.debug(&format!(
+                    "Recognized from application: '{}'",
+                    recognizedText
+                  ));
 
                   Self::handleRecognizedText(
                     &recognizedText,
@@ -354,7 +365,9 @@ impl VoiceService {
                   )
                   .await?;
                 }
-                Ok(_) => {}
+                Ok(_) => {
+                  loggerClone.debug("STT returned empty result for application audio");
+                }
                 Err(e) => {
                   if e != "STT service not initialized" {
                     loggerClone.error(&format!("STT recognition error on application: {}", e));
