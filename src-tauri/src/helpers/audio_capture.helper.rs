@@ -56,11 +56,23 @@ impl AudioCaptureHelper {
 
     self.listening.store(true, Ordering::SeqCst);
 
-    let host = if cfg!(target_os = "linux") {
-      cpal::host_from_id(cpal::HostId::Alsa).unwrap_or_else(|_| cpal::default_host())
-    } else {
-      cpal::default_host()
-    };
+    if cfg!(target_os = "linux") {
+      std::env::set_var("ALSA_CONFIG_PATH", "/usr/share/alsa/alsa.conf");
+
+      std::env::set_var("ALSA_DEFAULT_PCM", "pulse");
+      std::env::set_var("ALSA_DEFAULT_CTL", "pulse");
+
+      if std::env::var("PULSE_SERVER").is_err() {
+        std::env::set_var("PULSE_SERVER", "127.0.0.1");
+      }
+    }
+
+    let host = cpal::default_host();
+    let availableHosts = cpal::available_hosts();
+    self
+      .logger
+      .debug(&format!("Available CPAL hosts: {:?}", availableHosts));
+    self.logger.debug(&format!("Using host: {:?}", host.id()));
 
     if matches!(
       mode,
