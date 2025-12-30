@@ -58,13 +58,8 @@ impl AudioCaptureHelper {
 
     if cfg!(target_os = "linux") {
       std::env::set_var("ALSA_CONFIG_PATH", "/usr/share/alsa/alsa.conf");
-
       std::env::set_var("ALSA_DEFAULT_PCM", "pulse");
       std::env::set_var("ALSA_DEFAULT_CTL", "pulse");
-
-      if std::env::var("PULSE_SERVER").is_err() {
-        std::env::set_var("PULSE_SERVER", "127.0.0.1");
-      }
     }
 
     let host = cpal::default_host();
