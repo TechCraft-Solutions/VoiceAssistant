@@ -123,15 +123,46 @@ impl TtsService {
       .logger
       .debug(&format!("TTS Service: Playing audio file: {}", path));
 
-    let result = match std::env::consts::OS {
-      "windows" => tokio::process::Command::new("powershell")
+    match std::env::consts::OS {
+      "windows" => match tokio::process::Command::new("powershell")
         .arg("-c")
         .arg(&format!(
           "(New-Object Media.SoundPlayer '{}').PlaySync()",
           path.replace("'", "''")
         ))
-        .spawn(),
-      "macos" => tokio::process::Command::new("afplay").arg(path).spawn(),
+        .spawn()
+      {
+        Ok(mut child) => match child.wait().await {
+          Ok(status) if status.success() => {
+            self
+              .logger
+              .success("TTS Service: System audio playback completed");
+            Ok(())
+          }
+          Ok(status) => Err(format!(
+            "System audio command failed with status: {}",
+            status
+          )),
+          Err(e) => Err(format!("Failed to wait for audio command: {}", e)),
+        },
+        Err(e) => Err(format!("Failed to start system audio command: {}", e)),
+      },
+      "macos" => match tokio::process::Command::new("afplay").arg(path).spawn() {
+        Ok(mut child) => match child.wait().await {
+          Ok(status) if status.success() => {
+            self
+              .logger
+              .success("TTS Service: System audio playback completed");
+            Ok(())
+          }
+          Ok(status) => Err(format!(
+            "System audio command failed with status: {}",
+            status
+          )),
+          Err(e) => Err(format!("Failed to wait for audio command: {}", e)),
+        },
+        Err(e) => Err(format!("Failed to start system audio command: {}", e)),
+      },
       "linux" => {
         let commands = vec![
           ("paplay", vec![path.to_string()]),
@@ -145,49 +176,43 @@ impl TtsService {
           ),
         ];
 
-        let mut last_error = String::new();
+        let mut lastError = String::new();
         for (cmd, args) in commands {
           match tokio::process::Command::new(cmd).args(&args).spawn() {
-            Ok(_child) => {
-              self
-                .logger
-                .debug(&format!("TTS Service: Using {} to play audio", cmd));
-              return Ok(());
-            }
+            Ok(mut child) => match child.wait().await {
+              Ok(status) if status.success() => {
+                self
+                  .logger
+                  .debug(&format!("TTS Service: Using {} to play audio", cmd));
+                self
+                  .logger
+                  .success("TTS Service: System audio playback completed");
+                return Ok(());
+              }
+              Ok(status) => {
+                lastError = format!("{} failed with status: {}", cmd, status);
+                continue;
+              }
+              Err(e) => {
+                lastError = format!("Failed to wait for {}: {}", cmd, e);
+                continue;
+              }
+            },
             Err(e) => {
-              last_error = format!("{}: {}", cmd, e);
+              lastError = format!("{}: {}", cmd, e);
               continue;
             }
           }
         }
-        return Err(format!(
+        Err(format!(
           "No suitable audio player found on Linux. Tried: {}",
-          last_error
-        ));
+          lastError
+        ))
       }
-      _ => {
-        return Err(format!(
-          "Unsupported platform for system audio playback: {}",
-          std::env::consts::OS
-        ));
-      }
-    };
-
-    match result {
-      Ok(mut child) => match child.wait().await {
-        Ok(status) if status.success() => {
-          self
-            .logger
-            .success("TTS Service: System audio playback completed");
-          Ok(())
-        }
-        Ok(status) => Err(format!(
-          "System audio command failed with status: {}",
-          status
-        )),
-        Err(e) => Err(format!("Failed to wait for audio command: {}", e)),
-      },
-      Err(e) => Err(format!("Failed to start system audio command: {}", e)),
+      _ => Err(format!(
+        "Unsupported platform for system audio playback: {}",
+        std::env::consts::OS
+      )),
     }
   }
 
