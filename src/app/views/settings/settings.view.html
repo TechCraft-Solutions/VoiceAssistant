@@ -497,12 +497,12 @@
               <mat-tab label="Local TTS">
                 <div class="p-4 space-y-4">
                   <mat-form-field class="w-full">
-                    <mat-label>Model Path</mat-label>
+                    <mat-label>Model File Path</mat-label>
                     <input
                       matInput
                       [(ngModel)]="localTtsAddress"
                       (ngModelChange)="onSettingChange()"
-                      placeholder="/path/to/model"
+                      placeholder="/path/to/model.onnx"
                     />
                     <mat-icon
                       matSuffix
@@ -512,7 +512,7 @@
                     />
                   </mat-form-field>
                   <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Enter the path to your local TTS model file
+                    Enter the path to your local TTS model file (e.g., Piper .onnx model file)
                   </p>
                 </div>
               </mat-tab>
