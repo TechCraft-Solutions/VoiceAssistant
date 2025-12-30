@@ -333,10 +333,6 @@ impl VoiceService {
         }
 
         if let Some(applicationData) = audioResult.applicationData {
-          loggerClone.debug(&format!(
-            "Received application audio: {} samples",
-            applicationData.len()
-          ));
           match audioProcessor.processAudioChunk(&applicationData).await {
             Ok(Some(processedAudio)) => {
               loggerClone.debug(&format!(
