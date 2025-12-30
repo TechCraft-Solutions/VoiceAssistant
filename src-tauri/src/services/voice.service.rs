@@ -91,6 +91,11 @@ impl VoiceService {
   }
 
   #[allow(non_snake_case)]
+  pub fn isListening(&self) -> bool {
+    self.listening.load(Ordering::SeqCst)
+  }
+
+  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "Voice Service: Updating configuration from settings, selected language: {}, wake word: {}",

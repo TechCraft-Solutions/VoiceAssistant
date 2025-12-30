@@ -39,6 +39,26 @@ pub async fn startVoiceRecognition(
 
 #[tauri::command]
 #[allow(non_snake_case)]
+pub async fn getVoiceRecognitionState(state: State<'_, AppState>) -> Result<Response, String> {
+  let logger = state.logger.clone();
+  logger.debug("Route: Getting voice recognition state");
+
+  let controller = state.voiceController.lock().await;
+  let isListening = controller.isListening().await;
+
+  logger.debug(&format!(
+    "Route: Voice recognition state - listening: {}",
+    isListening
+  ));
+
+  Ok(Response::success(
+    "Retrieved voice recognition state".to_string(),
+    serde_json::json!({"isListening": isListening}),
+  ))
+}
+
+#[tauri::command]
+#[allow(non_snake_case)]
 pub async fn stopVoiceRecognition(state: State<'_, AppState>) -> Result<Response, String> {
   let logger = state.logger.clone();
   logger.debug("Route: Stopping voice recognition");

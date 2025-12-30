@@ -16,6 +16,21 @@ export class VoiceService {
 
   constructor() {
     this.setupListener();
+    this.syncListeningState();
+  }
+
+  private async syncListeningState() {
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      const response = (await invoke("getVoiceRecognitionState")) as Response;
+
+      if (response.data && (response.data as any).isListening) {
+        this.isListening$$.next(true);
+      }
+    } catch (error) {
+      console.error("Error syncing listening state:", error);
+    }
   }
 
   private async setupListener() {

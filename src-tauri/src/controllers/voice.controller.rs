@@ -27,6 +27,12 @@ impl VoiceController {
   }
 
   #[allow(non_snake_case)]
+  pub async fn isListening(&self) -> bool {
+    let service = self.voiceService.lock().await;
+    service.isListening()
+  }
+
+  #[allow(non_snake_case)]
   pub async fn startVoiceRecognition(&self) -> Response {
     self.logger.debug("Controller: Starting voice recognition");
 
