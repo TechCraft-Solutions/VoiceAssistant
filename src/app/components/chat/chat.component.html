@@ -1,0 +1,33 @@
+<div
+  class="fixed bottom-38 right-4 w-80 h-96 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg z-50 flex flex-col"
+>
+  <div
+    class="flex items-center justify-between p-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700 rounded-t-lg"
+  >
+    <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-200">Chat</h3>
+    <button
+      (click)="clearChat()"
+      class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+      title="Clear chat"
+    >
+      <mat-icon>clear_all</mat-icon>
+    </button>
+  </div>
+
+  <div class="flex-1 p-3 overflow-y-auto space-y-2">
+    @for (message of messages; track message.id) {
+      <div class="flex {{ message.type === 'request' ? 'justify-end' : 'justify-start' }}">
+        <div class="max-w-xs px-3 py-2 rounded-lg {{ getMessageClass(message.type) }}">
+          <p class="text-sm">{{ message.text }}</p>
+          <p class="text-xs opacity-75 mt-1">{{ message.timestamp | date: "shortTime" }}</p>
+        </div>
+      </div>
+    }
+    @if (messages.length === 0) {
+      <div class="text-center text-gray-500 dark:text-gray-400 mt-8">
+        <mat-icon class="text-4xl mb-2">chat</mat-icon>
+        <p>No messages yet</p>
+      </div>
+    }
+  </div>
+</div>

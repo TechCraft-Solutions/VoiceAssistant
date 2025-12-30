@@ -679,8 +679,14 @@ impl VoiceService {
 
     AI_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
 
+    let _ = appHandle.emit(
+      "ChatMessage",
+      serde_json::json!({"type": "request", "text": text}),
+    );
+
     let aiServiceClone = aiService.clone();
     let ttsServiceClone = ttsService.clone();
+    let appHandleClone = appHandle.clone();
     let userQuery = text.to_string();
 
     tokio::spawn(async move {
@@ -695,6 +701,11 @@ impl VoiceService {
         } = response
         {
           if let Some(textResponse) = data.as_str() {
+            let _ = appHandleClone.emit(
+              "ChatMessage",
+              serde_json::json!({"type": "response", "text": textResponse}),
+            );
+
             let cleanedText = CommonHelper::cleanMarkdownForTts(textResponse);
             let mut ttsLock = ttsServiceClone.lock().await;
             let _ = ttsLock.speak(&cleanedText, "text").await;
