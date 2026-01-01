@@ -29,8 +29,8 @@ use crate::models::{
 
 /* services */
 use crate::services::{
-  ai::AiService, command::CommandExecutionContext, command::CommandService, stt::SttService,
-  tts::TtsService,
+  ai::AiService, command::CommandExecutionContext, command::CommandService, search::SearchService,
+  stt::SttService, tts::TtsService,
 };
 
 static AI_CANCEL_REQUESTED: AtomicBool = AtomicBool::new(false);
@@ -51,6 +51,7 @@ pub struct VoiceService {
   ttsService: Option<Arc<TokioMutex<TtsService>>>,
   aiService: Option<Arc<TokioMutex<AiService>>>,
   commandService: Option<Arc<TokioMutex<CommandService>>>,
+  searchService: Option<Arc<TokioMutex<SearchService>>>,
   sttService: Option<Arc<TokioMutex<SttService>>>,
   audioProcessor: ContinuousSpeechProcessor,
   logger: Logger,
@@ -72,6 +73,7 @@ impl VoiceService {
       ttsService: None,
       aiService: None,
       commandService: Some(commandService),
+      searchService: None,
       sttService: Some(sttService),
       audioProcessor: ContinuousSpeechProcessor::new(16000, true),
       logger,
@@ -84,10 +86,12 @@ impl VoiceService {
     appHandle: AppHandle,
     ttsService: Arc<TokioMutex<TtsService>>,
     aiService: Arc<TokioMutex<AiService>>,
+    searchService: Arc<TokioMutex<SearchService>>,
   ) {
     self.appHandle = Some(appHandle);
     self.ttsService = Some(ttsService);
     self.aiService = Some(aiService);
+    self.searchService = Some(searchService);
   }
 
   #[allow(non_snake_case)]
@@ -177,6 +181,7 @@ impl VoiceService {
     let sttService = self.sttService.as_ref().unwrap().clone();
     let aiService = self.aiService.as_ref().unwrap().clone();
     let commandService = self.commandService.as_ref().unwrap().clone();
+    let searchService = self.searchService.as_ref().unwrap().clone();
 
     let loggerClone = self.logger.clone();
 
@@ -196,6 +201,7 @@ impl VoiceService {
           ttsService,
           aiService,
           commandService,
+          searchService,
           sttService,
           initialState,
           listenToAppAudio,
@@ -266,6 +272,7 @@ impl VoiceService {
     ttsService: Arc<TokioMutex<TtsService>>,
     aiService: Arc<TokioMutex<AiService>>,
     commandService: Arc<TokioMutex<CommandService>>,
+    searchService: Arc<TokioMutex<SearchService>>,
     sttService: Arc<TokioMutex<SttService>>,
     initialState: VoiceState,
     listenToAppAudio: bool,
@@ -315,6 +322,7 @@ impl VoiceService {
                     &ttsService,
                     &aiService,
                     &commandService,
+                    &searchService,
                     &listening,
                     loggerClone.clone(),
                   )
@@ -361,6 +369,7 @@ impl VoiceService {
                     &ttsService,
                     &aiService,
                     &commandService,
+                    &searchService,
                     &listening,
                     loggerClone.clone(),
                   )
@@ -406,6 +415,7 @@ impl VoiceService {
     ttsService: &Arc<TokioMutex<TtsService>>,
     aiService: &Arc<TokioMutex<AiService>>,
     commandService: &Arc<TokioMutex<CommandService>>,
+    searchService: &Arc<TokioMutex<SearchService>>,
     listening: &Arc<AtomicBool>,
     logger: Logger,
   ) -> Result<(), String> {
@@ -434,6 +444,7 @@ impl VoiceService {
               appHandle,
               ttsService,
               commandService,
+              searchService,
               listening,
               logger.clone(),
             )
@@ -449,6 +460,7 @@ impl VoiceService {
           appHandle,
           ttsService,
           commandService,
+          searchService,
           listening,
           logger.clone(),
         )
@@ -463,6 +475,7 @@ impl VoiceService {
           ttsService,
           aiService,
           commandService,
+          searchService,
           listening,
           logger.clone(),
         )
@@ -481,6 +494,7 @@ impl VoiceService {
     appHandle: &AppHandle,
     ttsService: &Arc<TokioMutex<TtsService>>,
     commandService: &Arc<TokioMutex<CommandService>>,
+    searchService: &Arc<TokioMutex<SearchService>>,
     listening: &Arc<AtomicBool>,
     logger: Logger,
   ) -> Result<(), String> {
@@ -497,9 +511,9 @@ impl VoiceService {
       .await
       .findCommandsByPhrases(text, &context);
 
-    for command in programmaticCommands {
+    for command in &programmaticCommands {
       Self::executeProgrammaticCommand(
-        command,
+        command.clone(),
         state,
         appHandle,
         ttsService,
@@ -513,13 +527,27 @@ impl VoiceService {
 
     if !regularCommands.is_empty() {
       Self::executeRegularCommands(
-        regularCommands,
+        regularCommands.clone(),
         &context,
         commandService,
         ttsService,
         &loggerClone,
       )
       .await?;
+    }
+
+    if programmaticCommands.is_empty() && regularCommands.is_empty() {
+      let textLower = text.to_lowercase();
+      if textLower.starts_with("search ") || textLower.starts_with("find ") {
+        let query = if textLower.starts_with("search ") {
+          text[7..].trim()
+        } else {
+          text[5..].trim()
+        };
+        if !query.is_empty() {
+          Self::processSearchMode(query, searchService, ttsService, &loggerClone).await?;
+        }
+      }
     }
 
     Ok(())
@@ -639,6 +667,33 @@ impl VoiceService {
   }
 
   #[allow(non_snake_case)]
+  async fn processSearchMode(
+    query: &str,
+    searchService: &Arc<TokioMutex<SearchService>>,
+    ttsService: &Arc<TokioMutex<TtsService>>,
+    logger: &Logger,
+  ) -> Result<(), String> {
+    let search = searchService.lock().await;
+    match search.search(query).await {
+      Response {
+        status: Status::Success,
+        data,
+        ..
+      } => {
+        if let Some(answer) = data.as_str() {
+          logger.debug(&format!("Search result: {}", answer));
+          let mut tts = ttsService.lock().await;
+          let _ = tts.speak(answer, "text").await;
+        }
+      }
+      Response { message, .. } => {
+        logger.error(&format!("Search failed: {}", message));
+      }
+    }
+    Ok(())
+  }
+
+  #[allow(non_snake_case)]
   async fn processChatMode(
     text: &str,
     config: &VoiceConfig,
@@ -647,6 +702,7 @@ impl VoiceService {
     ttsService: &Arc<TokioMutex<TtsService>>,
     aiService: &Arc<TokioMutex<AiService>>,
     commandService: &Arc<TokioMutex<CommandService>>,
+    _searchService: &Arc<TokioMutex<SearchService>>,
     listening: &Arc<AtomicBool>,
     logger: Logger,
   ) -> Result<(), String> {
@@ -663,9 +719,9 @@ impl VoiceService {
       .await
       .findCommandsByPhrases(text, &context);
 
-    for command in programmaticCommands {
+    for command in &programmaticCommands {
       Self::executeProgrammaticCommand(
-        command,
+        command.clone(),
         state,
         appHandle,
         ttsService,

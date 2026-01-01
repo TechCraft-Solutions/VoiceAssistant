@@ -42,8 +42,9 @@ use crate::models::{
 /* services */
 use crate::services::{
   ai::AiService, character_window::CharacterWindowService, command::CommandService,
-  debug_window::DebugWindowService, settings::SettingsService, stt::SttService, tts::TtsService,
-  vlm::VlmService, vlm_command::VlmCommandService, voice::VoiceService,
+  debug_window::DebugWindowService, search::SearchService, settings::SettingsService,
+  stt::SttService, tts::TtsService, vlm::VlmService, vlm_command::VlmCommandService,
+  voice::VoiceService,
 };
 
 /* structs */
@@ -131,6 +132,8 @@ pub fn run() {
         SttService::new(SttConfig::default(), voiceConfig.clone(), logger.clone())
       }));
 
+      let searchService = Arc::new(TokioMutex::new(SearchService::new(logger.clone())));
+
       let mut voiceService = VoiceService::new(
         voiceConfig,
         commandService.clone(),
@@ -138,7 +141,12 @@ pub fn run() {
         logger.clone(),
       );
       voiceService.setFromSettings(&initialSettingsClone);
-      voiceService.setServices(appHandle.clone(), ttsService.clone(), aiService.clone());
+      voiceService.setServices(
+        appHandle.clone(),
+        ttsService.clone(),
+        aiService.clone(),
+        searchService.clone(),
+      );
       let voiceServiceArc = Arc::new(TokioMutex::new(voiceService));
 
       let debugWindowService = Arc::new(TokioMutex::new(DebugWindowService::new(

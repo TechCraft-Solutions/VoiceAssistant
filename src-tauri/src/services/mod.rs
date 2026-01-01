@@ -58,3 +58,6 @@ pub mod debug_window;
 
 #[path = "character_window.service.rs"]
 pub mod character_window;
+
+#[path = "search.service.rs"]
+pub mod search;
