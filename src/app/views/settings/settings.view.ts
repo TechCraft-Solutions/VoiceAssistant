@@ -289,6 +289,7 @@ export class Settings implements OnInit {
       wakeWord: this.wakeWord,
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
       listenToAppAudio: this.listenToAppAudio,
+      appAudioWhitelist: [],
       characterWindowEnabled: this.characterWindowEnabled,
       debugWindowEnabled: this.debugWindowEnabled,
     });

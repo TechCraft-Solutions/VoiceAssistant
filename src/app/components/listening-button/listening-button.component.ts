@@ -7,6 +7,10 @@ import { first } from "rxjs/operators";
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
+import { MatDialogModule, MatDialog } from "@angular/material/dialog";
+
+/* components */
+import { AppSelectorComponent } from "@components/app-selector/app-selector.component";
 
 /* services */
 import { VoiceService } from "@services/voice.service";
@@ -19,14 +23,17 @@ interface Settings {
 @Component({
   selector: "app-listening-button",
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatSlideToggleModule],
+  imports: [CommonModule, MatIconModule, MatSlideToggleModule, MatDialogModule],
   templateUrl: "./listening-button.component.html",
 })
 export class ListeningButton implements OnInit {
   isListening$: Observable<boolean>;
   listenToAppAudio: boolean = false;
 
-  constructor(private voiceService: VoiceService) {
+  constructor(
+    private voiceService: VoiceService,
+    private dialog: MatDialog
+  ) {
     this.isListening$ = this.voiceService.isListening$;
   }
 
@@ -36,8 +43,11 @@ export class ListeningButton implements OnInit {
 
   async loadSettings(): Promise<void> {
     try {
-      const settings: Settings = await invoke("loadSettings");
-      this.listenToAppAudio = settings.listenToAppAudio || false;
+      const response: any = await invoke("loadSettings");
+      if (response.status === "success") {
+        const settings: Settings = response.data;
+        this.listenToAppAudio = settings.listenToAppAudio || false;
+      }
     } catch (error) {
       console.error("Error loading settings:", error);
     }
@@ -60,11 +70,21 @@ export class ListeningButton implements OnInit {
 
   async saveSettings(): Promise<void> {
     try {
-      const settings: Settings = await invoke("loadSettings");
-      settings.listenToAppAudio = this.listenToAppAudio;
-      await invoke("saveSettings", { settings });
+      const response: any = await invoke("loadSettings");
+      if (response.status === "success") {
+        const settings: any = response.data;
+        settings.listenToAppAudio = this.listenToAppAudio;
+        await invoke("saveSettings", { settings });
+      }
     } catch (error) {
       console.error("Error saving settings:", error);
     }
+  }
+
+  openAppSelector(): void {
+    this.dialog.open(AppSelectorComponent, {
+      width: "600px",
+      data: {},
+    });
   }
 }
