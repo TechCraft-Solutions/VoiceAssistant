@@ -13,7 +13,6 @@ use crate::helpers::{audio_loopback::AudioLoopbackCapture, debug_logger::Logger}
 #[derive(Debug, Clone)]
 pub enum AudioCaptureMode {
   MicrophoneOnly,
-  ApplicationOnly,
   MicrophoneAndApplication,
 }
 
@@ -30,10 +29,20 @@ pub struct AudioCaptureHelper {
   applicationCapture: Option<crate::helpers::audio_loopback::AudioLoopbackCapture>,
   listening: Arc<AtomicBool>,
   logger: Logger,
+  appWhitelist: Vec<String>,
 }
 
 #[allow(non_snake_case)]
 impl AudioCaptureHelper {
+  #[allow(non_snake_case)]
+  pub fn setAppWhitelist(&mut self, apps: Vec<String>) {
+    self.appWhitelist = apps;
+    println!(
+      "🎵 AudioCaptureHelper: Set app whitelist to: {:?}",
+      self.appWhitelist
+    );
+  }
+
   #[allow(non_snake_case)]
   pub fn new(logger: Logger) -> Self {
     Self {
@@ -41,6 +50,7 @@ impl AudioCaptureHelper {
       applicationCapture: None,
       listening: Arc::new(AtomicBool::new(false)),
       logger,
+      appWhitelist: Vec::new(),
     }
   }
 
@@ -76,11 +86,10 @@ impl AudioCaptureHelper {
       self.startMicrophoneCapture(&host, &audioTx).await?;
     }
 
-    if matches!(
-      mode,
-      AudioCaptureMode::ApplicationOnly | AudioCaptureMode::MicrophoneAndApplication
-    ) {
-      self.startApplicationCapture(&host, &audioTx).await?;
+    if matches!(mode, AudioCaptureMode::MicrophoneAndApplication) {
+      self
+        .startApplicationCapture(&host, &audioTx, Some(self.appWhitelist.clone()))
+        .await?;
     }
 
     self.logger.debug("Audio capture started successfully");
@@ -324,7 +333,12 @@ impl AudioCaptureHelper {
     &mut self,
     host: &cpal::Host,
     audioTx: &mpsc::UnboundedSender<AudioCaptureResult>,
+    appWhitelist: Option<Vec<String>>,
   ) -> Result<(), String> {
+    println!(
+      "🎵 AudioCaptureHelper.startApplicationCapture: appWhitelist = {:?}",
+      appWhitelist
+    );
     self.logger.debug("Starting application audio capture");
 
     let (appTx, mut appRx) = mpsc::unbounded_channel::<Vec<i16>>();
@@ -349,6 +363,9 @@ impl AudioCaptureHelper {
 
     let mut loopbackCapture = AudioLoopbackCapture::new()?;
     loopbackCapture.setListeningFlag(self.listening.clone());
+    if let Some(whitelist) = appWhitelist {
+      loopbackCapture.setAppWhitelist(whitelist);
+    }
     loopbackCapture.startCaptureWithHost(host, appTx)?;
 
     self.applicationCapture = Some(loopbackCapture);
