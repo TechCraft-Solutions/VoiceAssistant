@@ -9,7 +9,7 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 import { MatButtonModule } from "@angular/material/button";
 
 /* models */
-import { AppInfo, DialogData } from "@models/app-selector.model";
+import { DialogData, WindowInfo } from "@models/app-selector.model";
 
 /* services */
 import { invoke } from "@tauri-apps/api/core";
@@ -21,8 +21,8 @@ import { invoke } from "@tauri-apps/api/core";
   templateUrl: "./app-selector.component.html",
 })
 export class AppSelectorComponent implements OnInit {
-  apps: AppInfo[] = [];
-  filteredApps: AppInfo[] = [];
+  windows: WindowInfo[] = [];
+  filteredWindows: WindowInfo[] = [];
 
   constructor(
     public dialogRef: MatDialogRef<AppSelectorComponent>,
@@ -30,13 +30,13 @@ export class AppSelectorComponent implements OnInit {
   ) {}
 
   async ngOnInit() {
-    this.apps = await this.loadApps();
+    this.windows = await this.loadWindows();
 
     await this.loadEnabledApps();
-    this.filteredApps = [...this.apps];
+    this.filteredWindows = [...this.windows];
   }
 
-  async loadApps(): Promise<AppInfo[]> {
+  async loadWindows(): Promise<WindowInfo[]> {
     try {
       const response: any = await invoke("listWindows");
       if (response.status !== "success") {
@@ -44,21 +44,16 @@ export class AppSelectorComponent implements OnInit {
         return [];
       }
       const windows: any[] = response.data;
-      const uniqueApps = new Set<string>();
-      windows.forEach((window) => {
-        if (window.appName) {
-          uniqueApps.add(window.appName);
-        }
-
-        if (window.title && window.title.trim()) {
-          const title = window.title.trim();
-          if (title !== window.appName && title.length < 50) {
-            uniqueApps.add(`Window: ${title}`);
-          }
-        }
-      });
-      const apps = Array.from(uniqueApps).sort();
-      return apps.map((name) => ({ name, isEnabled: false }));
+      return windows
+        .filter((window) => window.appName && window.appName !== "System")
+        .map((window) => ({
+          id: window.id,
+          pid: window.pid,
+          title: window.title || "Untitled",
+          appName: window.appName,
+          isEnabled: false,
+        }))
+        .sort((a, b) => a.appName.localeCompare(b.appName));
     } catch (error) {
       console.error("Error loading windows:", error);
       return [];
@@ -74,20 +69,22 @@ export class AppSelectorComponent implements OnInit {
       }
       const settings: any = response.data;
       const enabledApps: string[] = settings.appAudioWhitelist || [];
-      this.apps.forEach((app) => {
-        app.isEnabled = enabledApps.includes(app.name);
+      this.windows.forEach((window) => {
+        window.isEnabled = enabledApps.includes(window.appName);
       });
     } catch (error) {
       console.error("Error loading enabled apps:", error);
     }
   }
 
-  toggleApp(app: AppInfo, checked: boolean): void {
-    app.isEnabled = checked;
+  toggleApp(window: WindowInfo, checked: boolean): void {
+    window.isEnabled = checked;
   }
 
   async saveAndClose(): Promise<void> {
-    const enabledApps = this.apps.filter((app) => app.isEnabled).map((app) => app.name);
+    const enabledApps = this.windows
+      .filter((window) => window.isEnabled)
+      .map((window) => window.appName);
     try {
       const response: any = await invoke("loadSettings");
       if (response.status !== "success") {
@@ -95,7 +92,7 @@ export class AppSelectorComponent implements OnInit {
         return;
       }
       const settings: any = response.data;
-      settings.appAudioWhitelist = enabledApps;
+      settings.appAudioWhitelist = [...new Set(enabledApps)]; // Remove duplicates
       await invoke("saveSettings", { settings });
       this.dialogRef.close();
     } catch (error) {
@@ -105,10 +102,14 @@ export class AppSelectorComponent implements OnInit {
 
   searchApps(query: string): void {
     if (!query.trim()) {
-      this.filteredApps = [...this.apps];
+      this.filteredWindows = [...this.windows];
     } else {
       const lowerQuery = query.toLowerCase();
-      this.filteredApps = this.apps.filter((app) => app.name.toLowerCase().includes(lowerQuery));
+      this.filteredWindows = this.windows.filter(
+        (window) =>
+          window.title.toLowerCase().includes(lowerQuery) ||
+          window.appName.toLowerCase().includes(lowerQuery)
+      );
     }
   }
 
