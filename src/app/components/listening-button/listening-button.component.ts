@@ -56,9 +56,9 @@ export class ListeningButton implements OnInit {
   async toggleListening(): Promise<void> {
     this.isListening$.pipe(first()).subscribe(async (isListening) => {
       if (isListening) {
-        this.voiceService.stopVoiceRecognition();
+        await this.voiceService.stopVoiceRecognition();
       } else {
-        await this.voiceService.startVoiceRecognitionWithAudioMode(this.listenToAppAudio);
+        await this.voiceService.startVoiceRecognition(this.listenToAppAudio);
       }
     });
   }

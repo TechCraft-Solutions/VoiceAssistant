@@ -13,13 +13,17 @@ pub async fn startVoiceRecognition(
 ) -> Result<Response, String> {
   let logger = state.logger.clone();
   logger.debug(&format!(
-    "Route: Starting voice recognition, listenToAppAudio: {}",
-    listenToAppAudio.unwrap_or(false)
+    "Route: Starting voice recognition with audio mode: {}",
+    if listenToAppAudio.is_some() {
+      "microphone + application"
+    } else {
+      "microphone only"
+    }
   ));
 
   let controller = state.voiceController.lock().await;
   let result = controller
-    .startVoiceRecognitionWithAudioMode(listenToAppAudio.unwrap_or(false))
+    .startVoiceRecognition(listenToAppAudio.unwrap_or(false))
     .await;
 
   if result.status == Status::Success {

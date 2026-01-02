@@ -33,28 +33,7 @@ impl VoiceController {
   }
 
   #[allow(non_snake_case)]
-  pub async fn startVoiceRecognition(&self) -> Response {
-    self.logger.debug("Controller: Starting voice recognition");
-
-    let mut service = self.voiceService.lock().await;
-    let result = service.startRecognition().await;
-    if result.status == Status::Success {
-      self.logger.success(&format!(
-        "Controller: Voice recognition started - {}",
-        result.message
-      ));
-    } else {
-      self.logger.error(&format!(
-        "Controller: Failed to start voice recognition - {}",
-        result.message
-      ));
-    }
-
-    result
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn startVoiceRecognitionWithAudioMode(&self, listenToAppAudio: bool) -> Response {
+  pub async fn startVoiceRecognition(&self, listenToAppAudio: bool) -> Response {
     self.logger.debug(&format!(
       "Controller: Starting voice recognition with audio mode: {}",
       if listenToAppAudio {
@@ -65,9 +44,7 @@ impl VoiceController {
     ));
 
     let mut service = self.voiceService.lock().await;
-    let result = service
-      .startRecognitionWithAudioMode(listenToAppAudio)
-      .await;
+    let result = service.startRecognition(listenToAppAudio).await;
     if result.status == Status::Success {
       self.logger.success(&format!(
         "Controller: Voice recognition started with audio mode - {}",

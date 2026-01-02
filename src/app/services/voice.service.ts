@@ -58,11 +58,7 @@ export class VoiceService {
     }
   }
 
-  async startVoiceRecognition(): Promise<Response> {
-    return this.invokeVoiceRecognition();
-  }
-
-  async startVoiceRecognitionWithAudioMode(listenToAppAudio: boolean): Promise<Response> {
+  async startVoiceRecognition(listenToAppAudio: boolean): Promise<Response> {
     return this.invokeVoiceRecognition({ listenToAppAudio });
   }
 
@@ -82,9 +78,5 @@ export class VoiceService {
       };
       return errorResponse;
     }
-  }
-
-  async setVoiceLanguage(language: "English" | "Russian"): Promise<Response> {
-    return { status: "success", message: "Language set via settings", data: "" };
   }
 }

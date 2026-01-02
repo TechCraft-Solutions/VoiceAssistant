@@ -128,12 +128,7 @@ impl VoiceService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn startRecognition(&mut self) -> Response {
-    self.startRecognitionWithAudioMode(false).await
-  }
-
-  #[allow(non_snake_case)]
-  pub async fn startRecognitionWithAudioMode(&mut self, listenToAppAudio: bool) -> Response {
+  pub async fn startRecognition(&mut self, listenToAppAudio: bool) -> Response {
     self.logger.debug(&format!(
       "Starting voice recognition with audio mode: {}",
       if listenToAppAudio {
