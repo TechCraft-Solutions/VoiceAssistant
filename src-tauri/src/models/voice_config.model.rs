@@ -39,6 +39,7 @@ pub struct VoiceConfig {
   pub localModels: Vec<LocalModel>,
   pub wakeWord: String,
   pub listeningTimeoutSeconds: u64,
+  pub appAudioWhitelist: Vec<String>,
 }
 
 impl Default for VoiceConfig {
@@ -49,6 +50,7 @@ impl Default for VoiceConfig {
       localModels: vec![],
       wakeWord: "ella".to_string(),
       listeningTimeoutSeconds: 30,
+      appAudioWhitelist: vec![],
     }
   }
 }
@@ -88,6 +90,7 @@ impl VoiceConfig {
 
     self.wakeWord = settings.wakeWord.clone();
     self.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
+    self.appAudioWhitelist = settings.appAudioWhitelist.clone();
   }
 
   #[allow(non_snake_case)]

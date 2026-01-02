@@ -32,6 +32,7 @@ pub struct SettingsModel {
   pub wakeWord: String,
   pub listeningTimeoutSeconds: u64,
   pub listenToAppAudio: bool,
+  pub appAudioWhitelist: Vec<String>,
   pub characterWindowEnabled: bool,
   pub debugWindowEnabled: bool,
 }
@@ -43,7 +44,7 @@ impl Default for SettingsModel {
       selectedAI: "Google Gemini".to_string(),
       selectedVlm: "Google Gemini".to_string(),
       selectedTTS: "Google TTS".to_string(),
-      selectedSTT: "Google STT".to_string(),
+      selectedSTT: "Local STT".to_string(),
       selectedVoiceLanguage: "English".to_string(),
       openAiApiKey: "".to_string(),
       googleGeminiApiKey: "".to_string(),
@@ -60,6 +61,7 @@ impl Default for SettingsModel {
       wakeWord: "ella".to_string(),
       listeningTimeoutSeconds: 30,
       listenToAppAudio: false,
+      appAudioWhitelist: vec![],
       characterWindowEnabled: false,
       debugWindowEnabled: false,
     }
@@ -68,7 +70,7 @@ impl Default for SettingsModel {
 
 impl SettingsModel {
   #[allow(non_snake_case)]
-  pub fn getKeys(&self) -> [&'static str; 23] {
+  pub fn getKeys(&self) -> [&'static str; 24] {
     let keys = [
       "currentTheme",
       "selectedAI",
@@ -91,6 +93,7 @@ impl SettingsModel {
       "wakeWord",
       "listeningTimeoutSeconds",
       "listenToAppAudio",
+      "appAudioWhitelist",
       "characterWindowEnabled",
       "debugWindowEnabled",
     ];
