@@ -41,14 +41,14 @@ impl SttService {
       self.config.selectedProvider, self.voiceConfig.selectedLanguage
     ));
 
-    let newService = match self.config.selectedProvider {
+    let mut newService = match self.config.selectedProvider {
       SttProvider::Google => {
         if let Some(service) = self.config.getGoogleSttService(self.logger.clone()) {
           Some(Box::new(service) as Box<dyn SttServiceTrait>)
         } else {
           self
             .logger
-            .error("STT Service: Failed to create Google STT service");
+            .warn("STT Service: Google STT failed to initialize (missing API key?), trying Local STT as fallback");
           None
         }
       }
@@ -59,20 +59,30 @@ impl SttService {
         {
           Some(Box::new(service) as Box<dyn SttServiceTrait>)
         } else {
-          if let Some(google_service) = self.config.getGoogleSttService(self.logger.clone()) {
-            self
-              .logger
-              .info("STT Service: Local STT failed to initialize, falling back to Google STT");
-            Some(Box::new(google_service) as Box<dyn SttServiceTrait>)
-          } else {
-            self
-              .logger
-              .error("STT Service: Could not initialize any STT service");
-            None
-          }
+          self
+            .logger
+            .error("STT Service: Local STT failed to initialize, no fallback available");
+          None
         }
       }
     };
+
+    if newService.is_none() && matches!(self.config.selectedProvider, SttProvider::Google) {
+      self
+        .logger
+        .info("STT Service: Attempting fallback to Local STT");
+      if let Some(service) = self
+        .config
+        .getLocalSttService(&self.voiceConfig, self.logger.clone())
+      {
+        self
+          .logger
+          .success("STT Service: Successfully fell back to Local STT");
+        newService = Some(Box::new(service) as Box<dyn SttServiceTrait>);
+
+        self.config.selectedProvider = SttProvider::Local;
+      }
+    }
 
     if let Some(service) = newService {
       self.currentService = Some(service);
@@ -133,19 +143,21 @@ impl SttService {
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     let oldProvider = self.config.selectedProvider.clone();
     let oldLanguage = self.voiceConfig.selectedLanguage.clone();
+    let hadService = self.currentService.is_some();
 
     self.config.setFromSettings(settings);
 
-    if oldProvider != self.config.selectedProvider
-      || oldLanguage != self.voiceConfig.selectedLanguage
-    {
-      self.logger.debug(&format!("STT Service: Settings changed, reinitializing. Provider: {:?} -> {:?}, Language: {:?} -> {:?}",
-        oldProvider, self.config.selectedProvider,
-        oldLanguage, self.voiceConfig.selectedLanguage));
+    let providerChanged = oldProvider != self.config.selectedProvider;
+    let languageChanged = oldLanguage != self.voiceConfig.selectedLanguage;
+    let needsReinit = !hadService || providerChanged || languageChanged;
+
+    if needsReinit {
+      self.logger.info(&format!("🔄 STT Service: Reinitializing due to changes - HadService: {}, ProviderChanged: {}, LanguageChanged: {}",
+        hadService, providerChanged, languageChanged));
       let _ = self.initializeService();
       self
         .logger
-        .success("STT Service: Service reinitialized due to settings change");
+        .success("✅ STT Service: Service reinitialized successfully");
     } else {
       self
         .logger
