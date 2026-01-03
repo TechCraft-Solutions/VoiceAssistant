@@ -109,6 +109,8 @@ impl SettingsService {
           settings.currentTheme
         ));
 
+        let _ = self.appHandle.emit("settings-changed", settings.clone());
+
         let response = Response::success("Settings saved successfully".to_string(), ());
         let _ = self
           .appHandle
