@@ -14,6 +14,8 @@ import * as THREE from "three";
 
 /* services */
 import { DebugService } from "@services/debug.service";
+import { ThemeService } from "@services/theme.service";
+import { SettingsService } from "@services/settings.service";
 
 @Component({
   selector: "app-character",
@@ -34,6 +36,7 @@ export class CharacterView implements OnInit, OnDestroy {
   private currentAction: any;
   private idleAction: any;
   private currentEmotion = "idle";
+  private settingsChangeListener: ((settings: any) => void) | null = null;
 
   private emotionAnimations: { [key: string]: string } = {
     idle: "idle",
@@ -48,7 +51,9 @@ export class CharacterView implements OnInit, OnDestroy {
 
   constructor(
     private debugService: DebugService,
-    private router: Router
+    private router: Router,
+    private themeService: ThemeService,
+    private settingsService: SettingsService
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -57,10 +62,12 @@ export class CharacterView implements OnInit, OnDestroy {
 
     await this.loadModel();
     this.setupWindowCloseListener();
+    this.setupSettingsListener();
   }
 
   ngOnDestroy(): void {
     this.cleanup();
+    this.removeSettingsListener();
   }
 
   private async setupWindowCloseListener(): Promise<void> {
@@ -71,6 +78,22 @@ export class CharacterView implements OnInit, OnDestroy {
       currentWindow.onCloseRequested(async () => {
         this.cleanup();
       });
+    }
+  }
+
+  private setupSettingsListener(): void {
+    this.settingsChangeListener = (settings: any) => {
+      if (settings && settings.currentTheme) {
+        this.themeService.setTheme(settings.currentTheme);
+      }
+    };
+    this.settingsService.addSettingsChangeListener(this.settingsChangeListener);
+  }
+
+  private removeSettingsListener(): void {
+    if (this.settingsChangeListener) {
+      this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
+      this.settingsChangeListener = null;
     }
   }
 
