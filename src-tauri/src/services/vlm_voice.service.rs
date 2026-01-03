@@ -86,7 +86,7 @@ impl VlmVoiceService {
         windowId: None,
         captureMode: CaptureMode::EntireScreen,
       })),
-      audioProcessor: ContinuousSpeechProcessor::new(16000, true),
+      audioProcessor: ContinuousSpeechProcessor::new_with_source(16000, true, false), // VLM is microphone-only
       logger,
     }
   }
@@ -171,6 +171,12 @@ impl VlmVoiceService {
     self.listening.store(true, Ordering::SeqCst);
     self.audioProcessor.reset();
 
+    if let Some(ttsService) = &self.ttsService {
+      let tts = ttsService.lock().await;
+      tts.setAppAudioCaptureActive(false); // VLM uses microphone only, so no app audio capture
+      tts.setMicrophoneActive(true); // VLM uses microphone
+    }
+
     let _ = self.appHandle.as_ref().unwrap().emit(
       "VlmVoskStateChanged",
       serde_json::json!({"isListening": true}),
@@ -241,6 +247,8 @@ impl VlmVoiceService {
     if let Some(ttsService) = &self.ttsService {
       let tts = ttsService.lock().await;
       tts.stopSpeech();
+      tts.setAppAudioCaptureActive(false);
+      tts.setMicrophoneActive(false);
     }
 
     if let Some(appHandle) = &self.appHandle {
@@ -286,7 +294,7 @@ impl VlmVoiceService {
     loggerClone.debug("VLM audio recognition started");
 
     let mut state = initialState;
-    let mut audioProcessor = ContinuousSpeechProcessor::new(16000, true);
+    let mut audioProcessor = ContinuousSpeechProcessor::new_with_source(16000, true, false); // VLM is microphone-only
 
     while listening.load(Ordering::SeqCst) {
       if let Ok(audioResult) = audioRx.try_recv() {
@@ -294,6 +302,15 @@ impl VlmVoiceService {
         audioProcessor.setMode(isCommandMode);
 
         if let Some(microphoneData) = audioResult.microphoneData {
+          let shouldSkip = {
+            let tts_locked = ttsService.lock().await;
+            tts_locked.shouldIgnoreMicrophoneInput()
+          };
+
+          if shouldSkip {
+            continue;
+          }
+
           match audioProcessor.processAudioChunk(&microphoneData).await {
             Ok(Some(processedAudio)) => {
               let mut stt = sttService.lock().await;

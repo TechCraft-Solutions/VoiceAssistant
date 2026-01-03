@@ -18,6 +18,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 interface Settings {
   listenToAppAudio: boolean;
+  listeningMode: "microphone" | "microphone_apps" | "apps_only";
 }
 
 @Component({
@@ -29,6 +30,7 @@ interface Settings {
 export class ListeningButton implements OnInit {
   isListening$: Observable<boolean>;
   listenToAppAudio: boolean = false;
+  listeningMode: "microphone" | "microphone_apps" | "apps_only" = "microphone";
 
   constructor(
     private voiceService: VoiceService,
@@ -47,6 +49,7 @@ export class ListeningButton implements OnInit {
       if (response.status === "success") {
         const settings: Settings = response.data;
         this.listenToAppAudio = settings.listenToAppAudio || false;
+        this.listeningMode = settings.listeningMode || "microphone";
       }
     } catch (error) {
       console.error("Error loading settings:", error);
@@ -58,7 +61,12 @@ export class ListeningButton implements OnInit {
       if (isListening) {
         await this.voiceService.stopVoiceRecognition();
       } else {
-        await this.voiceService.startVoiceRecognition(this.listenToAppAudio);
+        if (this.listeningMode === "apps_only") {
+          await this.voiceService.startApplicationOnlyRecognition();
+        } else {
+          const listenToAppAudio = this.listeningMode === "microphone_apps";
+          await this.voiceService.startVoiceRecognition(listenToAppAudio);
+        }
       }
     });
   }
@@ -68,12 +76,18 @@ export class ListeningButton implements OnInit {
     this.saveSettings();
   }
 
+  setListeningMode(mode: "microphone" | "microphone_apps" | "apps_only"): void {
+    this.listeningMode = mode;
+    this.saveSettings();
+  }
+
   async saveSettings(): Promise<void> {
     try {
       const response: any = await invoke("loadSettings");
       if (response.status === "success") {
         const settings: any = response.data;
         settings.listenToAppAudio = this.listenToAppAudio;
+        settings.listeningMode = this.listeningMode;
         await invoke("saveSettings", { settings });
       }
     } catch (error) {

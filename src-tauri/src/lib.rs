@@ -21,7 +21,7 @@ use routes::{
     saveSettings,
   },
   vlm::{listWindows, processVlmRequest, startVlmRecognition, stopVlmRecognition},
-  voice::{getVoiceRecognitionState, startVoiceRecognition, stopVoiceRecognition},
+  voice::{startApplicationOnlyRecognition, startVoiceRecognition, stopVoiceRecognition},
 };
 
 /* controllers */
@@ -269,7 +269,7 @@ pub fn run() {
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
-      getVoiceRecognitionState,
+      startApplicationOnlyRecognition,
       startVoiceRecognition,
       stopVoiceRecognition,
       saveCommands,

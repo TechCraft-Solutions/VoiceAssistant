@@ -13,6 +13,7 @@ use crate::helpers::{audio_loopback::AudioLoopbackCapture, debug_logger::Logger}
 #[derive(Debug, Clone)]
 pub enum AudioCaptureMode {
   MicrophoneOnly,
+  ApplicationOnly,
   MicrophoneAndApplication,
 }
 
@@ -86,7 +87,10 @@ impl AudioCaptureHelper {
       self.startMicrophoneCapture(&host, &audioTx).await?;
     }
 
-    if matches!(mode, AudioCaptureMode::MicrophoneAndApplication) {
+    if matches!(
+      mode,
+      AudioCaptureMode::ApplicationOnly | AudioCaptureMode::MicrophoneAndApplication
+    ) {
       self
         .startApplicationCapture(&host, &audioTx, Some(self.appWhitelist.clone()))
         .await?;
@@ -109,6 +113,7 @@ impl AudioCaptureHelper {
 
     if let Some(capture) = &self.applicationCapture {
       capture.stopListening();
+      capture.cleanupModules();
     }
 
     self.microphoneStream = None;
@@ -295,10 +300,7 @@ impl AudioCaptureHelper {
             &audioConfig,
             move |data: &[u16], _: &cpal::InputCallbackInfo| {
               if listening.load(Ordering::SeqCst) {
-                let audioData: Vec<i16> = data
-                  .iter()
-                  .map(|&s| (s as i16).wrapping_sub(i16::MIN))
-                  .collect();
+                let audioData: Vec<i16> = data.iter().map(|&s| (s as i32 - 32768) as i16).collect();
 
                 if audioData.iter().any(|&x| x.abs() > 10) {
                   if let Err(_) = micTxClone.send(audioData) {}

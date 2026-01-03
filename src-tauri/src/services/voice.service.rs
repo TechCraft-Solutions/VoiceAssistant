@@ -128,7 +128,11 @@ impl VoiceService {
   }
 
   #[allow(non_snake_case)]
-  pub async fn startRecognition(&mut self, listenToAppAudio: bool) -> Response {
+  pub async fn startRecognition(
+    &mut self,
+    listenToAppAudio: bool,
+    microphoneEnabled: bool,
+  ) -> Response {
     self.logger.debug(&format!(
       "Starting voice recognition with audio mode: {}",
       if listenToAppAudio {
@@ -162,6 +166,12 @@ impl VoiceService {
     AI_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
     self.listening.store(true, Ordering::SeqCst);
     self.audioProcessor.reset();
+
+    if let Some(ttsService) = &self.ttsService {
+      let tts = ttsService.lock().await;
+      tts.setAppAudioCaptureActive(listenToAppAudio);
+      tts.setMicrophoneActive(microphoneEnabled);
+    }
 
     let _ = self
       .appHandle
@@ -200,6 +210,7 @@ impl VoiceService {
           sttService,
           initialState,
           listenToAppAudio,
+          microphoneEnabled,
           loggerClone.clone(),
         )
         .await
@@ -242,6 +253,8 @@ impl VoiceService {
     if let Some(ttsService) = &self.ttsService {
       let tts = ttsService.lock().await;
       tts.stopSpeech();
+      tts.setAppAudioCaptureActive(false);
+      tts.setMicrophoneActive(false);
     }
 
     if let Some(appHandle) = &self.appHandle {
@@ -271,17 +284,35 @@ impl VoiceService {
     sttService: Arc<TokioMutex<SttService>>,
     initialState: VoiceState,
     listenToAppAudio: bool,
+    microphoneEnabled: bool,
     logger: Logger,
   ) -> Result<(), String> {
     let loggerClone = logger.clone();
 
-    let captureMode = if listenToAppAudio {
+    let hasApps = !config.appAudioWhitelist.is_empty();
+
+    let captureMode = if listenToAppAudio && microphoneEnabled {
       AudioCaptureMode::MicrophoneAndApplication
-    } else {
+    } else if listenToAppAudio && !microphoneEnabled {
+      AudioCaptureMode::ApplicationOnly
+    } else if microphoneEnabled {
       AudioCaptureMode::MicrophoneOnly
+    } else {
+      return Err("No audio sources enabled".to_string());
     };
 
     let mut audioCapture = AudioCaptureHelper::new(loggerClone.clone());
+    println!(
+      "🎵 VoiceService: appWhitelist = {:?}",
+      config.appAudioWhitelist
+    );
+    if hasApps {
+      println!(
+        "🎵 VoiceService: Setting app whitelist: {:?}",
+        config.appAudioWhitelist
+      );
+      audioCapture.setAppWhitelist(config.appAudioWhitelist.clone());
+    }
 
     let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
 
@@ -293,7 +324,9 @@ impl VoiceService {
     loggerClone.debug("Audio recognition started");
 
     let mut state = initialState;
-    let mut audioProcessor = ContinuousSpeechProcessor::new(16000, true);
+    let isApplicationOnly = listenToAppAudio && !microphoneEnabled;
+    let mut audioProcessor =
+      ContinuousSpeechProcessor::new_with_source(16000, true, isApplicationOnly);
 
     while listening.load(Ordering::SeqCst) {
       if let Ok(audioResult) = audioRx.try_recv() {
@@ -301,13 +334,22 @@ impl VoiceService {
         audioProcessor.setMode(isCommandMode);
 
         if let Some(microphoneData) = audioResult.microphoneData {
+          let shouldSkip = {
+            let ttsLocked = ttsService.lock().await;
+            ttsLocked.shouldIgnoreMicrophoneInput()
+          };
+
+          if shouldSkip {
+            continue;
+          }
+
           match audioProcessor.processAudioChunk(&microphoneData).await {
             Ok(Some(processedAudio)) => {
               let mut stt = sttService.lock().await;
 
               match stt.recognizeSpeech(&processedAudio).await {
                 Ok(recognizedText) if !recognizedText.is_empty() => {
-                  loggerClone.debug(&format!("Recognized from microphone: {}", recognizedText));
+                  loggerClone.debug(&format!("🎤 Microphone STT: {}", recognizedText));
 
                   Self::handleRecognizedText(
                     &recognizedText,
@@ -339,8 +381,18 @@ impl VoiceService {
             }
           }
         }
-
         if let Some(applicationData) = audioResult.applicationData {
+          static APP_AUDIO_COUNTER: std::sync::atomic::AtomicU32 =
+            std::sync::atomic::AtomicU32::new(0);
+          let counter = APP_AUDIO_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+
+          let hasAudio = applicationData.iter().any(|&sample| sample.abs() > 1);
+          let maxSample = applicationData.iter().map(|&s| s.abs()).max().unwrap_or(0);
+
+          if counter % 500 == 0 {
+            loggerClone.debug(&format!("🔊 Processing application audio data for speech recognition - samples: {}, hasAudio: {}, maxSample: {}", applicationData.len(), hasAudio, maxSample));
+          }
+
           match audioProcessor.processAudioChunk(&applicationData).await {
             Ok(Some(processedAudio)) => {
               loggerClone.debug(&format!(
@@ -351,10 +403,7 @@ impl VoiceService {
 
               match stt.recognizeSpeech(&processedAudio).await {
                 Ok(recognizedText) if !recognizedText.is_empty() => {
-                  loggerClone.debug(&format!(
-                    "Recognized from application: '{}'",
-                    recognizedText
-                  ));
+                  loggerClone.debug(&format!("🎙️ Application audio STT: '{}'", recognizedText));
 
                   Self::handleRecognizedText(
                     &recognizedText,

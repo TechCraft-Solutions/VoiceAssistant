@@ -17,12 +17,61 @@ use crate::helpers::debug_logger::Logger;
 pub struct TtsService {
   config: TtsConfig,
   logger: Logger,
+  audioCaptureActive: std::sync::atomic::AtomicBool,
+  microphoneActive: std::sync::atomic::AtomicBool,
+  lastPlaybackTime: std::sync::Mutex<Option<std::time::Instant>>,
 }
 
 impl TtsService {
   #[allow(non_snake_case)]
   pub fn new(config: TtsConfig, logger: Logger) -> Self {
-    Self { config, logger }
+    Self {
+      config,
+      logger,
+      audioCaptureActive: std::sync::atomic::AtomicBool::new(false),
+      microphoneActive: std::sync::atomic::AtomicBool::new(false),
+      lastPlaybackTime: std::sync::Mutex::new(None),
+    }
+  }
+
+  #[allow(non_snake_case)]
+  pub fn setAppAudioCaptureActive(&self, active: bool) {
+    self
+      .audioCaptureActive
+      .store(active, std::sync::atomic::Ordering::SeqCst);
+  }
+
+  #[allow(non_snake_case)]
+  pub fn isAppAudioCaptureActive(&self) -> bool {
+    self
+      .audioCaptureActive
+      .load(std::sync::atomic::Ordering::SeqCst)
+  }
+
+  #[allow(non_snake_case)]
+  pub fn setMicrophoneActive(&self, active: bool) {
+    self
+      .microphoneActive
+      .store(active, std::sync::atomic::Ordering::SeqCst);
+  }
+
+  #[allow(non_snake_case)]
+  pub fn isMicrophoneActive(&self) -> bool {
+    self
+      .microphoneActive
+      .load(std::sync::atomic::Ordering::SeqCst)
+  }
+
+  #[allow(non_snake_case)]
+  pub fn shouldIgnoreMicrophoneInput(&self) -> bool {
+    if let Ok(last_time) = self.lastPlaybackTime.lock() {
+      if let Some(time) = *last_time {
+        let elapsed = time.elapsed();
+
+        return elapsed < std::time::Duration::from_secs(2);
+      }
+    }
+    false
   }
 
   #[allow(non_snake_case)]
@@ -122,6 +171,15 @@ impl TtsService {
     self
       .logger
       .debug(&format!("TTS Service: Playing audio file: {}", path));
+
+    if let Ok(mut last_time) = self.lastPlaybackTime.lock() {
+      *last_time = Some(std::time::Instant::now());
+    }
+
+    if self.isAppAudioCaptureActive() && !self.isMicrophoneActive() {
+      self.logger.debug(&format!("TTS Service: Skipping audio playback '{}' because application audio capture is active but microphone is not (preventing feedback)", path));
+      return Ok(());
+    }
 
     match std::env::consts::OS {
       "windows" => match tokio::process::Command::new("powershell")

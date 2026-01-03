@@ -25,6 +25,7 @@ export interface SettingsData {
   wakeWord: string;
   listeningTimeoutSeconds: number;
   listenToAppAudio: boolean;
+  listeningMode: "microphone" | "microphone_apps" | "apps_only";
   appAudioWhitelist: string[];
   characterWindowEnabled: boolean;
   debugWindowEnabled: boolean;

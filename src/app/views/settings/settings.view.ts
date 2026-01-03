@@ -91,6 +91,7 @@ export class Settings implements OnInit {
   wakeWord: string = "ella";
   listeningTimeoutSeconds: number = 30;
   listenToAppAudio: boolean = false;
+  listeningMode: "microphone" | "microphone_apps" | "apps_only" = "microphone";
   characterWindowEnabled: boolean = false;
   debugWindowEnabled: boolean = false;
 
@@ -167,6 +168,7 @@ export class Settings implements OnInit {
     this.wakeWord = settings.wakeWord;
     this.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     this.listenToAppAudio = settings.listenToAppAudio;
+    this.listeningMode = settings.listeningMode || "microphone";
     this.characterWindowEnabled = settings.characterWindowEnabled;
     this.debugWindowEnabled = settings.debugWindowEnabled || false;
 
@@ -289,6 +291,7 @@ export class Settings implements OnInit {
       wakeWord: this.wakeWord,
       listeningTimeoutSeconds: this.listeningTimeoutSeconds,
       listenToAppAudio: this.listenToAppAudio,
+      listeningMode: this.listeningMode,
       appAudioWhitelist: [],
       characterWindowEnabled: this.characterWindowEnabled,
       debugWindowEnabled: this.debugWindowEnabled,

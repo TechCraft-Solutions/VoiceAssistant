@@ -32,6 +32,7 @@ pub struct SettingsModel {
   pub wakeWord: String,
   pub listeningTimeoutSeconds: u64,
   pub listenToAppAudio: bool,
+  pub listeningMode: String,
   pub appAudioWhitelist: Vec<String>,
   pub characterWindowEnabled: bool,
   pub debugWindowEnabled: bool,
@@ -61,6 +62,7 @@ impl Default for SettingsModel {
       wakeWord: "ella".to_string(),
       listeningTimeoutSeconds: 30,
       listenToAppAudio: false,
+      listeningMode: "microphone".to_string(),
       appAudioWhitelist: vec![],
       characterWindowEnabled: false,
       debugWindowEnabled: false,
@@ -70,7 +72,7 @@ impl Default for SettingsModel {
 
 impl SettingsModel {
   #[allow(non_snake_case)]
-  pub fn getKeys(&self) -> [&'static str; 24] {
+  pub fn getKeys(&self) -> [&'static str; 25] {
     let keys = [
       "currentTheme",
       "selectedAI",
@@ -93,6 +95,7 @@ impl SettingsModel {
       "wakeWord",
       "listeningTimeoutSeconds",
       "listenToAppAudio",
+      "listeningMode",
       "appAudioWhitelist",
       "characterWindowEnabled",
       "debugWindowEnabled",

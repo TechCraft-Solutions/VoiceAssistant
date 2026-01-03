@@ -62,6 +62,23 @@ export class VoiceService {
     return this.invokeVoiceRecognition({ listenToAppAudio });
   }
 
+  async startApplicationOnlyRecognition(): Promise<Response> {
+    try {
+      const response: Response = await invoke("startApplicationOnlyRecognition");
+      if (response.status === "success") {
+        this.isListening$$.next(true);
+      }
+      return response;
+    } catch (error) {
+      console.error("Error starting application-only voice recognition:", error);
+      return {
+        status: "error" as const,
+        message: `Failed to start application-only voice recognition: ${error}`,
+        data: "",
+      };
+    }
+  }
+
   async stopVoiceRecognition(): Promise<Response> {
     try {
       const response: Response = await invoke("stopVoiceRecognition");

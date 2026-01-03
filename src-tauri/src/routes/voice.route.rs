@@ -10,20 +10,20 @@ use crate::models::response::{Response, Status};
 pub async fn startVoiceRecognition(
   state: State<'_, AppState>,
   listenToAppAudio: Option<bool>,
+  microphoneEnabled: Option<bool>,
 ) -> Result<Response, String> {
   let logger = state.logger.clone();
+  let listenToAppAudio = listenToAppAudio.unwrap_or(false);
+  let microphoneEnabled = microphoneEnabled.unwrap_or(true);
+
   logger.debug(&format!(
-    "Route: Starting voice recognition with audio mode: {}",
-    if listenToAppAudio.is_some() {
-      "microphone + application"
-    } else {
-      "microphone only"
-    }
+    "Route: Starting voice recognition - apps: {}, mic: {}",
+    listenToAppAudio, microphoneEnabled
   ));
 
   let controller = state.voiceController.lock().await;
   let result = controller
-    .startVoiceRecognition(listenToAppAudio.unwrap_or(false))
+    .startVoiceRecognition(listenToAppAudio, microphoneEnabled)
     .await;
 
   if result.status == Status::Success {
@@ -43,22 +43,22 @@ pub async fn startVoiceRecognition(
 
 #[tauri::command]
 #[allow(non_snake_case)]
-pub async fn getVoiceRecognitionState(state: State<'_, AppState>) -> Result<Response, String> {
+pub async fn startApplicationOnlyRecognition(
+  state: State<'_, AppState>,
+) -> Result<Response, String> {
   let logger = state.logger.clone();
-  logger.debug("Route: Getting voice recognition state");
+  logger.debug("Route: Starting application-only voice recognition");
 
   let controller = state.voiceController.lock().await;
-  let isListening = controller.isListening().await;
+  let result = controller.startVoiceRecognition(true, false).await;
 
-  logger.debug(&format!(
-    "Route: Voice recognition state - listening: {}",
-    isListening
-  ));
+  if result.status == Status::Success {
+    logger.success("Route: Application-only voice recognition started");
+  } else {
+    logger.error("Route: Failed to start application-only voice recognition");
+  }
 
-  Ok(Response::success(
-    "Retrieved voice recognition state".to_string(),
-    serde_json::json!({"isListening": isListening}),
-  ))
+  Ok(result)
 }
 
 #[tauri::command]

@@ -1,9 +1,14 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::OnceLock;
+use std::sync::{Arc, Mutex};
 
 #[cfg(feature = "vosk")]
 use vosk::Model;
+
+#[cfg(feature = "vosk")]
+static MODEL_CACHE: OnceLock<Mutex<HashMap<(Language, String), Arc<Model>>>> = OnceLock::new();
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
 pub enum Language {
@@ -31,7 +36,7 @@ pub struct LocalModel {
   pub path: String,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone)]
 #[allow(non_snake_case)]
 pub struct VoiceConfig {
   pub selectedSTT: STTType,
@@ -106,13 +111,33 @@ impl VoiceConfig {
   #[cfg(feature = "vosk")]
   #[allow(non_snake_case)]
   pub fn loadVoskModel(&self, language: &Language) -> Result<Arc<Model>, String> {
-    if let Some(path) = self.getModelPath(language) {
-      Model::new(&path)
-        .map(|model| Arc::new(model))
-        .ok_or_else(|| format!("Failed to load vosk model from {}", path))
-    } else {
-      Err(format!("No model path for language {:?}", language))
+    let path = self
+      .getModelPath(language)
+      .ok_or_else(|| format!("No model path for language {:?}", language))?;
+
+    let key = (language.clone(), path.clone());
+
+    {
+      let cache = MODEL_CACHE
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap();
+      if let Some(model) = cache.get(&key) {
+        return Ok(Arc::clone(model));
+      }
     }
+
+    Model::new(&path)
+      .map(|model| {
+        let modelArc = Arc::new(model);
+        let mut cache = MODEL_CACHE
+          .get_or_init(|| Mutex::new(HashMap::new()))
+          .lock()
+          .unwrap();
+        cache.insert(key, Arc::clone(&modelArc));
+        modelArc
+      })
+      .ok_or_else(|| format!("Failed to load vosk model from {}", path))
   }
 
   #[cfg(not(feature = "vosk"))]
