@@ -11,6 +11,8 @@ import { MatIconModule } from "@angular/material/icon";
 /* services */
 import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
+import { ThemeService } from "@services/theme.service";
+import { SettingsService } from "@services/settings.service";
 
 @Component({
   selector: "app-debug",
@@ -30,23 +32,32 @@ export class DebugView implements OnInit, OnDestroy {
   };
 
   isMobile = false;
+  currentTime: Date = new Date();
+  private timeInterval: any = null;
   private windowCloseListener: any = null;
+  private settingsChangeListener: ((settings: any) => void) | null = null;
 
   constructor(
     private debugService: DebugService,
     private cdr: ChangeDetectorRef,
     private notificationService: NotificationService,
-    private router: Router
+    private router: Router,
+    private themeService: ThemeService,
+    private settingsService: SettingsService
   ) {}
 
   async ngOnInit(): Promise<void> {
     await this.checkDeviceType();
     this.setupLogListener();
     this.setupWindowCloseListener();
+    this.setupSettingsListener();
+    this.startTimeUpdate();
   }
 
   ngOnDestroy(): void {
     this.cleanup();
+    this.stopTimeUpdate();
+    this.removeSettingsListener();
   }
 
   private async setupLogListener(): Promise<void> {
@@ -65,11 +76,41 @@ export class DebugView implements OnInit, OnDestroy {
     }
   }
 
+  private setupSettingsListener(): void {
+    this.settingsChangeListener = (settings: any) => {
+      if (settings && settings.currentTheme) {
+        this.themeService.setTheme(settings.currentTheme);
+      }
+    };
+    this.settingsService.addSettingsChangeListener(this.settingsChangeListener);
+  }
+
   private cleanup(): void {
     this.debugService.stopLogListening();
     if (this.windowCloseListener) {
       this.windowCloseListener();
       this.windowCloseListener = null;
+    }
+  }
+
+  private removeSettingsListener(): void {
+    if (this.settingsChangeListener) {
+      this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
+      this.settingsChangeListener = null;
+    }
+  }
+
+  private startTimeUpdate(): void {
+    this.timeInterval = setInterval(() => {
+      this.currentTime = new Date();
+      this.cdr.detectChanges();
+    }, 1000);
+  }
+
+  private stopTimeUpdate(): void {
+    if (this.timeInterval) {
+      clearInterval(this.timeInterval);
+      this.timeInterval = null;
     }
   }
 
