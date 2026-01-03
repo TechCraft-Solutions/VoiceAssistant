@@ -28,9 +28,15 @@ fn build_vosk_library() {
       println!("cargo:rustc-link-search=native=./lib");
       println!("cargo:rustc-link-search=native=./libs");
       println!("cargo:rustc-link-search=native=./dependencies");
-      println!("cargo:warning=VOSK_DLL_PATH environment variable not set, searching in common locations");
-      println!("cargo:warning=Please ensure vosk.lib is available in the project root or the paths above");
-      println!("cargo:warning=For Windows, download from: https://github.com/alphacep/vosk-api/releases");
+      println!(
+        "cargo:warning=VOSK_DLL_PATH environment variable not set, searching in common locations"
+      );
+      println!(
+        "cargo:warning=Please ensure vosk.lib is available in the project root or the paths above"
+      );
+      println!(
+        "cargo:warning=For Windows, download from: https://github.com/alphacep/vosk-api/releases"
+      );
     }
   } else if target.contains("darwin") {
     // On macOS, we expect the libvosk.dylib to be available
