@@ -1,5 +1,6 @@
 /* sys lib */
 use async_trait::async_trait;
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{from_str, to_string};
 use std::collections::HashMap;
@@ -798,7 +799,12 @@ impl CommandService {
       let prefixLower = prefix.to_lowercase();
       voiceLower.starts_with(&prefixLower) && voiceLower.len() > prefixLower.len()
     } else {
-      voiceLower.contains(&phrase.to_lowercase())
+      let pattern = format!(r"\b{}\b", regex::escape(&phrase.to_lowercase()));
+      if let Ok(re) = Regex::new(&pattern) {
+        re.is_match(voiceLower)
+      } else {
+        false
+      }
     }
   }
 
