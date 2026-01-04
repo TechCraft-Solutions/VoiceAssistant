@@ -17,8 +17,8 @@ pub struct VoiceController {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl VoiceController {
-  #[allow(non_snake_case)]
   pub fn new(voiceService: Arc<Mutex<VoiceService>>, logger: Logger) -> Self {
     Self {
       voiceService,
@@ -26,13 +26,11 @@ impl VoiceController {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn isListening(&self) -> bool {
     let service = self.voiceService.lock().await;
     service.isListening()
   }
 
-  #[allow(non_snake_case)]
   pub async fn startVoiceRecognition(
     &self,
     listenToAppAudio: bool,
@@ -66,7 +64,6 @@ impl VoiceController {
     result
   }
 
-  #[allow(non_snake_case)]
   pub async fn stopVoiceRecognition(&self) -> Response {
     self.logger.debug("Controller: Stopping voice recognition");
 
@@ -87,7 +84,6 @@ impl VoiceController {
     result
   }
 
-  #[allow(non_snake_case)]
   pub async fn getVoiceService(&self) -> Arc<Mutex<VoiceService>> {
     Arc::clone(&self.voiceService)
   }

@@ -17,13 +17,12 @@ pub struct VlmService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl VlmService {
-  #[allow(non_snake_case)]
   pub fn new(config: VlmConfig, logger: Logger) -> Self {
     VlmService { config, logger }
   }
 
-  #[allow(non_snake_case)]
   pub async fn generateWithImage(&mut self, prompt: &str, imageData: &str) -> Response<String> {
     self.logger.debug(&format!("VLM Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
       prompt.len(), imageData.len()));
@@ -69,7 +68,6 @@ impl VlmService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "VLM Service: Updating configuration from settings, selected VLM: {}",
@@ -84,7 +82,6 @@ impl VlmService {
     ));
   }
 
-  #[allow(non_snake_case)]
   pub fn getVlmConfig(&self) -> &VlmConfig {
     &self.config
   }

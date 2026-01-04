@@ -22,8 +22,8 @@ pub struct TtsService {
   lastPlaybackTime: std::sync::Mutex<Option<std::time::Instant>>,
 }
 
+#[allow(non_snake_case)]
 impl TtsService {
-  #[allow(non_snake_case)]
   pub fn new(config: TtsConfig, logger: Logger) -> Self {
     Self {
       config,
@@ -34,35 +34,30 @@ impl TtsService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn setAppAudioCaptureActive(&self, active: bool) {
     self
       .audioCaptureActive
       .store(active, std::sync::atomic::Ordering::SeqCst);
   }
 
-  #[allow(non_snake_case)]
   pub fn isAppAudioCaptureActive(&self) -> bool {
     self
       .audioCaptureActive
       .load(std::sync::atomic::Ordering::SeqCst)
   }
 
-  #[allow(non_snake_case)]
   pub fn setMicrophoneActive(&self, active: bool) {
     self
       .microphoneActive
       .store(active, std::sync::atomic::Ordering::SeqCst);
   }
 
-  #[allow(non_snake_case)]
   pub fn isMicrophoneActive(&self) -> bool {
     self
       .microphoneActive
       .load(std::sync::atomic::Ordering::SeqCst)
   }
 
-  #[allow(non_snake_case)]
   pub fn shouldIgnoreMicrophoneInput(&self) -> bool {
     if let Ok(last_time) = self.lastPlaybackTime.lock() {
       if let Some(time) = *last_time {
@@ -74,7 +69,6 @@ impl TtsService {
     false
   }
 
-  #[allow(non_snake_case)]
   fn getWavDuration(filePath: &str) -> Result<f64, String> {
     let mut file = File::open(filePath).map_err(|e| format!("Failed to open WAV file: {}", e))?;
     let mut header = [0u8; 44];
@@ -101,7 +95,6 @@ impl TtsService {
     Ok(duration)
   }
 
-  #[allow(non_snake_case)]
   async fn scheduleFileDeletion(filePath: String, delaySeconds: f64) {
     let delay = Duration::from_secs_f64(delaySeconds + 30.0);
     sleep(delay).await;
@@ -112,7 +105,6 @@ impl TtsService {
     }
   }
 
-  #[allow(non_snake_case)]
   #[cfg(target_os = "android")]
   pub async fn playAudioFile(&self, path: &str) -> Result<(), String> {
     self
@@ -165,7 +157,6 @@ impl TtsService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   #[cfg(not(target_os = "android"))]
   pub async fn playAudioFile(&self, path: &str) -> Result<(), String> {
     self
@@ -274,7 +265,6 @@ impl TtsService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn speak(&mut self, data: &str, typeSpeak: &str) -> Response {
     self.logger.debug(&format!(
       "TTS Service: Starting to speak, type: {}, data length: {} characters",
@@ -381,14 +371,12 @@ impl TtsService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn stopSpeech(&self) {
     self
       .logger
       .debug("TTS Service: Stopping speech - not supported with system commands");
   }
 
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "TTS Service: Updating configuration from settings, selected TTS: {}",

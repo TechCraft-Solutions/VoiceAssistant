@@ -5,8 +5,8 @@ use std::process::Command;
 #[allow(non_snake_case)]
 pub struct ScreenshotHelper {}
 
+#[allow(non_snake_case)]
 impl ScreenshotHelper {
-  #[allow(non_snake_case)]
   pub async fn captureScreen() -> Result<String, String> {
     let output = if cfg!(target_os = "macos") {
       Command::new("screencapture")
@@ -53,7 +53,6 @@ impl ScreenshotHelper {
     Ok(base64Data)
   }
 
-  #[allow(non_snake_case)]
   pub async fn captureWindow(window_id: Option<u32>) -> Result<String, String> {
     if cfg!(target_os = "windows") {
       Self::captureWithSystemCommand(window_id).await
@@ -64,7 +63,6 @@ impl ScreenshotHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   async fn captureWindowMacOS(window_id: Option<u32>) -> Result<String, String> {
     if window_id.is_some() {
       tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
@@ -74,7 +72,6 @@ impl ScreenshotHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   async fn captureWindowLinux(window_id: Option<u32>) -> Result<String, String> {
     if let Some(id) = window_id {
       let xdotoolCheck = Command::new("which").arg("xdotool").output();
@@ -116,7 +113,6 @@ impl ScreenshotHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   async fn captureWithSystemCommand(_window_id: Option<u32>) -> Result<String, String> {
     if cfg!(target_os = "windows") {
       use std::time::{SystemTime, UNIX_EPOCH};

@@ -17,8 +17,8 @@ pub struct VlmController {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl VlmController {
-  #[allow(non_snake_case)]
   pub fn new(vlmVoiceService: Arc<Mutex<VlmVoiceService>>, logger: Logger) -> Self {
     Self {
       vlmVoiceService,
@@ -26,7 +26,6 @@ impl VlmController {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn startVlmRecognition(&self) -> Response {
     self
       .logger
@@ -49,7 +48,6 @@ impl VlmController {
     result
   }
 
-  #[allow(non_snake_case)]
   pub async fn stopVlmRecognition(&self) -> Response {
     self
       .logger
@@ -72,7 +70,6 @@ impl VlmController {
     result
   }
 
-  #[allow(non_snake_case)]
   pub async fn setVlmCaptureState(
     &self,
     windowId: Option<u32>,
@@ -95,7 +92,6 @@ impl VlmController {
     )
   }
 
-  #[allow(non_snake_case)]
   pub async fn getVlmVoiceService(&self) -> Arc<Mutex<VlmVoiceService>> {
     Arc::clone(&self.vlmVoiceService)
   }

@@ -17,13 +17,12 @@ pub struct LocalTtsService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl LocalTtsService {
-  #[allow(non_snake_case)]
   pub fn new(config: LocalTtsConfig, logger: Logger) -> Self {
     LocalTtsService { config, logger }
   }
 
-  #[allow(non_snake_case)]
   pub async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
     self.logger.debug(&format!("Local TTS Service: Starting text-to-speech with text length: {} characters, model: {}, output: {}", text.len(), self.config.modelPath, outputPath));
 
@@ -112,8 +111,8 @@ impl LocalTtsService {
 }
 
 #[async_trait]
+#[allow(non_snake_case)]
 impl TtsServiceTrait for LocalTtsService {
-  #[allow(non_snake_case)]
   async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
     self.textToSpeechFile(text, outputPath).await
   }

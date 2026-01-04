@@ -18,8 +18,8 @@ pub struct OpenAiService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl OpenAiService {
-  #[allow(non_snake_case)]
   pub fn new(config: OpenAiConfig, logger: Logger) -> Self {
     OpenAiService {
       client: Client::new(),
@@ -28,7 +28,6 @@ impl OpenAiService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
     self.logger.debug(&format!(
       "OpenAI Service: Starting text generation with prompt length: {} characters",

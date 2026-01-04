@@ -10,8 +10,8 @@ use crate::models::settings::SettingsModel;
 
 pub struct FileHelper;
 
+#[allow(non_snake_case)]
 impl FileHelper {
-  #[allow(non_snake_case)]
   pub fn saveCommandsToFile(app: &AppHandle, commands: &str) -> Result<(), io::Error> {
     let mut path = Self::getAppDir(app);
     path.push("commands.json");
@@ -20,7 +20,6 @@ impl FileHelper {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   pub fn loadCommandsFromFile(app: &AppHandle) -> Result<String, io::Error> {
     let mut path = Self::getAppDir(app);
     path.push("commands.json");
@@ -33,7 +32,6 @@ impl FileHelper {
     Ok(contents)
   }
 
-  #[allow(non_snake_case)]
   pub fn saveSettingsToFile(app: &AppHandle, settings: &SettingsModel) -> Result<(), io::Error> {
     let mut path = Self::getAppDir(app);
     path.push("settings.json");
@@ -43,7 +41,6 @@ impl FileHelper {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   pub fn loadSettingsFromFile(app: &AppHandle) -> Result<SettingsModel, io::Error> {
     let mut path = Self::getAppDir(app);
     path.push("settings.json");
@@ -57,7 +54,6 @@ impl FileHelper {
     Ok(settings)
   }
 
-  #[allow(non_snake_case)]
   fn getAppDir(app: &AppHandle) -> PathBuf {
     let path = app.path().app_data_dir().unwrap();
     if !path.exists() {

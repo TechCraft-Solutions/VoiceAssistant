@@ -55,8 +55,8 @@ impl Default for VlmConfig {
   }
 }
 
+#[allow(non_snake_case)]
 impl VlmConfig {
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     let (selectedProvider, googleGeminiConfig, lmStudioConfig) = match settings.selectedVlm.as_str()
     {
@@ -100,21 +100,18 @@ impl VlmConfig {
     self.lmStudioConfig = lmStudioConfig;
   }
 
-  #[allow(non_snake_case)]
   pub fn getGoogleGeminiService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
     self.googleGeminiConfig.as_ref().map(|config| {
       Box::new(VlmGoogleGeminiService::new(config.clone(), logger)) as Box<dyn VlmServiceTrait>
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn getLmStudioService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
     self.lmStudioConfig.as_ref().map(|config| {
       Box::new(VlmLmStudioService::new(config.clone(), logger)) as Box<dyn VlmServiceTrait>
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn getCurrentService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
     match self.selectedProvider {
       VlmProvider::GoogleGemini => self.getGoogleGeminiService(logger),

@@ -1,9 +1,9 @@
 /* sys lib */
 use crate::AppState;
+use tauri::AppHandle;
 use tauri::Emitter;
 #[cfg(desktop)]
 use tauri::{Manager, WebviewWindow, WebviewWindowBuilder, WindowEvent};
-use tauri::AppHandle;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
@@ -17,14 +17,13 @@ pub struct DebugWindowService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl DebugWindowService {
-  #[allow(non_snake_case)]
   pub fn new(appHandle: AppHandle, logger: Logger) -> Self {
     Self { appHandle, logger }
   }
 
   #[cfg(desktop)]
-  #[allow(non_snake_case)]
   pub async fn createDebugWindow(&self) -> Response {
     self
       .logger
@@ -55,7 +54,6 @@ impl DebugWindowService {
   }
 
   #[cfg(mobile)]
-  #[allow(non_snake_case)]
   pub async fn createDebugWindow(&self) -> Response {
     self
       .logger
@@ -70,7 +68,6 @@ impl DebugWindowService {
   }
 
   #[cfg(desktop)]
-  #[allow(non_snake_case)]
   async fn buildDebugWindow(&self) -> Result<(), Box<dyn std::error::Error>> {
     let debugWindow = WebviewWindowBuilder::new(
       &self.appHandle,
@@ -101,7 +98,6 @@ impl DebugWindowService {
   }
 
   #[cfg(desktop)]
-  #[allow(non_snake_case)]
   async fn setupDebugWindowCloseHandler(&self, debugWindow: WebviewWindow) {
     let appHandleClone = self.appHandle.clone();
     let loggerClone = self.logger.clone();
@@ -138,7 +134,6 @@ impl DebugWindowService {
   }
 
   #[cfg(desktop)]
-  #[allow(non_snake_case)]
   pub async fn closeDebugWindow(&self) -> Response {
     self
       .logger
@@ -169,7 +164,6 @@ impl DebugWindowService {
   }
 
   #[cfg(mobile)]
-  #[allow(non_snake_case)]
   pub async fn closeDebugWindow(&self) -> Response {
     self
       .logger

@@ -29,8 +29,8 @@ enum DesktopEnvironment {
 #[allow(non_snake_case)]
 pub struct WindowHelper {}
 
+#[allow(non_snake_case)]
 impl WindowHelper {
-  #[allow(non_snake_case)]
   fn detectDisplayServer() -> DisplayServer {
     if env::var("WAYLAND_DISPLAY").is_ok()
       || env::var("XDG_SESSION_TYPE").unwrap_or_default() == "wayland"
@@ -41,7 +41,6 @@ impl WindowHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   fn detectDesktopEnvironment() -> DesktopEnvironment {
     let desktop = env::var("XDG_CURRENT_DESKTOP")
       .unwrap_or_default()
@@ -59,7 +58,6 @@ impl WindowHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn listWindows() -> Result<Vec<WindowInfo>, String> {
     let windows = if cfg!(target_os = "windows") {
       Self::listWindowsWindows().await
@@ -72,7 +70,6 @@ impl WindowHelper {
     windows
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsWindows() -> Result<Vec<WindowInfo>, String> {
     Ok(vec![WindowInfo {
       id: 0,
@@ -82,7 +79,6 @@ impl WindowHelper {
     }])
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsMacOS() -> Result<Vec<WindowInfo>, String> {
     let script = r#"
       tell application "System Events"
@@ -148,7 +144,6 @@ impl WindowHelper {
     Ok(windows)
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsLinux() -> Result<Vec<WindowInfo>, String> {
     let display_server = Self::detectDisplayServer();
     let desktop_env = Self::detectDesktopEnvironment();
@@ -164,17 +159,14 @@ impl WindowHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsGnomeX11() -> Result<Vec<WindowInfo>, String> {
     Self::listWindowsX11WithWmctrl().await
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsKdeX11() -> Result<Vec<WindowInfo>, String> {
     Self::listWindowsX11WithWmctrl().await
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsX11WithWmctrl() -> Result<Vec<WindowInfo>, String> {
     let whichWmctrl = Command::new("which").arg("wmctrl").output();
     if !whichWmctrl.is_ok() || !whichWmctrl.as_ref().unwrap().status.success() {
@@ -229,7 +221,6 @@ impl WindowHelper {
     Self::deduplicateWindows(windows)
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsGnomeWayland() -> Result<Vec<WindowInfo>, String> {
     let whichBusctl = Command::new("which").arg("busctl").output();
     if !whichBusctl.is_ok() || !whichBusctl.as_ref().unwrap().status.success() {
@@ -241,12 +232,10 @@ impl WindowHelper {
     Self::listWindowsFallback().await
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsKdeWayland() -> Result<Vec<WindowInfo>, String> {
     Self::listWindowsFallback().await
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsHyprland() -> Result<Vec<WindowInfo>, String> {
     let whichHyprctl = Command::new("which").arg("hyprctl").output();
     if !whichHyprctl.is_ok() || !whichHyprctl.as_ref().unwrap().status.success() {
@@ -301,7 +290,6 @@ impl WindowHelper {
     Self::deduplicateWindows(windows)
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsSway() -> Result<Vec<WindowInfo>, String> {
     let whichSwaymsg = Command::new("which").arg("swaymsg").output();
     if !whichSwaymsg.is_ok() || !whichSwaymsg.as_ref().unwrap().status.success() {
@@ -338,7 +326,6 @@ impl WindowHelper {
     Self::deduplicateWindows(windows)
   }
 
-  #[allow(non_snake_case)]
   fn extractSwayWindows(node: &serde_json::Value, windows: &mut Vec<WindowInfo>) {
     if let Some(nodes) = node["nodes"].as_array() {
       for child in nodes {
@@ -363,7 +350,6 @@ impl WindowHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   async fn listWindowsFallback() -> Result<Vec<WindowInfo>, String> {
     let whichXdotool = Command::new("which").arg("xdotool").output();
     if !whichXdotool.is_ok() || !whichXdotool.as_ref().unwrap().status.success() {
@@ -492,7 +478,6 @@ impl WindowHelper {
     Ok(windows)
   }
 
-  #[allow(non_snake_case)]
   async fn get_window_title(windowId: u32) -> Result<String, String> {
     let mut title = String::new();
     let wmNameOutput = Command::new("xprop")
@@ -540,7 +525,6 @@ impl WindowHelper {
     Ok(title)
   }
 
-  #[allow(non_snake_case)]
   fn deduplicateWindows(mut windows: Vec<WindowInfo>) -> Result<Vec<WindowInfo>, String> {
     use std::collections::HashMap;
     let mut appWindows: HashMap<String, Vec<WindowInfo>> = HashMap::new();
@@ -562,7 +546,6 @@ impl WindowHelper {
     Ok(result)
   }
 
-  #[allow(non_snake_case)]
   fn selectBestWindowInfo(windows: Vec<WindowInfo>) -> Option<WindowInfo> {
     if windows.is_empty() {
       return None;
@@ -587,7 +570,6 @@ impl WindowHelper {
     best
   }
 
-  #[allow(non_snake_case)]
   async fn getWindowPid(window_id: u32) -> Option<u32> {
     let output = Command::new("xprop")
       .args(&["-id", &window_id.to_string(), "_NET_WM_PID"])
@@ -610,7 +592,6 @@ impl WindowHelper {
     None
   }
 
-  #[allow(non_snake_case)]
   fn select_best_window(windows: Vec<(u32, String)>) -> Option<u32> {
     if windows.is_empty() {
       return None;
@@ -635,7 +616,6 @@ impl WindowHelper {
     best
   }
 
-  #[allow(non_snake_case)]
   async fn isGuiApplicationWindow(windowId: u32) -> bool {
     if let Ok(output) = Command::new("xprop")
       .args(&["-id", &windowId.to_string(), "WM_STATE"])
@@ -725,7 +705,6 @@ impl WindowHelper {
     true
   }
 
-  #[allow(non_snake_case)]
   async fn getAppClassLinux(windowId: u32) -> Result<String, String> {
     let output = Command::new("xprop")
       .args(&["-id", &windowId.to_string(), "WM_CLASS"])

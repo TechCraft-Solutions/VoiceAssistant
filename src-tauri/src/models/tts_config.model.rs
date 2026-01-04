@@ -55,8 +55,8 @@ impl Default for TtsConfig {
   }
 }
 
+#[allow(non_snake_case)]
 impl TtsConfig {
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     let (selectedProvider, googleConfig, localConfig) = match settings.selectedTTS.as_str() {
       "Google TTS" => (
@@ -99,21 +99,18 @@ impl TtsConfig {
     self.localConfig = localConfig;
   }
 
-  #[allow(non_snake_case)]
   pub fn getGoogleTtsServiceBox(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     self.googleConfig.as_ref().map(|config| {
       Box::new(GoogleTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn getLocalTtsServiceBox(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     self.localConfig.as_ref().map(|config| {
       Box::new(LocalTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn getCurrentService(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     match self.selectedProvider {
       TtsProvider::Google => self.getGoogleTtsServiceBox(logger),

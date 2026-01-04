@@ -60,8 +60,8 @@ impl Default for VoiceConfig {
   }
 }
 
+#[allow(non_snake_case)]
 impl VoiceConfig {
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &crate::models::settings::SettingsModel) {
     self.selectedSTT = match settings.selectedSTT.as_str() {
       "Local STT" => STTType::Local,
@@ -98,7 +98,6 @@ impl VoiceConfig {
     self.appAudioWhitelist = settings.appAudioWhitelist.clone();
   }
 
-  #[allow(non_snake_case)]
   pub fn getModelPath(&self, language: &Language) -> Option<String> {
     for model in &self.localModels {
       if &model.language == language {
@@ -109,7 +108,6 @@ impl VoiceConfig {
   }
 
   #[cfg(feature = "vosk")]
-  #[allow(non_snake_case)]
   pub fn loadVoskModel(&self, language: &Language) -> Result<Arc<Model>, String> {
     let path = self
       .getModelPath(language)
@@ -141,7 +139,6 @@ impl VoiceConfig {
   }
 
   #[cfg(not(feature = "vosk"))]
-  #[allow(non_snake_case)]
   pub fn loadVoskModel(&self, language: &Language) -> Result<String, String> {
     println!("Vosk feature not available");
     Err("Vosk feature not available in this build".to_string())

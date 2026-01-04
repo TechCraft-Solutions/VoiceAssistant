@@ -70,8 +70,8 @@ impl Default for SettingsModel {
   }
 }
 
+#[allow(non_snake_case)]
 impl SettingsModel {
-  #[allow(non_snake_case)]
   pub fn getKeys(&self) -> [&'static str; 25] {
     let keys = [
       "currentTheme",

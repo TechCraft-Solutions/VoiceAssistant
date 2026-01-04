@@ -35,7 +35,6 @@ pub struct AudioCaptureHelper {
 
 #[allow(non_snake_case)]
 impl AudioCaptureHelper {
-  #[allow(non_snake_case)]
   pub fn setAppWhitelist(&mut self, apps: Vec<String>) {
     self.appWhitelist = apps;
     println!(
@@ -44,7 +43,6 @@ impl AudioCaptureHelper {
     );
   }
 
-  #[allow(non_snake_case)]
   pub fn new(logger: Logger) -> Self {
     Self {
       microphoneStream: None,
@@ -55,7 +53,6 @@ impl AudioCaptureHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn startCapture(
     &mut self,
     mode: AudioCaptureMode,
@@ -101,7 +98,6 @@ impl AudioCaptureHelper {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   pub fn stopCapture(&mut self) {
     self.logger.debug("Stopping audio capture");
 
@@ -122,12 +118,10 @@ impl AudioCaptureHelper {
     self.logger.debug("Audio capture stopped");
   }
 
-  #[allow(non_snake_case)]
   pub fn isCapturing(&self) -> bool {
     self.listening.load(Ordering::SeqCst)
   }
 
-  #[allow(non_snake_case)]
   async fn startMicrophoneCapture(
     &mut self,
     host: &cpal::Host,
@@ -249,7 +243,7 @@ impl AudioCaptureHelper {
               if listening.load(Ordering::SeqCst) {
                 let audioData = data.to_vec();
 
-                if audioData.iter().any(|&x| x.abs() > 10) {
+                if audioData.iter().any(|&x| (x as i32).abs() > 10) {
                   if let Err(_) = micTxClone.send(audioData) {}
                 }
               }
@@ -273,10 +267,12 @@ impl AudioCaptureHelper {
             &audioConfig,
             move |data: &[f32], _: &cpal::InputCallbackInfo| {
               if listening.load(Ordering::SeqCst) {
-                let audioData: Vec<i16> =
-                  data.iter().map(|&s| (s * i16::MAX as f32) as i16).collect();
+                let audioData: Vec<i16> = data
+                  .iter()
+                  .map(|&s| (s * i16::MAX as f32).clamp(i16::MIN as f32, i16::MAX as f32) as i16)
+                  .collect();
 
-                if audioData.iter().any(|&x| x.abs() > 10) {
+                if audioData.iter().any(|&x| (x as i32).abs() > 10) {
                   if let Err(_) = micTxClone.send(audioData) {}
                 }
               }
@@ -302,7 +298,7 @@ impl AudioCaptureHelper {
               if listening.load(Ordering::SeqCst) {
                 let audioData: Vec<i16> = data.iter().map(|&s| (s as i32 - 32768) as i16).collect();
 
-                if audioData.iter().any(|&x| x.abs() > 10) {
+                if audioData.iter().any(|&x| (x as i32).abs() > 10) {
                   if let Err(_) = micTxClone.send(audioData) {}
                 }
               }
@@ -330,7 +326,6 @@ impl AudioCaptureHelper {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn startApplicationCapture(
     &mut self,
     host: &cpal::Host,

@@ -21,8 +21,8 @@ pub struct SettingsController {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl SettingsController {
-  #[allow(non_snake_case)]
   pub fn new(
     settingsService: Arc<SettingsService>,
     aiService: Arc<AsyncMutex<AiService>>,
@@ -35,7 +35,6 @@ impl SettingsController {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn loadSettings(&self) -> Response<SettingsModel> {
     self
       .logger
@@ -57,7 +56,6 @@ impl SettingsController {
     result
   }
 
-  #[allow(non_snake_case)]
   pub async fn saveSettings(&self, settings: SettingsModel) -> Response<()> {
     self.logger.debug(&format!(
       "Controller: Starting to save settings with theme: {}",
@@ -79,7 +77,6 @@ impl SettingsController {
     result
   }
 
-  #[allow(non_snake_case)]
   pub async fn getOllamaAvailableModels(&self) -> Result<Vec<String>, String> {
     self
       .logger

@@ -10,13 +10,12 @@ pub struct CharacterAnimationHelper {
   appHandle: AppHandle,
 }
 
+#[allow(non_snake_case)]
 impl CharacterAnimationHelper {
-  #[allow(non_snake_case)]
   pub fn new(appHandle: AppHandle) -> Self {
     Self { appHandle }
   }
 
-  #[allow(non_snake_case)]
   pub async fn setCharacterEmotion(&self, emotion: &str) -> Response {
     // Get the character window to apply the animation
     if let Some(window) = self.appHandle.get_webview_window("character") {
@@ -39,7 +38,6 @@ impl CharacterAnimationHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn playAnimation(&self, animationName: &str) -> Response {
     if let Some(window) = self.appHandle.get_webview_window("character") {
       let script = format!(
@@ -64,7 +62,6 @@ impl CharacterAnimationHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn resetToIdleAnimation(&self) -> Response {
     if let Some(window) = self.appHandle.get_webview_window("character") {
       let script = r#"if (window.setCharacterEmotion) {
@@ -83,7 +80,6 @@ impl CharacterAnimationHelper {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn sendCustomAnimationSignal(&self, signal: &str, data: Option<&str>) -> Response {
     if let Some(window) = self.appHandle.get_webview_window("character") {
       let data_str = match data {

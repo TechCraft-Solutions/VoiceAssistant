@@ -18,8 +18,8 @@ pub struct GoogleGeminiService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl GoogleGeminiService {
-  #[allow(non_snake_case)]
   pub fn new(config: GoogleGeminiConfig, logger: Logger) -> Self {
     GoogleGeminiService {
       client: Client::new(),
@@ -28,7 +28,6 @@ impl GoogleGeminiService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
     self.logger.debug(&format!(
       "Google Gemini Service: Starting text generation with prompt length: {} characters",

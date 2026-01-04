@@ -21,16 +21,17 @@ pub struct LocalSTTService {
 }
 
 #[cfg(feature = "vosk")]
+#[allow(non_snake_case)]
 impl LocalSTTService {
-  #[allow(non_snake_case)]
   pub fn new(config: VoiceConfig, logger: Logger) -> Result<Self, String> {
+    let _ = config.loadVoskModel(&config.selectedLanguage);
+
     Ok(LocalSTTService {
       voiceConfig: config,
       logger,
     })
   }
 
-  #[allow(non_snake_case)]
   pub async fn recognizeSpeech(
     &self,
     audioBytes: &[i16],

@@ -37,18 +37,16 @@ struct DuckDuckGoResponse {
   result_type: String,
 }
 
-#[allow(non_snake_case)]
 pub struct SearchService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl SearchService {
-  #[allow(non_snake_case)]
   pub fn new(logger: Logger) -> Self {
     SearchService { logger }
   }
 
-  #[allow(non_snake_case)]
   pub async fn search(&self, query: &str) -> Response {
     self
       .logger
@@ -92,7 +90,6 @@ impl SearchService {
     }
   }
 
-  #[allow(non_snake_case)]
   fn extractConciseAnswer(&self, data: &DuckDuckGoResponse) -> String {
     if !data.answer.is_empty() {
       return data.answer.clone();

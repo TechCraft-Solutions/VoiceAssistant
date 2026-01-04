@@ -18,14 +18,13 @@ pub struct CharacterWindowService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl CharacterWindowService {
-  #[allow(non_snake_case)]
   pub fn new(appHandle: AppHandle, logger: Logger) -> Self {
     Self { appHandle, logger }
   }
 
   #[cfg(desktop)]
-  #[allow(non_snake_case)]
   pub async fn createCharacterWindow(&self) -> Response {
     self
       .logger
@@ -57,7 +56,6 @@ impl CharacterWindowService {
   }
 
   #[cfg(mobile)]
-  #[allow(non_snake_case)]
   pub async fn createCharacterWindow(&self) -> Response {
     self
       .logger
@@ -72,7 +70,6 @@ impl CharacterWindowService {
   }
 
   #[cfg(desktop)]
-  #[allow(non_snake_case)]
   async fn buildCharacterWindow(&self) -> Result<(), Box<dyn std::error::Error>> {
     let characterWindow = WebviewWindowBuilder::new(
       &self.appHandle,
@@ -102,7 +99,6 @@ impl CharacterWindowService {
   }
 
   #[cfg(desktop)]
-  #[allow(non_snake_case)]
   fn setupCharacterWindowCloseHandler(&self, characterWindow: WebviewWindow) {
     let appHandleClone = self.appHandle.clone();
     let loggerClone = self.logger.clone();
@@ -139,7 +135,6 @@ impl CharacterWindowService {
   }
 
   #[cfg(desktop)]
-  #[allow(non_snake_case)]
   pub async fn closeCharacterWindow(&self) -> Response {
     self
       .logger
@@ -172,7 +167,6 @@ impl CharacterWindowService {
   }
 
   #[cfg(mobile)]
-  #[allow(non_snake_case)]
   pub async fn closeCharacterWindow(&self) -> Response {
     self
       .logger
@@ -186,7 +180,6 @@ impl CharacterWindowService {
     )
   }
 
-  #[allow(non_snake_case)]
   pub async fn setCharacterEmotion(&self, emotion: String) -> Response {
     #[cfg(desktop)]
     {

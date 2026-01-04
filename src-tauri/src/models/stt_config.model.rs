@@ -35,8 +35,8 @@ impl Default for SttConfig {
   }
 }
 
+#[allow(non_snake_case)]
 impl SttConfig {
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.selectedProvider = match settings.selectedSTT.as_str() {
       "Google STT" => SttProvider::Google,
@@ -50,7 +50,6 @@ impl SttConfig {
     };
   }
 
-  #[allow(non_snake_case)]
   pub fn getGoogleSttService(&self, logger: Logger) -> Option<GoogleSTTService> {
     self
       .googleApiKey
@@ -58,7 +57,6 @@ impl SttConfig {
       .map(|key| GoogleSTTService::new(key.clone(), logger))
   }
 
-  #[allow(non_snake_case)]
   pub fn getLocalSttService(
     &self,
     voiceConfig: &VoiceConfig,
@@ -75,7 +73,6 @@ impl SttConfig {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn getCurrentService(
     &self,
     voiceConfig: &VoiceConfig,

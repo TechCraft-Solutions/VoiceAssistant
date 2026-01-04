@@ -125,8 +125,8 @@ impl Default for AiConfig {
   }
 }
 
+#[allow(non_snake_case)]
 impl AiConfig {
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     let (
       selectedProvider,
@@ -306,14 +306,12 @@ impl AiConfig {
     self.ollamaConfig = ollamaConfig;
   }
 
-  #[allow(non_snake_case)]
   pub fn getGoogleGeminiService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.googleGeminiConfig.as_ref().map(|config| {
       Box::new(GoogleGeminiService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn getOpenAiService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self
       .openAiConfig
@@ -321,14 +319,12 @@ impl AiConfig {
       .map(|config| Box::new(OpenAiService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
-  #[allow(non_snake_case)]
   pub fn getAnthropicService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.anthropicConfig.as_ref().map(|config| {
       Box::new(AnthropicService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn getGrokService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self
       .grokConfig
@@ -336,14 +332,12 @@ impl AiConfig {
       .map(|config| Box::new(GrokService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
-  #[allow(non_snake_case)]
   pub fn getDeepseekService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.deepseekConfig.as_ref().map(|config| {
       Box::new(DeepseekService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn getQwenService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self
       .qwenConfig
@@ -351,14 +345,12 @@ impl AiConfig {
       .map(|config| Box::new(QwenService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
-  #[allow(non_snake_case)]
   pub fn getLmStudioService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.lmStudioConfig.as_ref().map(|config| {
       Box::new(LmStudioService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn getOllamaService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self
       .ollamaConfig
@@ -366,7 +358,6 @@ impl AiConfig {
       .map(|config| Box::new(OllamaService::new(config.clone(), logger)) as Box<dyn AiServiceTrait>)
   }
 
-  #[allow(non_snake_case)]
   pub fn getCurrentService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     match self.selectedProvider {
       AiProvider::GoogleGemini => self.getGoogleGeminiService(logger),

@@ -34,8 +34,8 @@ pub struct GoogleSTTService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl GoogleSTTService {
-  #[allow(non_snake_case)]
   pub fn new(apiKey: String, logger: Logger) -> Self {
     GoogleSTTService {
       client: Client::new(),
@@ -44,7 +44,6 @@ impl GoogleSTTService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn recognizeSpeech(
     &self,
     audio_bytes: &[i16],
@@ -181,8 +180,8 @@ impl GoogleSTTService {
 }
 
 #[async_trait]
+#[allow(non_snake_case)]
 impl SttServiceTrait for GoogleSTTService {
-  #[allow(non_snake_case)]
   async fn recognizeSpeech(&self, audioBytes: &[i16], language: &str) -> Result<String, String> {
     self.recognizeSpeech(audioBytes, language).await
   }

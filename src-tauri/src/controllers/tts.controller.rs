@@ -10,8 +10,8 @@ pub struct TtsController {
   pub ttsService: Arc<Mutex<TtsService>>,
 }
 
+#[allow(non_snake_case)]
 impl TtsController {
-  #[allow(non_snake_case)]
   pub fn new(ttsService: Arc<Mutex<TtsService>>) -> Self {
     Self { ttsService }
   }

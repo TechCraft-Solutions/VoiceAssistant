@@ -18,8 +18,8 @@ pub struct LmStudioService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl LmStudioService {
-  #[allow(non_snake_case)]
   pub fn new(config: LmStudioConfig, logger: Logger) -> Self {
     LmStudioService {
       client: Client::new(),
@@ -28,7 +28,6 @@ impl LmStudioService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
     self.logger.debug(&format!(
       "LM Studio Service: Starting text generation with prompt length: {} characters, address: {}",

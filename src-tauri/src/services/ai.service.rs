@@ -13,13 +13,12 @@ pub struct AiService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl AiService {
-  #[allow(non_snake_case)]
   pub fn new(config: AiConfig, logger: Logger) -> Self {
     AiService { config, logger }
   }
 
-  #[allow(non_snake_case)]
   pub async fn generateText(&mut self, prompt: &str) -> Response {
     self.logger.debug(&format!(
       "AI Service: Starting text generation with prompt length: {} characters",
@@ -64,7 +63,6 @@ impl AiService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "AI Service: Updating configuration from settings, selected AI: {}",
@@ -79,7 +77,6 @@ impl AiService {
     ));
   }
 
-  #[allow(non_snake_case)]
   pub fn getAiConfig(&self) -> &AiConfig {
     &self.config
   }

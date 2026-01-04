@@ -18,8 +18,8 @@ pub struct VlmLmStudioService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl VlmLmStudioService {
-  #[allow(non_snake_case)]
   pub fn new(config: VlmLmStudioConfig, logger: Logger) -> Self {
     VlmLmStudioService {
       client: Client::new(),
@@ -28,7 +28,6 @@ impl VlmLmStudioService {
     }
   }
 
-  #[allow(non_snake_case)]
   async fn generateWithImage(&self, prompt: &str, image_data: &str) -> Result<String, String> {
     self.logger.debug(&format!("VLM LM Studio Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
       prompt.len(), image_data.len()));

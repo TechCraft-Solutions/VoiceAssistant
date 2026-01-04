@@ -18,8 +18,8 @@ pub struct GrokService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl GrokService {
-  #[allow(non_snake_case)]
   pub fn new(config: GrokConfig, logger: Logger) -> Self {
     GrokService {
       client: Client::new(),
@@ -28,7 +28,6 @@ impl GrokService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
     self.logger.debug(&format!(
       "Grok Service: Starting text generation with prompt length: {} characters",

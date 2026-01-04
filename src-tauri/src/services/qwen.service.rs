@@ -18,8 +18,8 @@ pub struct QwenService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl QwenService {
-  #[allow(non_snake_case)]
   pub fn new(config: QwenConfig, logger: Logger) -> Self {
     QwenService {
       client: Client::new(),
@@ -28,7 +28,6 @@ impl QwenService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
     self.logger.debug(&format!(
       "Qwen Service: Starting text generation with prompt length: {} characters",

@@ -109,13 +109,12 @@ impl CommandRepository for FileCommandRepository {
   }
 }
 
+#[allow(non_snake_case)]
 impl FileCommandRepository {
-  #[allow(non_snake_case)]
   pub fn new(appHandle: AppHandle) -> Self {
     Self { appHandle }
   }
 
-  #[allow(non_snake_case)]
   fn createProgrammaticCommand(
     id: &str,
     name: &str,
@@ -143,7 +142,6 @@ impl FileCommandRepository {
     }
   }
 
-  #[allow(non_snake_case)]
   fn createEmotionCommand(
     id: &str,
     name: &str,
@@ -175,7 +173,6 @@ impl FileCommandRepository {
     }
   }
 
-  #[allow(non_snake_case)]
   fn getProgrammaticCommands() -> Vec<Command> {
     vec![
       Self::createProgrammaticCommand(
@@ -297,8 +294,8 @@ impl FileCommandRepository {
 pub struct OpenCommandExecutor;
 
 #[async_trait]
+#[allow(non_snake_case)]
 impl CommandExecutor for OpenCommandExecutor {
-  #[allow(non_snake_case)]
   async fn execute(
     &self,
     command: &Command,
@@ -353,8 +350,8 @@ impl CommandExecutor for OpenCommandExecutor {
 pub struct CloseCommandExecutor;
 
 #[async_trait]
+#[allow(non_snake_case)]
 impl CommandExecutor for CloseCommandExecutor {
-  #[allow(non_snake_case)]
   async fn execute(
     &self,
     command: &Command,
@@ -413,8 +410,8 @@ impl CommandExecutor for CloseCommandExecutor {
 pub struct OtherCommandExecutor;
 
 #[async_trait]
+#[allow(non_snake_case)]
 impl CommandExecutor for OtherCommandExecutor {
-  #[allow(non_snake_case)]
   async fn execute(
     &self,
     command: &Command,
@@ -464,8 +461,8 @@ impl CommandExecutor for OtherCommandExecutor {
 pub struct ProgrammaticCommandExecutor;
 
 #[async_trait]
+#[allow(non_snake_case)]
 impl CommandExecutor for ProgrammaticCommandExecutor {
-  #[allow(non_snake_case)]
   async fn execute(
     &self,
     command: &Command,
@@ -599,8 +596,8 @@ impl CommandValidator for CommandValidatorImpl {
   }
 }
 
+#[allow(non_snake_case)]
 impl CommandService {
-  #[allow(non_snake_case)]
   pub fn new(appHandle: AppHandle, logger: Logger) -> Self {
     let repository = Arc::new(FileCommandRepository::new(appHandle.clone()));
     let validator = Arc::new(CommandValidatorImpl);
@@ -633,7 +630,6 @@ impl CommandService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn initialize(&self) -> Result<(), String> {
     self
       .logger
@@ -651,7 +647,6 @@ impl CommandService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn executeCommandInternal(
     &self,
     command: &Command,
@@ -717,7 +712,6 @@ impl CommandService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn executeSpecificCommand(
     &self,
     command: &Command,
@@ -728,7 +722,6 @@ impl CommandService {
       .await
   }
 
-  #[allow(non_snake_case)]
   pub async fn executeMultipleCommands(
     &self,
     commands: &[Command],
@@ -748,7 +741,6 @@ impl CommandService {
     results
   }
 
-  #[allow(non_snake_case)]
   pub fn findCommandsByPhrases(
     &self,
     voiceInput: &str,
@@ -784,7 +776,6 @@ impl CommandService {
     (programmaticCommands, regularCommands)
   }
 
-  #[allow(non_snake_case)]
   fn matchesPhraseOptimized(&self, phrase: &str, voiceLower: &str) -> bool {
     if voiceLower.is_empty() || phrase.is_empty() {
       return false;
@@ -808,7 +799,6 @@ impl CommandService {
     }
   }
 
-  #[allow(non_snake_case)]
   fn applyMessageReplacementOptimized(
     &self,
     command: &mut Command,
@@ -826,7 +816,6 @@ impl CommandService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn addCommand(&self, mut command: Command) -> Result<Command, Vec<String>> {
     self.logger.debug(&format!(
       "Command Service: Adding new command '{}'",
@@ -870,7 +859,6 @@ impl CommandService {
     Ok(command)
   }
 
-  #[allow(non_snake_case)]
   pub async fn updateCommand(&self, updated_command: Command) -> Result<(), Vec<String>> {
     self.logger.debug(&format!(
       "Command Service: Updating command '{}' with ID {}",
@@ -921,7 +909,6 @@ impl CommandService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn deleteCommand(&self, commandId: &str) -> Result<(), String> {
     self.logger.debug(&format!(
       "Command Service: Deleting command with ID {}",
@@ -971,7 +958,6 @@ impl CommandService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn getCommands(&self) -> Vec<Command> {
     let commands = self.commandsCache.lock().unwrap().clone();
     self.logger.debug(&format!(
@@ -981,7 +967,6 @@ impl CommandService {
     commands
   }
 
-  #[allow(non_snake_case)]
   pub fn getCommandById(&self, id: &str) -> Option<Command> {
     self.logger.debug(&format!(
       "Command Service: Retrieving command with ID {}",
@@ -1013,7 +998,6 @@ impl CommandService {
     command
   }
 
-  #[allow(non_snake_case)]
   pub async fn reloadCommands(&self) -> Result<(), String> {
     self
       .logger
@@ -1036,7 +1020,6 @@ impl CommandService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   pub async fn validateCommand(&self, command: &Command) -> Result<(), Vec<String>> {
     self.logger.debug(&format!(
       "Command Service: Validating command '{}'",
@@ -1061,7 +1044,6 @@ impl CommandService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn saveAllCommands(&self, commands: Vec<Command>) -> Result<(), String> {
     self.logger.debug(&format!(
       "Command Service: Saving all {} commands",

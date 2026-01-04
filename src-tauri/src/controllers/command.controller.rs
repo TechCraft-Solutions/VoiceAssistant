@@ -21,8 +21,8 @@ pub struct CommandController {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl CommandController {
-  #[allow(non_snake_case)]
   pub fn new(commandService: Arc<Mutex<CommandService>>, logger: Logger) -> Self {
     Self {
       commandService,
@@ -30,7 +30,6 @@ impl CommandController {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn saveCommands(&self, _app: AppHandle, commands: Vec<Command>) -> Response<()> {
     self
       .logger
@@ -80,7 +79,6 @@ impl CommandController {
     Response::new(Status::Success, message, ())
   }
 
-  #[allow(non_snake_case)]
   pub async fn loadCommands(&self, _app: AppHandle) -> Response<Vec<Command>> {
     self.logger.debug("Controller: Loading commands");
 

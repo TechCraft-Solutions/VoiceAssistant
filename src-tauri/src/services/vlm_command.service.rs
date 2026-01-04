@@ -14,13 +14,12 @@ pub struct VlmCommandService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl VlmCommandService {
-  #[allow(non_snake_case)]
   pub fn new(app_handle: Option<AppHandle>, logger: Logger) -> Self {
     VlmCommandService { app_handle, logger }
   }
 
-  #[allow(non_snake_case)]
   pub async fn executeCommand(&self, command: &str) -> Response {
     self.logger.debug(&format!(
       "VLM Command Service: Starting command execution with input: {}",
@@ -88,7 +87,6 @@ impl VlmCommandService {
     }
   }
 
-  #[allow(non_snake_case)]
   fn extractCommand(&self, ai_response: &str) -> String {
     let lines: Vec<&str> = ai_response.lines().collect();
 
@@ -126,7 +124,6 @@ impl VlmCommandService {
     String::new()
   }
 
-  #[allow(non_snake_case)]
   async fn runCommand(&self, command: &str) -> Result<String, String> {
     let parts: Vec<&str> = command.split_whitespace().collect();
     if parts.is_empty() {

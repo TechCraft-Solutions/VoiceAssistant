@@ -26,8 +26,8 @@ pub struct SettingsService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl SettingsService {
-  #[allow(non_snake_case)]
   pub fn new(
     appHandle: AppHandle,
     voiceService: Arc<tokio::sync::Mutex<VoiceService>>,
@@ -48,7 +48,6 @@ impl SettingsService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn loadSettings(&self) -> Response<SettingsModel> {
     self
       .logger
@@ -76,7 +75,6 @@ impl SettingsService {
     response
   }
 
-  #[allow(non_snake_case)]
   pub async fn saveSettings(&self, settings: SettingsModel) -> Response<()> {
     self.logger.debug(&format!(
       "Service: Starting to save settings with theme: {}",
@@ -131,7 +129,6 @@ impl SettingsService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn updateServices(&self, settings: &SettingsModel, currentSettings: &SettingsModel) {
     let keys = settings.getKeys();
 

@@ -18,8 +18,8 @@ pub struct DeepseekService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl DeepseekService {
-  #[allow(non_snake_case)]
   pub fn new(config: DeepseekConfig, logger: Logger) -> Self {
     DeepseekService {
       client: Client::new(),
@@ -28,7 +28,6 @@ impl DeepseekService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
     self.logger.debug(&format!(
       "Deepseek Service: Starting text generation with prompt length: {} characters",

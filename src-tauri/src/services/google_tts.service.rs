@@ -19,8 +19,8 @@ pub struct GoogleTtsService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl GoogleTtsService {
-  #[allow(non_snake_case)]
   pub fn new(config: GoogleTtsConfig, logger: Logger) -> Self {
     GoogleTtsService {
       client: Client::new(),
@@ -29,7 +29,6 @@ impl GoogleTtsService {
     }
   }
 
-  #[allow(non_snake_case)]
   fn createWavHeader(dataLen: u32) -> Vec<u8> {
     let mut header = Vec::new();
     header.extend_from_slice(b"RIFF");
@@ -50,7 +49,6 @@ impl GoogleTtsService {
     header
   }
 
-  #[allow(non_snake_case)]
   pub async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
     self.logger.debug(&format!(
       "Google TTS Service: Starting text-to-speech with text length: {} characters, output: {}",
@@ -213,8 +211,8 @@ impl GoogleTtsService {
 }
 
 #[async_trait]
+#[allow(non_snake_case)]
 impl TtsServiceTrait for GoogleTtsService {
-  #[allow(non_snake_case)]
   async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
     self.textToSpeechFile(text, outputPath).await
   }

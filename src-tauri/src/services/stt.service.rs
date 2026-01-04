@@ -19,8 +19,8 @@ pub struct SttService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl SttService {
-  #[allow(non_snake_case)]
   pub fn new(config: SttConfig, voiceConfig: VoiceConfig, logger: Logger) -> Self {
     let mut service = SttService {
       config,
@@ -34,7 +34,6 @@ impl SttService {
     service
   }
 
-  #[allow(non_snake_case)]
   fn initializeService(&mut self) -> Result<(), String> {
     self.logger.debug(&format!(
       "STT Service: Initializing service for provider: {:?}, language: {:?}",
@@ -99,7 +98,6 @@ impl SttService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub async fn recognizeSpeech(&mut self, audioBytes: &[i16]) -> Result<String, String> {
     self.logger.debug(&format!(
       "STT Service: Starting speech recognition with {} audio samples",
@@ -139,7 +137,6 @@ impl SttService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     let oldProvider = self.config.selectedProvider.clone();
     let oldLanguage = self.voiceConfig.selectedLanguage.clone();
