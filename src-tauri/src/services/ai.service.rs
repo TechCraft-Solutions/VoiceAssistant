@@ -1,11 +1,11 @@
 /* models */
 use crate::models::{ai_config::AiConfig, response::Response, settings::SettingsModel};
 
-/* traits */
-use crate::traits::ai::AiServiceFactory;
-
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+
+/* traits */
+use crate::traits::ai::AiServiceFactory;
 
 #[allow(non_snake_case)]
 pub struct AiService {

@@ -6,11 +6,11 @@ use serde_json::Value;
 /* models */
 use crate::models::ai_config::OllamaConfig;
 
-/* traits */
-use crate::traits::ai::AiServiceTrait;
-
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+
+/* traits */
+use crate::traits::ai::AiServiceTrait;
 
 pub struct OllamaService {
   client: Client,

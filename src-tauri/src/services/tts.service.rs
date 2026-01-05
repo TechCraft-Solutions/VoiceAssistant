@@ -7,11 +7,11 @@ use tokio::time::{sleep, Duration};
 /* models */
 use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
 
-/* traits */
-use crate::traits::tts::TtsServiceFactory;
-
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+
+/* traits */
+use crate::traits::tts::TtsServiceFactory;
 
 #[allow(non_snake_case)]
 pub struct TtsService {

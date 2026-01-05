@@ -1,14 +1,14 @@
 /* sys lib */
 use async_trait::async_trait;
 
-/* traits */
-use crate::traits::stt::SttServiceTrait;
-
 /* models */
 use crate::models::voice_config::{Language, VoiceConfig};
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+
+/* traits */
+use crate::traits::stt::SttServiceTrait;
 
 #[cfg(feature = "vosk")]
 use vosk::{CompleteResult, Recognizer};

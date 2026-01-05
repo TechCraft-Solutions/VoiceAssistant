@@ -1,11 +1,11 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 
-/* helpers */
-use crate::helpers::debug_logger::Logger;
-
 /* models */
 use crate::models::response::Response;
+
+/* helpers */
+use crate::helpers::debug_logger::Logger;
 
 #[derive(Serialize, Deserialize, Debug)]
 struct DuckDuckGoResponse {

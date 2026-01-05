@@ -6,13 +6,6 @@ use std::sync::{
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
 
-/* helpers */
-use crate::helpers::{
-  audio_capture::{AudioCaptureHelper, AudioCaptureMode, AudioCaptureResult},
-  common::CommonHelper,
-  debug_logger::Logger,
-};
-
 /* models */
 use crate::models::{
   response::Response, response::Status, settings::SettingsModel, voice_config::VoiceConfig,
@@ -26,6 +19,13 @@ use crate::services::{
   vlm::VlmService,
   vlm_command::VlmCommandService,
   voice_helpers::{AudioProcessor, ContinuousSpeechProcessor},
+};
+
+/* helpers */
+use crate::helpers::{
+  audio_capture::{AudioCaptureHelper, AudioCaptureMode, AudioCaptureResult},
+  common::CommonHelper,
+  debug_logger::Logger,
 };
 
 #[derive(Debug, Clone)]

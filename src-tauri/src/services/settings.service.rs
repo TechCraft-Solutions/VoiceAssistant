@@ -3,9 +3,6 @@ use std::sync::Arc;
 use tauri::{async_runtime, AppHandle, Emitter, Manager};
 use tokio::sync::Mutex as TokioMutex;
 
-/* helpers */
-use crate::helpers::{debug_logger::Logger, file::FileHelper};
-
 /* models */
 use crate::models::{
   response::{Response, Status},
@@ -14,6 +11,9 @@ use crate::models::{
 
 /* services */
 use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
+
+/* helpers */
+use crate::helpers::{debug_logger::Logger, file::FileHelper};
 
 #[allow(non_snake_case)]
 pub struct SettingsService {

@@ -6,11 +6,11 @@ use tokio::process::Command;
 /* models */
 use crate::models::tts_config::LocalTtsConfig;
 
-/* traits */
-use crate::traits::tts::TtsServiceTrait;
-
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+
+/* traits */
+use crate::traits::tts::TtsServiceTrait;
 
 pub struct LocalTtsService {
   config: LocalTtsConfig,
