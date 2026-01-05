@@ -20,6 +20,7 @@ pub struct TtsService {
   audioCaptureActive: std::sync::atomic::AtomicBool,
   microphoneActive: std::sync::atomic::AtomicBool,
   lastPlaybackTime: std::sync::Mutex<Option<std::time::Instant>>,
+  currentPlayback: std::sync::Arc<std::sync::Mutex<Option<tokio::process::Child>>>,
 }
 
 #[allow(non_snake_case)]
@@ -31,6 +32,7 @@ impl TtsService {
       audioCaptureActive: std::sync::atomic::AtomicBool::new(false),
       microphoneActive: std::sync::atomic::AtomicBool::new(false),
       lastPlaybackTime: std::sync::Mutex::new(None),
+      currentPlayback: std::sync::Arc::new(std::sync::Mutex::new(None)),
     }
   }
 
@@ -181,72 +183,123 @@ impl TtsService {
         ))
         .spawn()
       {
-        Ok(mut child) => match child.wait().await {
-          Ok(status) if status.success() => {
-            self
-              .logger
-              .success("TTS Service: System audio playback completed");
-            Ok(())
+        Ok(child) => {
+          {
+            let mut playback = self.currentPlayback.lock().unwrap();
+            *playback = Some(child);
           }
-          Ok(status) => Err(format!(
-            "System audio command failed with status: {}",
-            status
-          )),
-          Err(e) => Err(format!("Failed to wait for audio command: {}", e)),
-        },
+          let logger = self.logger.clone();
+          let playback = self.currentPlayback.clone();
+          tokio::spawn(async move {
+            let child = {
+              let mut p = playback.lock().unwrap();
+              p.take()
+            };
+            if let Some(mut child) = child {
+              match child.wait().await {
+                Ok(status) if status.success() => {
+                  logger.success("TTS Service: System audio playback completed");
+                }
+                Ok(status) => {
+                  logger.error(&format!(
+                    "System audio command failed with status: {}",
+                    status
+                  ));
+                }
+                Err(e) => {
+                  logger.error(&format!("Failed to wait for audio command: {}", e));
+                }
+              }
+            }
+          });
+          Ok(())
+        }
         Err(e) => Err(format!("Failed to start system audio command: {}", e)),
       },
       "macos" => match tokio::process::Command::new("afplay").arg(path).spawn() {
-        Ok(mut child) => match child.wait().await {
-          Ok(status) if status.success() => {
-            self
-              .logger
-              .success("TTS Service: System audio playback completed");
-            Ok(())
+        Ok(child) => {
+          {
+            let mut playback = self.currentPlayback.lock().unwrap();
+            *playback = Some(child);
           }
-          Ok(status) => Err(format!(
-            "System audio command failed with status: {}",
-            status
-          )),
-          Err(e) => Err(format!("Failed to wait for audio command: {}", e)),
-        },
+          let logger = self.logger.clone();
+          let playback = self.currentPlayback.clone();
+          tokio::spawn(async move {
+            let child = {
+              let mut p = playback.lock().unwrap();
+              p.take()
+            };
+            if let Some(mut child) = child {
+              match child.wait().await {
+                Ok(status) if status.success() => {
+                  logger.success("TTS Service: System audio playback completed");
+                }
+                Ok(status) => {
+                  logger.error(&format!(
+                    "System audio command failed with status: {}",
+                    status
+                  ));
+                }
+                Err(e) => {
+                  logger.error(&format!("Failed to wait for audio command: {}", e));
+                }
+              }
+            }
+          });
+          Ok(())
+        }
         Err(e) => Err(format!("Failed to start system audio command: {}", e)),
       },
       "linux" => {
         let commands = vec![
           ("paplay", vec![path.to_string()]),
           ("aplay", vec![path.to_string()]),
-          ("mpg123", vec![path.to_string()]),
-          ("play", vec![path.to_string()]),
-          ("mplayer", vec![path.to_string()]),
           (
             "cvlc",
             vec!["--play-and-exit".to_string(), path.to_string()],
           ),
+          ("play", vec![path.to_string()]),
+          ("mpg123", vec![path.to_string()]),
+          ("mplayer", vec![path.to_string()]),
         ];
 
         let mut lastError = String::new();
         for (cmd, args) in commands {
           match tokio::process::Command::new(cmd).args(&args).spawn() {
-            Ok(mut child) => match child.wait().await {
-              Ok(status) if status.success() => {
-                self
-                  .logger
-                  .debug(&format!("TTS Service: Using {} to play audio", cmd));
-                self
-                  .logger
-                  .success("TTS Service: System audio playback completed");
-                return Ok(());
+            Ok(child) => {
+              self
+                .logger
+                .debug(&format!("TTS Service: Using {} to play audio", cmd));
+              {
+                let mut playback = self.currentPlayback.lock().unwrap();
+                *playback = Some(child);
               }
-              Ok(status) => {
-                lastError = format!("{} failed with status: {}", cmd, status);
-                continue;
-              }
-              Err(e) => {
-                lastError = format!("Failed to wait for {}: {}", cmd, e);
-                continue;
-              }
-            },
+              let logger = self.logger.clone();
+              let playback = self.currentPlayback.clone();
+              tokio::spawn(async move {
+                let child = {
+                  let mut p = playback.lock().unwrap();
+                  p.take()
+                };
+                if let Some(mut child) = child {
+                  match child.wait().await {
+                    Ok(status) if status.success() => {
+                      logger.success("TTS Service: System audio playback completed");
+                    }
+                    Ok(status) => {
+                      logger.error(&format!(
+                        "System audio command failed with status: {}",
+                        status
+                      ));
+                    }
+                    Err(e) => {
+                      logger.error(&format!("Failed to wait for audio command: {}", e));
+                    }
+                  }
+                }
+              });
+              return Ok(());
+            }
             Err(e) => {
               lastError = format!("{}: {}", cmd, e);
               continue;
@@ -272,7 +325,7 @@ impl TtsService {
       data.len()
     ));
 
-    self.stopSpeech();
+    self.stopSpeech().await;
 
     match typeSpeak {
       "file" => match self.playAudioFile(data).await {
@@ -371,10 +424,37 @@ impl TtsService {
     }
   }
 
-  pub fn stopSpeech(&self) {
-    self
-      .logger
-      .debug("TTS Service: Stopping speech - not supported with system commands");
+  pub async fn stopSpeech(&self) {
+    self.logger.debug("TTS Service: Stopping speech");
+    let playback = self.currentPlayback.clone();
+    let childOpt = {
+      let mut p = playback.lock().unwrap();
+      p.take()
+    };
+    if let Some(mut child) = childOpt {
+      self
+        .logger
+        .debug("TTS Service: Killing audio playback process");
+      let _ = child.kill().await;
+      let _ = child.wait().await;
+      self
+        .logger
+        .debug("TTS Service: Killed ongoing audio playback");
+    } else {
+      self
+        .logger
+        .debug("TTS Service: No ongoing audio playback to stop");
+    }
+
+    if std::env::consts::OS == "linux" {
+      self
+        .logger
+        .debug("TTS Service: Killing any remaining paplay processes");
+      let _ = tokio::process::Command::new("pkill")
+        .arg("-f")
+        .arg("paplay")
+        .spawn();
+    }
   }
 
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
