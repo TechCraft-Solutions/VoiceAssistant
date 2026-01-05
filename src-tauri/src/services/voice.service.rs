@@ -251,7 +251,7 @@ impl VoiceService {
 
     if let Some(ttsService) = &self.ttsService {
       let tts = ttsService.lock().await;
-      tts.stopSpeech();
+      tts.stopSpeech().await;
       tts.setAppAudioCaptureActive(false);
       tts.setMicrophoneActive(false);
     }
@@ -378,8 +378,14 @@ impl VoiceService {
             std::sync::atomic::AtomicU32::new(0);
           let counter = APP_AUDIO_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
-          let hasAudio = applicationData.iter().any(|&sample| sample.abs() > 1);
-          let maxSample = applicationData.iter().map(|&s| s.abs()).max().unwrap_or(0);
+          let hasAudio = applicationData
+            .iter()
+            .any(|&sample| (sample as i32).abs() > 1);
+          let maxSample = applicationData
+            .iter()
+            .map(|&s| (s as i32).abs())
+            .max()
+            .unwrap_or(0);
 
           if counter % 500 == 0 {
             loggerClone.debug(&format!("🔊 Processing application audio data for speech recognition - samples: {}, hasAudio: {}, maxSample: {}", applicationData.len(), hasAudio, maxSample));
@@ -622,7 +628,12 @@ impl VoiceService {
         return Ok(());
       }
       "programmatic-stop-speech" => {
-        ttsService.lock().await.stopSpeech();
+        ttsService.lock().await.stopSpeech().await;
+        ttsService
+          .lock()
+          .await
+          .playAudioFile("audio/roger_that.wav")
+          .await?;
         logger.debug("Speech stopped successfully");
         return Ok(());
       }
@@ -777,17 +788,17 @@ impl VoiceService {
       let mut aiLock = aiServiceClone.lock().await;
       let response = aiLock.generateText(&userQuery).await;
 
-        if let Response {
-          status: Status::Success,
-          data,
-          ..
-        } = response
-        {
-          if let Some(textResponse) = data.as_str() {
-            let _ = appHandleClone.emit(
-              "ChatMessage",
-              serde_json::json!({"type": "response", "text": textResponse}),
-            );
+      if let Response {
+        status: Status::Success,
+        data,
+        ..
+      } = response
+      {
+        if let Some(textResponse) = data.as_str() {
+          let _ = appHandleClone.emit(
+            "ChatMessage",
+            serde_json::json!({"type": "response", "text": textResponse}),
+          );
 
           if VOICE_ENABLED.load(Ordering::SeqCst) {
             let cleanedText = CommonHelper::cleanMarkdownForTts(textResponse);
