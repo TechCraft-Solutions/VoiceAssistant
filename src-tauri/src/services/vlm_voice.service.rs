@@ -64,7 +64,7 @@ pub struct VlmVoiceService {
   logger: Logger,
 }
 
-impl VlmVoiceService {
+#[allow(non_snake_case)]
   #[allow(non_snake_case)]
   pub fn new(
     config: VoiceConfig,
@@ -91,7 +91,6 @@ impl VlmVoiceService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn setServices(
     &mut self,
     appHandle: AppHandle,
@@ -105,7 +104,6 @@ impl VlmVoiceService {
     self.vlmCommandService = Some(vlmCommandService);
   }
 
-  #[allow(non_snake_case)]
   pub async fn setVlmCaptureState(&self, windowId: Option<u32>, captureMode: CaptureMode) {
     self.logger.debug(&format!(
       "VLM Voice Service: Setting VLM capture state, windowId: {:?}, captureMode: {:?}",
@@ -122,12 +120,10 @@ impl VlmVoiceService {
     ));
   }
 
-  #[allow(non_snake_case)]
   pub async fn getVlmCaptureState(&self) -> VlmCaptureState {
     self.vlmCaptureState.lock().await.clone()
   }
 
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "VLM Voice Service: Updating configuration from settings, selected language: {}, wake word: {}",
@@ -142,7 +138,6 @@ impl VlmVoiceService {
     ));
   }
 
-  #[allow(non_snake_case)]
   pub async fn startRecognition(&mut self) -> Response {
     self.logger.debug("Starting VLM voice recognition");
 
@@ -237,7 +232,6 @@ impl VlmVoiceService {
     )
   }
 
-  #[allow(non_snake_case)]
   pub async fn stopRecognition(&mut self) -> Response {
     self.logger.debug("Stopping VLM voice recognition");
 
@@ -266,7 +260,6 @@ impl VlmVoiceService {
     )
   }
 
-  #[allow(non_snake_case)]
   async fn processAudioStream(
     listening: Arc<AtomicBool>,
     appHandle: AppHandle,
@@ -363,7 +356,6 @@ impl VlmVoiceService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn handleRecognizedText(
     text: &str,
     config: &VoiceConfig,
@@ -407,7 +399,6 @@ impl VlmVoiceService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn processVlmChatMode(
     text: &str,
     config: &VoiceConfig,
@@ -446,7 +437,6 @@ impl VlmVoiceService {
     .await
   }
 
-  #[allow(non_snake_case)]
   async fn handleVlmChatProgrammaticCommands(
     text: &str,
     config: &VoiceConfig,
@@ -521,7 +511,6 @@ impl VlmVoiceService {
     Ok(false)
   }
 
-  #[allow(non_snake_case)]
   async fn processVlmChatQuery(
     text: &str,
     vlmService: &Arc<TokioMutex<VlmService>>,
@@ -564,9 +553,7 @@ impl VlmVoiceService {
         Status::Error => {
           eprintln!("VLM query failed: {}", response.message);
         }
-        _ => {
-          // Handle other statuses if needed
-        }
+        _ => {}
       }
     });
 
