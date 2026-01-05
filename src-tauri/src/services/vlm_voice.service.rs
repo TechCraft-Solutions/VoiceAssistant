@@ -65,7 +65,7 @@ pub struct VlmVoiceService {
 }
 
 #[allow(non_snake_case)]
-  #[allow(non_snake_case)]
+impl VlmVoiceService {
   pub fn new(
     config: VoiceConfig,
     commandService: Arc<TokioMutex<CommandService>>,
@@ -86,7 +86,7 @@ pub struct VlmVoiceService {
         windowId: None,
         captureMode: CaptureMode::EntireScreen,
       })),
-      audioProcessor: ContinuousSpeechProcessor::new_with_source(16000, true, false), // VLM is microphone-only
+      audioProcessor: ContinuousSpeechProcessor::newWithSource(16000, true, false),
       logger,
     }
   }
@@ -168,8 +168,10 @@ pub struct VlmVoiceService {
 
     if let Some(ttsService) = &self.ttsService {
       let tts = ttsService.lock().await;
-      tts.setAppAudioCaptureActive(false); // VLM uses microphone only, so no app audio capture
-      tts.setMicrophoneActive(true); // VLM uses microphone
+      tts.setAppAudioCaptureActive(false);
+      tts.setMicrophoneActive(true);
+
+      let _ = tts.playAudioFile("audio/ready_vlm_commands.wav").await;
     }
 
     let _ = self.appHandle.as_ref().unwrap().emit(
@@ -240,7 +242,7 @@ pub struct VlmVoiceService {
 
     if let Some(ttsService) = &self.ttsService {
       let tts = ttsService.lock().await;
-      tts.stopSpeech();
+      tts.stopSpeech().await;
       tts.setAppAudioCaptureActive(false);
       tts.setMicrophoneActive(false);
     }
@@ -287,23 +289,14 @@ pub struct VlmVoiceService {
     loggerClone.debug("VLM audio recognition started");
 
     let mut state = initialState;
-    let mut audioProcessor = ContinuousSpeechProcessor::new_with_source(16000, true, false); // VLM is microphone-only
+    let mut audioProcessor = ContinuousSpeechProcessor::newWithSource(16000, true, false);
 
     while listening.load(Ordering::SeqCst) {
       if let Ok(audioResult) = audioRx.try_recv() {
-        let isCommandMode = matches!(state, VlmVoiceState::VlmStandby | VlmVoiceState::VlmChat);
+        let isCommandMode = matches!(state, VlmVoiceState::VlmStandby);
         audioProcessor.setMode(isCommandMode);
 
         if let Some(microphoneData) = audioResult.microphoneData {
-          let shouldSkip = {
-            let tts_locked = ttsService.lock().await;
-            tts_locked.shouldIgnoreMicrophoneInput()
-          };
-
-          if shouldSkip {
-            continue;
-          }
-
           match audioProcessor.processAudioChunk(&microphoneData).await {
             Ok(Some(processedAudio)) => {
               let mut stt = sttService.lock().await;
@@ -374,9 +367,14 @@ pub struct VlmVoiceService {
       VlmVoiceState::VlmStandby => {
         if textLower.contains(&config.wakeWord.to_lowercase()) {
           *state = VlmVoiceState::VlmChat;
-          if let Ok(tts) = ttsService.try_lock() {
-            let _ = tts.playAudioFile("audio/switching_vlm_chat.wav").await;
-          }
+          let tts = ttsService.clone();
+          tokio::spawn(async move {
+            let tts_locked = tts.lock().await;
+            let _ = tts_locked
+              .playAudioFile("audio/switching_vlm_chat.wav")
+              .await;
+          });
+          return Ok(());
         }
       }
       VlmVoiceState::VlmChat => {
@@ -462,33 +460,42 @@ pub struct VlmVoiceService {
                   "VlmVoskStateChanged",
                   serde_json::json!({"isListening": false}),
                 );
-                if let Ok(tts) = ttsService.try_lock() {
-                  let _ = tts.playAudioFile("audio/stop_listening.wav").await;
-                }
+                let ttsClone = ttsService.clone();
+                tokio::spawn(async move {
+                  if let Ok(tts) = ttsClone.try_lock() {
+                    let _ = tts.playAudioFile("audio/stop_listening.wav").await;
+                  }
+                });
                 return Ok(true);
               }
               "programmatic-switch-to-normal-mode" => {
                 logger.debug("Switching to normal voice mode");
                 *state = VlmVoiceState::VlmStandby;
                 let _ = appHandle.emit("SwitchToNormalMode", serde_json::json!({}));
-                if let Ok(tts) = ttsService.try_lock() {
-                  let _ = tts.playAudioFile("audio/switching_chat.wav").await;
-                }
+                let ttsClone = ttsService.clone();
+                tokio::spawn(async move {
+                  if let Ok(tts) = ttsClone.try_lock() {
+                    let _ = tts.playAudioFile("audio/switching_chat.wav").await;
+                  }
+                });
                 return Ok(true);
               }
               "programmatic-stop-speech" => {
                 logger.debug("Stopping VLM speech");
                 if let Ok(tts) = ttsService.try_lock() {
-                  tts.stopSpeech();
+                  tts.stopSpeech().await;
                 }
                 return Ok(true);
               }
               "programmatic-exit-vlm-chat" => {
                 logger.debug("Exiting VLM chat mode");
                 *state = VlmVoiceState::VlmStandby;
-                if let Ok(tts) = ttsService.try_lock() {
-                  let _ = tts.playAudioFile("audio/exit_vlm_chat.wav").await;
-                }
+                let ttsClone = ttsService.clone();
+                tokio::spawn(async move {
+                  if let Ok(tts) = ttsClone.try_lock() {
+                    let _ = tts.playAudioFile("audio/exit_vlm_chat.wav").await;
+                  }
+                });
                 return Ok(true);
               }
               "programmatic-stop" => {
