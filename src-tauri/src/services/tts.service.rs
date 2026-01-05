@@ -169,11 +169,6 @@ impl TtsService {
       *last_time = Some(std::time::Instant::now());
     }
 
-    if self.isAppAudioCaptureActive() && !self.isMicrophoneActive() {
-      self.logger.debug(&format!("TTS Service: Skipping audio playback '{}' because application audio capture is active but microphone is not (preventing feedback)", path));
-      return Ok(());
-    }
-
     match std::env::consts::OS {
       "windows" => match tokio::process::Command::new("powershell")
         .arg("-c")
