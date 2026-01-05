@@ -1,6 +1,6 @@
 /* sys lib */
 use tauri::Emitter;
-use tokio::time::{Duration, Instant};
+use tokio::time::Duration;
 
 /* models */
 use crate::models::voice_config::VoiceConfig;
@@ -15,96 +15,105 @@ pub trait AudioProcessor: Send + Sync {
   fn reset(&mut self);
 }
 
+#[derive(Clone)]
 #[allow(non_snake_case)]
 pub struct ContinuousSpeechProcessor {
   audioBuffer: Vec<i16>,
-  silenceThreshold: f32,
   minAudioLength: usize,
   maxAudioLength: usize,
-  silenceDuration: Duration,
-  lastAudioTime: Instant,
   isCommandMode: bool,
+  isWakeWordMode: bool,
+  isApplicationOnly: bool,
 }
 
+#[allow(non_snake_case)]
 impl ContinuousSpeechProcessor {
-  #[allow(non_snake_case)]
   pub fn new(sampleRate: u32, isCommandMode: bool) -> Self {
-    let (silenceDuration, maxAudioLength) = if isCommandMode {
-      (Duration::from_millis(500), (sampleRate * 4) as usize)
-    } else {
-      (Duration::from_millis(1000), (sampleRate * 15) as usize)
-    };
+    Self::newWithSource(sampleRate, isCommandMode, false)
+  }
 
-    Self {
+  pub fn newWithSource(sampleRate: u32, isCommandMode: bool, isApplicationOnly: bool) -> Self {
+    Self::newWithModes(sampleRate, isCommandMode, false, isApplicationOnly)
+  }
+
+  pub fn newWithModes(
+    sampleRate: u32,
+    isCommandMode: bool,
+    isWakeWordMode: bool,
+    isApplicationOnly: bool,
+  ) -> Self {
+    let maxAudioLength = (sampleRate * 5) as usize;
+    let minAudioLength = (sampleRate / 5) as usize;
+
+    ContinuousSpeechProcessor {
       audioBuffer: Vec::new(),
-      silenceThreshold: 0.01,
-      minAudioLength: (sampleRate / 6) as usize,
+      minAudioLength,
       maxAudioLength,
-      silenceDuration,
-      lastAudioTime: Instant::now(),
       isCommandMode,
+      isWakeWordMode,
+      isApplicationOnly,
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn setMode(&mut self, isCommandMode: bool) {
-    if self.isCommandMode != isCommandMode {
+    self.setModes(isCommandMode, false);
+  }
+
+  pub fn setApplicationOnly(&mut self, isApplicationOnly: bool) {
+    self.isApplicationOnly = isApplicationOnly;
+  }
+
+  pub fn setModes(&mut self, isCommandMode: bool, isWakeWordMode: bool) {
+    if self.isCommandMode != isCommandMode || self.isWakeWordMode != isWakeWordMode {
       self.isCommandMode = isCommandMode;
+      self.isWakeWordMode = isWakeWordMode;
       let sampleRate = 16000u32;
 
-      let (silenceDuration, maxAudioLength) = if isCommandMode {
-        (Duration::from_millis(500), (sampleRate * 4) as usize)
-      } else {
-        (Duration::from_millis(1000), (sampleRate * 15) as usize)
-      };
-
-      self.silenceDuration = silenceDuration;
-      self.maxAudioLength = maxAudioLength;
+      self.maxAudioLength = (sampleRate * 5) as usize;
+      self.minAudioLength = (16000 / 5) as usize;
     }
   }
 
-  #[allow(non_snake_case)]
-  fn isSilent(&self, audioChunk: &[i16]) -> bool {
-    let sumSquares: f64 = audioChunk.iter().map(|&s| (s as f64).powi(2)).sum();
-    let rms = (sumSquares / audioChunk.len() as f64).sqrt();
-    let normalizedRms = rms / i16::MAX as f64;
-    normalizedRms < self.silenceThreshold as f64
-  }
-
-  #[allow(non_snake_case)]
   pub fn addAudioChunk(&mut self, audioChunk: &[i16]) -> Option<&[i16]> {
-    let isCurrentChunkSilent = self.isSilent(audioChunk);
-
-    if !isCurrentChunkSilent {
-      self.lastAudioTime = Instant::now();
+    static BUFFER_DEBUG_COUNTER: std::sync::atomic::AtomicU32 =
+      std::sync::atomic::AtomicU32::new(0);
+    let bufferCounter = BUFFER_DEBUG_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if bufferCounter % 100 == 0 {
+      println!(
+        "📊 Audio buffer status: len={}, minLength={}, maxLength={}",
+        self.audioBuffer.len(),
+        self.minAudioLength,
+        self.maxAudioLength
+      );
     }
 
     self.audioBuffer.extend_from_slice(audioChunk);
 
-    if self.audioBuffer.len() >= self.minAudioLength
-      && self.lastAudioTime.elapsed() >= self.silenceDuration
-    {
-      Some(&self.audioBuffer)
-    } else if self.audioBuffer.len() >= self.maxAudioLength {
-      Some(&self.audioBuffer)
-    } else {
-      None
+    if self.audioBuffer.len() >= self.maxAudioLength {
+      println!(
+        "⏰ Max length reached: buffer length {} >= max {}",
+        self.audioBuffer.len(),
+        self.maxAudioLength
+      );
+      return Some(&self.audioBuffer);
     }
+
+    None
   }
 
-  #[allow(non_snake_case)]
   pub fn clearBuffer(&mut self) {
     self.audioBuffer.clear();
-    self.lastAudioTime = Instant::now();
   }
 }
 
 #[async_trait::async_trait]
+#[allow(non_snake_case)]
 impl AudioProcessor for ContinuousSpeechProcessor {
-  #[allow(non_snake_case)]
   async fn processAudioChunk(&mut self, audioData: &[i16]) -> Result<Option<Vec<i16>>, String> {
     if let Some(processedAudio) = self.addAudioChunk(audioData) {
-      let audioBuffer = processedAudio.to_vec();
+      let mut audioBuffer = processedAudio.to_vec();
+
+      audioBuffer = normalizeAudioChunk(&audioBuffer);
       self.clearBuffer();
       Ok(Some(audioBuffer))
     } else {
@@ -115,6 +124,34 @@ impl AudioProcessor for ContinuousSpeechProcessor {
   fn reset(&mut self) {
     self.clearBuffer();
   }
+}
+
+#[allow(non_snake_case)]
+pub fn normalizeAudioChunk(audioData: &[i16]) -> Vec<i16> {
+  if audioData.is_empty() {
+    return Vec::new();
+  }
+
+  let maxAbs: i32 = audioData
+    .iter()
+    .map(|&s| (s as i32).abs())
+    .max()
+    .unwrap_or(1);
+
+  if maxAbs > (i16::MAX as f32 * 0.8) as i32 {
+    return audioData.to_vec();
+  }
+
+  let normalizationFactor = i16::MAX as f32 / maxAbs as f32;
+
+  let mut normalized = Vec::with_capacity(audioData.len());
+  for &sample in audioData {
+    let normalizedSample =
+      (sample as f32 * normalizationFactor).clamp(i16::MIN as f32, i16::MAX as f32) as i16;
+    normalized.push(normalizedSample);
+  }
+
+  normalized
 }
 
 #[allow(non_snake_case)]
