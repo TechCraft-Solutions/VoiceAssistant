@@ -1,4 +1,5 @@
 /* sys lib */
+use lazy_static::lazy_static;
 use std::sync::{
   atomic::{AtomicBool, Ordering},
   Arc,
@@ -6,6 +7,10 @@ use std::sync::{
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
 use tokio::time::{Duration, Instant};
+
+lazy_static! {
+  pub static ref VOICE_ENABLED: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
+}
 
 /* helpers */
 use crate::helpers::{
@@ -32,8 +37,6 @@ use crate::services::{
   ai::AiService, command::CommandExecutionContext, command::CommandService, search::SearchService,
   stt::SttService, tts::TtsService,
 };
-
-static AI_CANCEL_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone)]
 pub enum VoiceState {
@@ -75,7 +78,7 @@ impl VoiceService {
       commandService: Some(commandService),
       searchService: None,
       sttService: Some(sttService),
-      audioProcessor: ContinuousSpeechProcessor::new(16000, true),
+      audioProcessor: ContinuousSpeechProcessor::newWithModes(16000, false, true, false),
       logger,
     }
   }
@@ -182,6 +185,7 @@ impl VoiceService {
     let aiService = self.aiService.as_ref().unwrap().clone();
     let commandService = self.commandService.as_ref().unwrap().clone();
     let searchService = self.searchService.as_ref().unwrap().clone();
+    let audioProcessor = self.audioProcessor.clone();
 
     let loggerClone = self.logger.clone();
 
@@ -206,6 +210,7 @@ impl VoiceService {
           initialState,
           listenToAppAudio,
           microphoneEnabled,
+          audioProcessor,
           loggerClone.clone(),
         )
         .await
@@ -278,6 +283,7 @@ impl VoiceService {
     initialState: VoiceState,
     listenToAppAudio: bool,
     microphoneEnabled: bool,
+    mut audioProcessor: ContinuousSpeechProcessor,
     logger: Logger,
   ) -> Result<(), String> {
     let loggerClone = logger.clone();
@@ -318,24 +324,16 @@ impl VoiceService {
 
     let mut state = initialState;
     let isApplicationOnly = listenToAppAudio && !microphoneEnabled;
-    let mut audioProcessor =
-      ContinuousSpeechProcessor::new_with_source(16000, true, isApplicationOnly);
+    audioProcessor.setApplicationOnly(isApplicationOnly);
+    audioProcessor.setModes(false, true);
 
     while listening.load(Ordering::SeqCst) {
       if let Ok(audioResult) = audioRx.try_recv() {
-        let isCommandMode = matches!(state, VoiceState::Standby | VoiceState::WaitingCommand(_));
-        audioProcessor.setMode(isCommandMode);
+        let isCommandMode = matches!(state, VoiceState::WaitingCommand(_));
+        let isWakeWordMode = matches!(state, VoiceState::Standby);
+        audioProcessor.setModes(isCommandMode, isWakeWordMode);
 
         if let Some(microphoneData) = audioResult.microphoneData {
-          let shouldSkip = {
-            let ttsLocked = ttsService.lock().await;
-            ttsLocked.shouldIgnoreMicrophoneInput()
-          };
-
-          if shouldSkip {
-            continue;
-          }
-
           match audioProcessor.processAudioChunk(&microphoneData).await {
             Ok(Some(processedAudio)) => {
               let mut stt = sttService.lock().await;
