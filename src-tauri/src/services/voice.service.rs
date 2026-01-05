@@ -57,8 +57,8 @@ pub struct VoiceService {
   logger: Logger,
 }
 
+#[allow(non_snake_case)]
 impl VoiceService {
-  #[allow(non_snake_case)]
   pub fn new(
     config: VoiceConfig,
     commandService: Arc<TokioMutex<CommandService>>,
@@ -80,7 +80,6 @@ impl VoiceService {
     }
   }
 
-  #[allow(non_snake_case)]
   pub fn setServices(
     &mut self,
     appHandle: AppHandle,
@@ -94,12 +93,10 @@ impl VoiceService {
     self.searchService = Some(searchService);
   }
 
-  #[allow(non_snake_case)]
   pub fn isListening(&self) -> bool {
     self.listening.load(Ordering::SeqCst)
   }
 
-  #[allow(non_snake_case)]
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "Voice Service: Updating configuration from settings, selected language: {}, wake word: {}",
@@ -127,7 +124,6 @@ impl VoiceService {
     ));
   }
 
-  #[allow(non_snake_case)]
   pub async fn startRecognition(
     &mut self,
     listenToAppAudio: bool,
@@ -163,7 +159,6 @@ impl VoiceService {
       return Response::error("Services not initialized".to_string());
     }
 
-    AI_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
     self.listening.store(true, Ordering::SeqCst);
     self.audioProcessor.reset();
 
@@ -242,7 +237,6 @@ impl VoiceService {
     )
   }
 
-  #[allow(non_snake_case)]
   pub async fn stopRecognition(&mut self) -> Response {
     self.logger.debug("Stopping voice recognition");
 
@@ -272,7 +266,6 @@ impl VoiceService {
     )
   }
 
-  #[allow(non_snake_case)]
   async fn processAudioStream(
     listening: Arc<AtomicBool>,
     appHandle: AppHandle,
@@ -381,6 +374,7 @@ impl VoiceService {
             }
           }
         }
+
         if let Some(applicationData) = audioResult.applicationData {
           static APP_AUDIO_COUNTER: std::sync::atomic::AtomicU32 =
             std::sync::atomic::AtomicU32::new(0);
@@ -450,7 +444,6 @@ impl VoiceService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn handleRecognizedText(
     text: &str,
     config: &VoiceConfig,
@@ -530,7 +523,6 @@ impl VoiceService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn processCommandMode(
     text: &str,
     config: &VoiceConfig,
@@ -597,7 +589,6 @@ impl VoiceService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn executeProgrammaticCommand(
     command: Command,
     state: &mut VoiceState,
@@ -647,7 +638,7 @@ impl VoiceService {
         return Ok(());
       }
       "programmatic-stop-ai" => {
-        AI_CANCEL_REQUESTED.store(true, Ordering::SeqCst);
+        VOICE_ENABLED.store(false, Ordering::SeqCst);
         ttsService
           .lock()
           .await
@@ -681,7 +672,6 @@ impl VoiceService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn executeRegularCommands(
     commands: Vec<Command>,
     context: &CommandExecutionContext,
@@ -710,7 +700,6 @@ impl VoiceService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn processSearchMode(
     query: &str,
     searchService: &Arc<TokioMutex<SearchService>>,
@@ -737,7 +726,6 @@ impl VoiceService {
     Ok(())
   }
 
-  #[allow(non_snake_case)]
   async fn processChatMode(
     text: &str,
     config: &VoiceConfig,
@@ -777,8 +765,6 @@ impl VoiceService {
       .await?;
     }
 
-    AI_CANCEL_REQUESTED.store(false, Ordering::SeqCst);
-
     let _ = appHandle.emit(
       "ChatMessage",
       serde_json::json!({"type": "request", "text": text}),
@@ -793,7 +779,6 @@ impl VoiceService {
       let mut aiLock = aiServiceClone.lock().await;
       let response = aiLock.generateText(&userQuery).await;
 
-      if !AI_CANCEL_REQUESTED.load(Ordering::SeqCst) {
         if let Response {
           status: Status::Success,
           data,
@@ -806,6 +791,7 @@ impl VoiceService {
               serde_json::json!({"type": "response", "text": textResponse}),
             );
 
+          if VOICE_ENABLED.load(Ordering::SeqCst) {
             let cleanedText = CommonHelper::cleanMarkdownForTts(textResponse);
             let mut ttsLock = ttsServiceClone.lock().await;
             let _ = ttsLock.speak(&cleanedText, "text").await;
