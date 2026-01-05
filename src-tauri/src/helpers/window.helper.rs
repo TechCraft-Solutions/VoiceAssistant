@@ -525,7 +525,7 @@ impl WindowHelper {
     Ok(title)
   }
 
-  fn deduplicateWindows(mut windows: Vec<WindowInfo>) -> Result<Vec<WindowInfo>, String> {
+  fn deduplicateWindows(windows: Vec<WindowInfo>) -> Result<Vec<WindowInfo>, String> {
     use std::collections::HashMap;
     let mut appWindows: HashMap<String, Vec<WindowInfo>> = HashMap::new();
 
@@ -537,7 +537,7 @@ impl WindowHelper {
     }
 
     let mut result = Vec::new();
-    for (_app, mut app_wins) in appWindows {
+    for (_app, app_wins) in appWindows {
       if let Some(best) = Self::selectBestWindowInfo(app_wins) {
         result.push(best);
       }
