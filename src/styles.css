@@ -745,27 +745,27 @@ mat-icon {
 
 .debug-log-entry.debug,
 .debug-color {
-  @apply text-cyan-300;
+  @apply text-cyan-500 dark:text-cyan-400;
 }
 
 .debug-log-entry.info,
 .info-color {
-  @apply text-blue-500;
+  @apply text-blue-600 dark:text-blue-400;
 }
 
 .debug-log-entry.warn,
 .warn-color {
-  @apply text-yellow-500;
+  @apply text-amber-600 dark:text-yellow-400;
 }
 
 .debug-log-entry.error,
 .error-color {
-  @apply text-red-500;
+  @apply text-red-600 dark:text-red-400;
 }
 
 .debug-log-entry.success,
 .success-color {
-  @apply text-green-500;
+  @apply text-green-600 dark:text-green-400;
 }
 
 .debug-hidden {
@@ -773,7 +773,7 @@ mat-icon {
 }
 
 .debug-log-timestamp {
-  @apply w-20 shrink-0 text-gray-600 dark:text-gray-300;
+  @apply w-20 shrink-0 text-gray-700 dark:text-gray-300;
 }
 
 .debug-log-level {
@@ -781,5 +781,5 @@ mat-icon {
 }
 
 .debug-log-message {
-  @apply flex-1;
+  @apply flex-1 text-gray-900 dark:text-gray-100;
 }
