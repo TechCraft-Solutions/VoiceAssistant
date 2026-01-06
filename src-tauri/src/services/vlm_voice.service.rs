@@ -1,10 +1,15 @@
 /* sys lib */
+use lazy_static::lazy_static;
 use std::sync::{
   atomic::{AtomicBool, Ordering},
   Arc,
 };
 use tauri::{AppHandle, Emitter};
 use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
+
+lazy_static! {
+  pub static ref VLM_VOICE_ENABLED: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
+}
 
 /* models */
 use crate::models::{
@@ -165,6 +170,8 @@ impl VlmVoiceService {
 
     self.listening.store(true, Ordering::SeqCst);
     self.audioProcessor.reset();
+
+    VLM_VOICE_ENABLED.store(true, Ordering::SeqCst);
 
     if let Some(ttsService) = &self.ttsService {
       let tts = ttsService.lock().await;
@@ -369,8 +376,8 @@ impl VlmVoiceService {
           *state = VlmVoiceState::VlmChat;
           let tts = ttsService.clone();
           tokio::spawn(async move {
-            let tts_locked = tts.lock().await;
-            let _ = tts_locked
+            let ttsLocked = tts.lock().await;
+            let _ = ttsLocked
               .playAudioFile("audio/switching_vlm_chat.wav")
               .await;
           });
@@ -468,39 +475,26 @@ impl VlmVoiceService {
                 });
                 return Ok(true);
               }
-              "programmatic-switch-to-normal-mode" => {
-                logger.debug("Switching to normal voice mode");
-                *state = VlmVoiceState::VlmStandby;
-                let _ = appHandle.emit("SwitchToNormalMode", serde_json::json!({}));
-                let ttsClone = ttsService.clone();
-                tokio::spawn(async move {
-                  if let Ok(tts) = ttsClone.try_lock() {
-                    let _ = tts.playAudioFile("audio/switching_chat.wav").await;
-                  }
-                });
-                return Ok(true);
-              }
-              "programmatic-stop-speech" => {
-                logger.debug("Stopping VLM speech");
-                if let Ok(tts) = ttsService.try_lock() {
-                  tts.stopSpeech().await;
-                }
-                return Ok(true);
-              }
               "programmatic-exit-vlm-chat" => {
-                logger.debug("Exiting VLM chat mode");
-                *state = VlmVoiceState::VlmStandby;
-                let ttsClone = ttsService.clone();
-                tokio::spawn(async move {
-                  if let Ok(tts) = ttsClone.try_lock() {
-                    let _ = tts.playAudioFile("audio/exit_vlm_chat.wav").await;
-                  }
-                });
+                if matches!(state, VlmVoiceState::VlmChat) {
+                  logger.debug("Exiting VLM chat mode");
+                  *state = VlmVoiceState::VlmStandby;
+                  let ttsClone = ttsService.clone();
+                  tokio::spawn(async move {
+                    if let Ok(tts) = ttsClone.try_lock() {
+                      let _ = tts.playAudioFile("audio/exit_vlm_chat.wav").await;
+                    }
+                  });
+                }
                 return Ok(true);
               }
               "programmatic-stop" => {
                 logger.debug("Stopping VLM completely");
                 *state = VlmVoiceState::VlmStandby;
+                if let Ok(tts) = ttsService.try_lock() {
+                  tts.stopSpeech().await;
+                }
+                VLM_VOICE_ENABLED.store(false, Ordering::SeqCst);
                 return Ok(true);
               }
               _ => {
@@ -553,9 +547,11 @@ impl VlmVoiceService {
           let vlmCommandServiceLock = vlmCommandServiceClone.lock().await;
           let _ = vlmCommandServiceLock.executeCommand(&textResponse).await;
 
-          let cleanedText = CommonHelper::cleanMarkdownForTts(&textResponse);
-          let mut ttsLock = ttsServiceClone.lock().await;
-          let _ = ttsLock.speak(&cleanedText, "text").await;
+          if VLM_VOICE_ENABLED.load(Ordering::SeqCst) {
+            let cleanedText = CommonHelper::cleanMarkdownForTts(&textResponse);
+            let mut ttsLock = ttsServiceClone.lock().await;
+            let _ = ttsLock.speak(&cleanedText, "text").await;
+          }
         }
         Status::Error => {
           eprintln!("VLM query failed: {}", response.message);
