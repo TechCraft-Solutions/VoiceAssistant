@@ -21,27 +21,44 @@ rustflags = ["-C", "link-arg=-stdlib=c++_static"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# Core Tauri framework
 tauri = { version = "2", features = ["unstable"] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
+
+# Serialization and data handling
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 chrono = { version = "0.4", features = ["serde"] }
+
+# Audio processing
 vosk = { version = "0.3.1", optional = true }
 cpal = "0.17"
 hound = "3.5"
-reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
-tokio = { version = "1", features = ["full"] }
-base64 = "0.22"
-tts = { version = "0.26.0", optional = true }
 libpulse-binding = "2.0"
 libpulse-simple-binding = "2.0"
+
+# Networking and HTTP
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream"] }
+
+# Async runtime and utilities
+tokio = { version = "1", features = ["full"] }
+futures = "0.3.31"
+async-trait = "0.1"
+
+# Text-to-speech
+tts = { version = "0.26.0", optional = true }
+
+# Utilities
+base64 = "0.22"
 rand = "0.9"
 uuid = { version = "1.18.1", features = ["v4"] }
-async-trait = "0.1"
 regex = "1.10"
 image = "0.25"
 lazy_static = "1.4"
+sysinfo = "0.37.2"
+
+# Windows-specific audio
 winapi = { version = "0.3", features = ["winuser"] }
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.52", features = [
