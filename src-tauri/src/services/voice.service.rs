@@ -11,17 +11,11 @@ use tokio::time::{Duration, Instant};
 lazy_static! {
   pub static ref VOICE_ENABLED: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
 }
-
 /* helpers */
 use crate::helpers::{
   audio_capture::{AudioCaptureHelper, AudioCaptureMode, AudioCaptureResult},
   common::CommonHelper,
   debug_logger::Logger,
-};
-
-/* voice helpers */
-use crate::services::voice_helpers::{
-  updateStateTimeout, AudioProcessor, ContinuousSpeechProcessor,
 };
 
 /* models */
@@ -34,8 +28,13 @@ use crate::models::{
 
 /* services */
 use crate::services::{
-  ai::AiService, command::CommandExecutionContext, command::CommandService, search::SearchService,
-  stt::SttService, tts::TtsService,
+  ai::AiService,
+  command::CommandExecutionContext,
+  command::CommandService,
+  search::SearchService,
+  stt::SttService,
+  tts::TtsService,
+  voice_helpers::{updateStateTimeout, AudioProcessor, ContinuousSpeechProcessor},
 };
 
 #[derive(Debug, Clone)]
@@ -132,13 +131,19 @@ impl VoiceService {
     listenToAppAudio: bool,
     microphoneEnabled: bool,
   ) -> Response {
+    let audioMode = if microphoneEnabled && listenToAppAudio {
+      "microphone + application"
+    } else if microphoneEnabled {
+      "microphone only"
+    } else if listenToAppAudio {
+      "application only"
+    } else {
+      "no audio sources"
+    };
+
     self.logger.debug(&format!(
       "Starting voice recognition with audio mode: {}",
-      if listenToAppAudio {
-        "microphone + application"
-      } else {
-        "microphone only"
-      }
+      audioMode
     ));
 
     if self.listening.load(Ordering::SeqCst) {
@@ -226,10 +231,14 @@ impl VoiceService {
       });
     });
 
-    let audioMode = if listenToAppAudio {
+    let audioMode = if microphoneEnabled && listenToAppAudio {
       "microphone + application"
-    } else {
+    } else if microphoneEnabled {
       "microphone only"
+    } else if listenToAppAudio {
+      "application only"
+    } else {
+      "no audio sources"
     };
 
     self
@@ -288,8 +297,6 @@ impl VoiceService {
   ) -> Result<(), String> {
     let loggerClone = logger.clone();
 
-    let hasApps = !config.appAudioWhitelist.is_empty();
-
     let captureMode = if listenToAppAudio && microphoneEnabled {
       AudioCaptureMode::MicrophoneAndApplication
     } else if listenToAppAudio && !microphoneEnabled {
@@ -301,17 +308,7 @@ impl VoiceService {
     };
 
     let mut audioCapture = AudioCaptureHelper::new(loggerClone.clone());
-    println!(
-      "🎵 VoiceService: appWhitelist = {:?}",
-      config.appAudioWhitelist
-    );
-    if hasApps {
-      println!(
-        "🎵 VoiceService: Setting app whitelist: {:?}",
-        config.appAudioWhitelist
-      );
-      audioCapture.setAppWhitelist(config.appAudioWhitelist.clone());
-    }
+    println!("🎵 VoiceService: System-wide audio capture enabled (no whitelist filtering)");
 
     let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
 
@@ -627,36 +624,27 @@ impl VoiceService {
           .await?;
         return Ok(());
       }
-      "programmatic-stop-speech" => {
-        ttsService.lock().await.stopSpeech().await;
-        ttsService
-          .lock()
-          .await
-          .playAudioFile("audio/roger_that.wav")
-          .await?;
-        logger.debug("Speech stopped successfully");
-        return Ok(());
-      }
       "programmatic-exit-chat" => {
-        *state = VoiceState::WaitingCommand(Instant::now());
-        ttsService
-          .lock()
-          .await
-          .playAudioFile("audio/exit_chat.wav")
-          .await?;
+        if matches!(state, VoiceState::Chat) {
+          *state = VoiceState::WaitingCommand(Instant::now());
+          ttsService
+            .lock()
+            .await
+            .playAudioFile("audio/exit_chat.wav")
+            .await?;
+        }
         return Ok(());
       }
-      "programmatic-stop-ai" => {
+      "programmatic-stop" => {
+        *state = VoiceState::Standby;
+        ttsService.lock().await.stopSpeech().await;
         VOICE_ENABLED.store(false, Ordering::SeqCst);
         ttsService
           .lock()
           .await
           .playAudioFile("audio/roger_that.wav")
           .await?;
-        return Ok(());
-      }
-      "programmatic-stop" => {
-        *state = VoiceState::Standby;
+        logger.debug("Speech and AI stopped successfully");
         return Ok(());
       }
       _ => {

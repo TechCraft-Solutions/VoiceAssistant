@@ -36,13 +36,19 @@ impl VoiceController {
     listenToAppAudio: bool,
     microphoneEnabled: bool,
   ) -> Response {
+    let audioMode = if microphoneEnabled && listenToAppAudio {
+      "microphone + application"
+    } else if microphoneEnabled {
+      "microphone only"
+    } else if listenToAppAudio {
+      "application only"
+    } else {
+      "no audio sources"
+    };
+
     self.logger.debug(&format!(
       "Controller: Starting voice recognition with audio mode: {}",
-      if listenToAppAudio {
-        "microphone + application"
-      } else {
-        "microphone only"
-      }
+      audioMode
     ));
 
     let mut service = self.voiceService.lock().await;

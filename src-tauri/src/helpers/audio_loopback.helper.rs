@@ -1,339 +1,122 @@
 /* sys lib */
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{SampleFormat, StreamConfig};
-use libpulse_binding::{sample, stream::Direction};
+use cpal::traits::StreamTrait;
+use libpulse_binding::sample::{Format, Spec};
+use libpulse_binding::stream::Direction;
 use libpulse_simple_binding::Simple;
+use std::process::Command;
 use std::sync::{
   atomic::{AtomicBool, Ordering},
   Arc,
 };
-use std::thread;
+use std::time::Duration;
 use tokio::sync::mpsc;
+use tokio::time::sleep as async_sleep;
+
+#[cfg(target_os = "windows")]
+use windows::{
+  core::*,
+  Win32::{Media::Audio::*, System::Com::*},
+};
 
 #[allow(non_snake_case)]
 pub struct AudioLoopbackCapture {
   streams: Vec<cpal::Stream>,
   listening: Option<Arc<AtomicBool>>,
+  appWhitelist: Vec<String>,
 }
 
 #[allow(non_snake_case)]
 impl AudioLoopbackCapture {
-  #[allow(non_snake_case)]
   pub fn new() -> Result<Self, String> {
     Ok(Self {
       streams: Vec::new(),
       listening: None,
+      appWhitelist: Vec::new(),
     })
   }
 
-  #[allow(non_snake_case)]
   pub fn setListeningFlag(&mut self, listening: Arc<AtomicBool>) {
     self.listening = Some(listening);
   }
 
-  #[allow(non_snake_case)]
-  pub fn startCapture(
-    &mut self,
-    appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
-  ) -> Result<(), String> {
-    let host = cpal::default_host();
-    self.startCaptureWithHost(&host, appAudioTx)
+  pub fn setAppWhitelist(&mut self, apps: Vec<String>) {
+    self.appWhitelist = apps;
   }
 
-  #[allow(non_snake_case)]
   pub fn startCaptureWithHost(
     &mut self,
     host: &cpal::Host,
     appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
   ) -> Result<(), String> {
-    match self.startCaptureWithPulseAudio(appAudioTx.clone()) {
-      Ok(_) => {
-        println!("Successfully started capture using PulseAudio direct approach");
-        return Ok(());
-      }
-      Err(e) => {
-        println!(
-          "PulseAudio direct approach failed: {}, trying PULSE_SOURCE fallback",
-          e
-        );
-      }
+    println!("🎯 Starting system-wide audio capture (all applications and system sounds)");
+
+    #[cfg(target_os = "windows")]
+    {
+      self.startWindowsLoopback(host, appAudioTx)
     }
 
-    match self.startCaptureWithPulseSource(host, appAudioTx.clone()) {
-      Ok(_) => {
-        println!("Successfully started capture using PULSE_SOURCE approach");
-        return Ok(());
-      }
-      Err(e) => {
-        println!(
-          "PULSE_SOURCE approach failed: {}, trying other fallback methods",
-          e
-        );
-      }
+    #[cfg(target_os = "macos")]
+    {
+      self.startMacosLoopback(host, appAudioTx)
     }
 
-    let devices: Vec<cpal::Device> = host
-      .devices()
-      .map_err(|e| format!("Error accessing devices: {}", e))?
-      .collect();
-
-    println!("Available audio devices:");
-    for device in &devices {
-      if let Ok(desc) = device.description() {
-        println!(
-          "  - {} (input: {})",
-          desc.name(),
-          device.supported_input_configs().is_ok()
-        );
-      }
+    #[cfg(target_os = "linux")]
+    {
+      self.startLinuxLoopback(host, appAudioTx)
     }
 
-    let loopbackDevice = devices
-      .into_iter()
-      .filter(|device| {
-        if let Ok(deviceName) = device.description() {
-          let name = deviceName.name();
-          let nameLower = name.to_lowercase();
-          let isInput = device.supported_input_configs().is_ok() || nameLower.contains("monitor");
-          let isMonitor = nameLower.contains("monitor")
-            || nameLower.contains("virtual")
-            || nameLower.contains("cable")
-            || nameLower.contains("loopback")
-            || name.contains(".monitor");
-
-          isInput && isMonitor
-        } else {
-          false
-        }
-      })
-      .next();
-
-    if let Some(loopbackDev) = loopbackDevice {
-      println!(
-        "Using loopback device: {:?}",
-        loopbackDev.description().unwrap().name()
-      );
-
-      self.startCaptureWithCpalDevice(loopbackDev, appAudioTx)
-    } else {
-      println!("No loopback device found via CPAL, trying PulseAudio directly");
-
-      self.startCaptureWithPulseAudio(appAudioTx)
+    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+    {
+      println!("⚠️ Application audio capture not implemented for this platform");
+      Ok(())
     }
   }
 
-  #[allow(non_snake_case)]
-  fn startCaptureWithPulseSource(
+  #[cfg(target_os = "windows")]
+  fn startWindowsLoopback(
     &mut self,
     host: &cpal::Host,
     appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
   ) -> Result<(), String> {
-    println!("Attempting direct PULSE_SOURCE capture approach");
+    println!("Starting Windows WASAPI loopback capture");
 
-    let monitorSource = self.findPulseAudioMonitorSource()?;
+    // Use CPAL for loopback on Windows as WASAPI loopback requires specific setup
+    // CPAL can capture from loopback devices on Windows
 
-    std::env::set_var("PULSE_SOURCE", &monitorSource);
-    println!("Set PULSE_SOURCE to: {}", monitorSource);
+    let inputDevices = host
+      .input_devices()
+      .map_err(|e| format!("Error accessing input devices: {}", e))?
+      .collect::<Vec<_>>();
 
-    let device = host
-      .default_input_device()
-      .ok_or_else(|| "No default input device available after setting PULSE_SOURCE".to_string())?;
-
-    let deviceName = device.description().unwrap().name().to_string();
-    println!("Using device after PULSE_SOURCE: {}", deviceName);
-
-    let mut supportedConfigs = device
-      .supported_input_configs()
-      .map_err(|e| format!("Error querying input configs: {}", e))?;
-
-    let sampleRate = 16000;
-    let config = supportedConfigs
-      .find(|c| {
-        c.channels() == 1
-          && c.min_sample_rate() <= sampleRate.clone()
-          && c.max_sample_rate() >= sampleRate.clone()
-          && matches!(
-            c.sample_format(),
-            SampleFormat::F32 | SampleFormat::I16 | SampleFormat::U16
-          )
-      })
-      .map(|c| c.with_sample_rate(sampleRate.clone()))
-      .unwrap_or_else(|| device.default_input_config().expect("No default config"));
-
-    println!("Selected PULSE_SOURCE config: {:?}", config);
-
-    let channels = config.channels();
-
-    let listening = self.listening.as_ref().unwrap().clone();
-    let appAudioTx = appAudioTx;
-
-    let stream = match config.sample_format() {
-      SampleFormat::F32 => device
-        .build_input_stream(
-          &config.into(),
-          move |data: &[f32], _: &cpal::InputCallbackInfo| {
-            if listening.load(Ordering::SeqCst) {
-              let mut monoSamples: Vec<i16> = Vec::with_capacity(data.len() / channels as usize);
-
-              for chunk in data.chunks(channels as usize) {
-                if let Some(&sample) = chunk.first() {
-                  let i16_sample = (sample * 32767.0_f32).clamp(-32768.0_f32, 32767.0_f32) as i16;
-                  monoSamples.push(i16_sample);
-                }
-              }
-
-              if !monoSamples.is_empty() {
-                if let Err(_) = appAudioTx.send(monoSamples) {}
-              }
-            }
-          },
-          |err| eprintln!("PULSE_SOURCE stream error: {}", err),
-          None,
-        )
-        .map_err(|e| format!("Failed to build F32 input stream: {}", e))?,
-      SampleFormat::I16 => device
-        .build_input_stream(
-          &config.into(),
-          move |data: &[i16], _: &cpal::InputCallbackInfo| {
-            if listening.load(Ordering::SeqCst) {
-              let mut monoSamples: Vec<i16> = Vec::with_capacity(data.len() / channels as usize);
-
-              for chunk in data.chunks(channels as usize) {
-                if let Some(&sample) = chunk.first() {
-                  monoSamples.push(sample);
-                }
-              }
-
-              if !monoSamples.is_empty() {
-                if let Err(_) = appAudioTx.send(monoSamples) {}
-              }
-            }
-          },
-          |err| eprintln!("PULSE_SOURCE stream error: {}", err),
-          None,
-        )
-        .map_err(|e| format!("Failed to build I16 input stream: {}", e))?,
-      SampleFormat::U16 => device
-        .build_input_stream(
-          &config.into(),
-          move |data: &[u16], _: &cpal::InputCallbackInfo| {
-            if listening.load(Ordering::SeqCst) {
-              let mut monoSamples: Vec<i16> = Vec::with_capacity(data.len() / channels as usize);
-
-              for chunk in data.chunks(channels as usize) {
-                if let Some(&sample) = chunk.first() {
-                  let i16_sample = (sample as i16).wrapping_sub(i16::MIN);
-                  monoSamples.push(i16_sample);
-                }
-              }
-
-              if !monoSamples.is_empty() {
-                if let Err(_) = appAudioTx.send(monoSamples) {}
-              }
-            }
-          },
-          |err| eprintln!("PULSE_SOURCE stream error: {}", err),
-          None,
-        )
-        .map_err(|e| format!("Failed to build U16 input stream: {}", e))?,
-      _ => return Err("Unsupported sample format for PULSE_SOURCE".to_string()),
-    };
-
-    stream
-      .play()
-      .map_err(|e| format!("Failed to start PULSE_SOURCE stream: {}", e))?;
-
-    self.streams.push(stream);
-    println!("PULSE_SOURCE capture started successfully");
-
-    Ok(())
-  }
-
-  #[allow(non_snake_case)]
-  fn startCaptureWithPulseAudio(
-    &mut self,
-    appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
-  ) -> Result<(), String> {
-    println!("Attempting PulseAudio capture from monitor source");
-
-    let monitorSource = self.findPulseAudioMonitorSource()?;
-
-    println!("Using PulseAudio monitor source: {}", monitorSource);
-
-    let spec = sample::Spec {
-      format: sample::Format::S16le,
-      channels: 1,
-      rate: 16000,
-    };
-
-    let recorder = Simple::new(
-      None,
-      "Voice Assistant",
-      Direction::Record,
-      Some(&monitorSource),
-      "App Audio Capture",
-      &spec,
-      None,
-      None,
-    )
-    .map_err(|e| format!("Failed to create PulseAudio recorder: {:?}", e))?;
-
-    let listening = self.listening.as_ref().unwrap().clone();
-    let appAudioTx = appAudioTx;
-
-    thread::spawn(move || {
-      let mut buffer = [0u8; 2048];
-
-      while listening.load(Ordering::SeqCst) {
-        match recorder.read(&mut buffer) {
-          Ok(_) => {
-            let mut audioData = Vec::with_capacity(1024);
-            for chunk in buffer.chunks_exact(2) {
-              let sample = i16::from_le_bytes([chunk[0], chunk[1]]);
-              audioData.push(sample);
-            }
-
-            let hasNonZero = audioData.iter().any(|&x| x != 0);
-
-            if hasNonZero {
-              if let Err(_) = appAudioTx.send(audioData) {
-                eprintln!("Failed to send audio data, receiver dropped");
-                break;
-              }
-            }
-          }
-          Err(e) => {
-            eprintln!("PulseAudio read error: {:?}", e);
-            break;
-          }
+    let mut loopbackDevice = None;
+    for device in inputDevices {
+      if let Ok(name) = device.name() {
+        if name.contains("Loopback") || name.contains("Monitor") {
+          loopbackDevice = Some(device);
+          break;
         }
-
-        thread::sleep(std::time::Duration::from_millis(10));
       }
+    }
 
-      println!(
-        "PulseAudio capture thread stopped, final listening: {}",
-        listening.load(Ordering::SeqCst)
-      );
-    });
+    let device = if let Some(dev) = loopbackDevice {
+      dev
+    } else {
+      // Fallback to default input device if no explicit loopback
+      host
+        .default_input_device()
+        .ok_or("No default input device found")?
+    };
 
-    Ok(())
-  }
+    let deviceName = device
+      .name()
+      .unwrap_or_else(|_| "Unknown Device".to_string());
 
-  #[allow(non_snake_case)]
-  fn startCaptureWithCpalDevice(
-    &mut self,
-    device: cpal::Device,
-    appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
-  ) -> Result<(), String> {
-    println!(
-      "Using CPAL device for application audio capture: {:?}",
-      device.description().unwrap().name()
-    );
+    println!("Using loopback device: {}", deviceName);
 
+    // Similar to microphone capture
     let supportedConfigs: Vec<_> = device
       .supported_input_configs()
-      .map_err(|e| format!("Error querying input configs: {}", e))?
+      .map_err(|e| format!("Error querying audio configs: {}", e))?
       .collect();
 
     let (supportedConfig, actualSampleRate) = {
@@ -347,7 +130,7 @@ impl AudioLoopbackCapture {
             && c.max_sample_rate() >= rate
             && matches!(
               c.sample_format(),
-              SampleFormat::F32 | SampleFormat::I16 | SampleFormat::U16
+              SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
             )
         }) {
           result = Some((config.clone(), rate));
@@ -360,167 +143,271 @@ impl AudioLoopbackCapture {
           c.channels() == 1
             && matches!(
               c.sample_format(),
-              SampleFormat::F32 | SampleFormat::I16 | SampleFormat::U16
+              SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
             )
         }) {
           result = Some((config.clone(), config.min_sample_rate()));
         }
       }
 
-      if let Some((config, rate)) = result {
-        (config, rate)
-      } else {
-        return Err("No compatible input config found".to_string());
-      }
+      result.ok_or("No compatible audio configuration found")?
     };
 
-    let config = StreamConfig {
+    println!(
+      "Selected audio config: {}Hz, {} channels, {:?}",
+      actualSampleRate,
+      supportedConfig.channels(),
+      supportedConfig.sample_format()
+    );
+
+    let audioConfig = StreamConfig {
       channels: supportedConfig.channels(),
       sample_rate: actualSampleRate,
-      buffer_size: cpal::BufferSize::Default,
+      buffer_size: BufferSize::Default,
     };
 
-    let listening = self.listening.as_ref().unwrap().clone();
+    let listening = self
+      .listening
+      .as_ref()
+      .ok_or("Listening flag not set")?
+      .clone();
+    let appAudioTx = appAudioTx.clone();
 
     let stream = match supportedConfig.sample_format() {
-      SampleFormat::F32 => device
-        .build_input_stream(
-          &config,
-          move |data: &[f32], _: &cpal::InputCallbackInfo| {
-            if listening.load(Ordering::SeqCst) {
-              let audioData: Vec<i16> =
-                data.iter().map(|&s| (s * i16::MAX as f32) as i16).collect();
-
-              if audioData.iter().any(|&x| x != 0) {
-                println!(
-                  "Captured app audio sample: {:?}",
-                  &audioData[0..std::cmp::min(5, audioData.len())]
-                );
-              }
-
-              if let Err(_) = appAudioTx.send(audioData) {}
+      SampleFormat::I16 => device.build_input_stream(
+        &audioConfig,
+        move |data: &[i16], _: &InputCallbackInfo| {
+          if listening.load(Ordering::SeqCst) {
+            let audio_data = data.to_vec();
+            if audio_data.iter().any(|&x| x.abs() > 10) {
+              let _ = appAudioTx.send(audio_data);
             }
-          },
-          |err| eprintln!("Loopback audio stream error: {:?}", err),
-          None,
-        )
-        .map_err(|e| format!("Failed to build F32 input stream: {}", e))?,
-      SampleFormat::I16 => device
-        .build_input_stream(
-          &config,
-          move |data: &[i16], _: &cpal::InputCallbackInfo| {
-            if listening.load(Ordering::SeqCst) {
-              let audioData = data.to_vec();
-
-              if audioData.iter().any(|&x| x != 0) {
-                println!(
-                  "Captured app audio sample: {:?}",
-                  &audioData[0..std::cmp::min(5, audioData.len())]
-                );
-              }
-
-              if let Err(_) = appAudioTx.send(audioData) {}
+          }
+        },
+        |err| eprintln!("Stream error: {}", err),
+        None,
+      ),
+      SampleFormat::F32 => device.build_input_stream(
+        &audioConfig,
+        move |data: &[f32], _: &InputCallbackInfo| {
+          if listening.load(Ordering::SeqCst) {
+            let audio_data: Vec<i16> = data.iter().map(|&s| (s * i16::MAX as f32) as i16).collect();
+            if audio_data.iter().any(|&x| x.abs() > 10) {
+              let _ = appAudioTx.send(audio_data);
             }
-          },
-          |err| eprintln!("Loopback audio stream error: {:?}", err),
-          None,
-        )
-        .map_err(|e| format!("Failed to build I16 input stream: {}", e))?,
-      SampleFormat::U16 => device
-        .build_input_stream(
-          &config,
-          move |data: &[u16], _: &cpal::InputCallbackInfo| {
-            if listening.load(Ordering::SeqCst) {
-              let audioData: Vec<i16> = data
-                .iter()
-                .map(|&s| (s as i16).wrapping_sub(i16::MIN))
-                .collect();
-
-              if audioData.iter().any(|&x| x != 0) {
-                println!(
-                  "Captured app audio sample: {:?}",
-                  &audioData[0..std::cmp::min(5, audioData.len())]
-                );
-              }
-
-              if let Err(_) = appAudioTx.send(audioData) {}
+          }
+        },
+        |err| eprintln!("Stream error: {}", err),
+        None,
+      ),
+      SampleFormat::U16 => device.build_input_stream(
+        &audioConfig,
+        move |data: &[u16], _: &InputCallbackInfo| {
+          if listening.load(Ordering::SeqCst) {
+            let audio_data: Vec<i16> = data
+              .iter()
+              .map(|&s| (s as i16).saturating_sub(i16::MIN))
+              .collect();
+            if audio_data.iter().any(|&x| x.abs() > 10) {
+              let _ = appAudioTx.send(audio_data);
             }
-          },
-          |err| eprintln!("Loopback audio stream error: {:?}", err),
-          None,
-        )
-        .map_err(|e| format!("Failed to build U16 input stream: {}", e))?,
+          }
+        },
+        |err| eprintln!("Stream error: {}", err),
+        None,
+      ),
       _ => return Err("Unsupported sample format".to_string()),
-    };
+    }
+    .map_err(|e| format!("Failed to build stream: {}", e))?;
 
     stream
       .play()
       .map_err(|e| format!("Failed to start loopback stream: {}", e))?;
-    self.streams.push(stream);
 
+    self.streams.push(stream);
+    println!("✅ Windows loopback audio capture started");
     Ok(())
   }
 
-  fn findPulseAudioMonitorSource(&self) -> Result<String, String> {
-    use std::process::Command;
+  #[cfg(target_os = "macos")]
+  fn startMacosLoopback(
+    &mut self,
+    _host: &cpal::Host,
+    _appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
+  ) -> Result<(), String> {
+    println!("macOS application audio capture not yet implemented - using system audio fallback");
+    Ok(())
+  }
 
-    let defaultSinkOutput = Command::new("pactl")
-      .args(&["info"])
-      .output()
-      .map_err(|e| format!("Failed to run pactl info: {}", e))?;
-
-    let defaultSinkInfo = String::from_utf8_lossy(&defaultSinkOutput.stdout);
-    let defaultSink = defaultSinkInfo
-      .lines()
-      .find(|line| line.contains("Default Sink:"))
-      .and_then(|line| line.split(": ").nth(1))
-      .unwrap_or("");
-
-    let preferredMonitor = format!("{}.monitor", defaultSink);
-
+  #[cfg(target_os = "linux")]
+  fn findDefaultMonitorDevice() -> Result<String, String> {
     let output = Command::new("pactl")
-      .args(&["list", "sources", "short"])
+      .args(&["info"])
       .output()
       .map_err(|e| format!("Failed to run pactl: {}", e))?;
 
+    if !output.status.success() {
+      return Err("pactl command failed".to_string());
+    }
+
     let stdout = String::from_utf8_lossy(&output.stdout);
+    let mut defaultSink = None;
 
-    println!("Looking for preferred monitor: {}", preferredMonitor);
     for line in stdout.lines() {
-      let parts: Vec<&str> = line.split('\t').collect();
-      if parts.len() >= 2 {
-        let sourceName = parts[1];
-        println!("Available source: {}", sourceName);
-        if sourceName == preferredMonitor {
-          println!("Found preferred monitor: {}", sourceName);
-          return Ok(sourceName.to_string());
+      if line.contains("Default Sink:") {
+        if let Some(sink) = line.split(':').nth(1) {
+          defaultSink = Some(sink.trim().to_string());
+          break;
         }
       }
     }
 
-    println!("Preferred monitor not found, looking for any monitor");
-    for line in stdout.lines() {
-      let parts: Vec<&str> = line.split('\t').collect();
-      if parts.len() >= 2 {
-        let sourceName = parts[1];
-        if sourceName.contains("monitor") {
-          println!("Found monitor source: {}", sourceName);
-          return Ok(sourceName.to_string());
+    if let Some(sink) = defaultSink {
+      let monitorDevice = format!("{}.monitor", sink);
+      println!(
+        "Found default sink: {}, using monitor: {}",
+        sink, monitorDevice
+      );
+      Ok(monitorDevice)
+    } else {
+      // Fallback: try common monitor device names
+      let common_monitors = vec![
+        "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
+        "alsa_output.pci-0000_00_1f.3.analog-stereo.monitor",
+        "alsa_output.usb.monitor",
+        "combined.monitor",
+      ];
+
+      for monitor in common_monitors {
+        // Simple test: try to create a Simple instance with this device
+        let spec = Spec {
+          format: Format::S16le,
+          channels: 1,
+          rate: 16000,
+        };
+
+        match Simple::new(
+          None,
+          "test_monitor",
+          Direction::Record,
+          Some(monitor),
+          "Test Monitor",
+          &spec,
+          None,
+          None,
+        ) {
+          Ok(_) => {
+            println!("Found working monitor device: {}", monitor);
+            return Ok(monitor.to_string());
+          }
+          Err(_) => continue,
         }
       }
-    }
 
-    Err("No PulseAudio monitor source found".to_string())
+      Err("Could not find a working monitor device".to_string())
+    }
   }
 
-  #[allow(non_snake_case)]
+  #[cfg(target_os = "linux")]
+  fn startLinuxLoopback(
+    &mut self,
+    _host: &cpal::Host,
+    appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
+  ) -> Result<(), String> {
+    println!("Starting Linux system audio capture from output monitor");
+
+    // Use PulseAudio Simple API to record from the default output monitor source
+    // This captures all system audio output without creating any sink modules
+    let spec = Spec {
+      format: Format::S16le,
+      channels: 1,
+      rate: 16000,
+    };
+
+    // Find the default monitor device name
+    let monitorDevice = Self::findDefaultMonitorDevice()?;
+
+    println!("Using monitor device: {}", monitorDevice);
+
+    // Record from the specific output monitor source
+    let simple: Simple = match Simple::new(
+      None,                      // default server
+      "voice_assistant_monitor", // application name
+      Direction::Record,         // recording
+      Some(&monitorDevice),      // specific monitor device
+      "System Audio Monitor",    // stream description
+      &spec,                     // sample spec
+      None,                      // default channel map
+      None,                      // default buffer attributes
+    ) {
+      Ok(s) => s,
+      Err(e) => {
+        return Err(format!(
+          "Failed to create PulseAudio simple recorder: {:?}",
+          e
+        ));
+      }
+    };
+
+    // Spawn task to continuously read from the monitor
+    let listening = self.listening.as_ref().unwrap().clone();
+    let tx = appAudioTx.clone();
+
+    tokio::spawn(async move {
+      println!("System audio monitor recording started");
+      loop {
+        if !listening.load(Ordering::SeqCst) {
+          println!("System audio monitor recording stopped");
+          break;
+        }
+
+        let mut buf = [0u8; 2048];
+        match simple.read(&mut buf) {
+          Ok(_) => {
+            // Convert bytes to i16 samples (1024 samples for 2048 bytes)
+            let samples = unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const i16, 1024) };
+
+            // Only send if there's actual audio content (not just silence)
+            if samples.iter().any(|&x| x.abs() > 10) {
+              if let Err(_) = tx.send(samples.to_vec()) {
+                // Channel closed, exit
+                break;
+              }
+            }
+          }
+          Err(e) => {
+            eprintln!("Error reading from audio monitor: {:?}", e);
+            // Small delay before retrying
+            async_sleep(Duration::from_millis(100)).await;
+          }
+        }
+
+        // Small delay to prevent busy looping
+        async_sleep(Duration::from_millis(10)).await;
+      }
+    });
+
+    println!("✅ Linux system audio capture started (capturing all output audio)");
+    Ok(())
+  }
+
   pub fn stopListening(&self) {
     if let Some(ref listening) = self.listening {
       listening.store(false, Ordering::SeqCst);
     }
+    for stream in &self.streams {
+      let _ = stream.pause();
+    }
   }
 
-  #[allow(non_snake_case)]
+  pub fn cleanupModules(&self) {
+    #[cfg(target_os = "linux")]
+    {
+      // No modules to clean up with simplified system audio capture
+      // PulseAudio Simple API handles cleanup automatically when the Simple instance is dropped
+    }
+  }
+
   pub fn isListening(&self) -> bool {
     self
       .listening

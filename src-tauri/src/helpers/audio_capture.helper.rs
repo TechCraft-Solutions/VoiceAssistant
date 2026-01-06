@@ -30,26 +30,18 @@ pub struct AudioCaptureHelper {
   applicationCapture: Option<crate::helpers::audio_loopback::AudioLoopbackCapture>,
   listening: Arc<AtomicBool>,
   logger: Logger,
-  appWhitelist: Vec<String>,
+  // appWhitelist no longer needed - captures all system audio
 }
 
 #[allow(non_snake_case)]
 impl AudioCaptureHelper {
-  pub fn setAppWhitelist(&mut self, apps: Vec<String>) {
-    self.appWhitelist = apps;
-    println!(
-      "🎵 AudioCaptureHelper: Set app whitelist to: {:?}",
-      self.appWhitelist
-    );
-  }
-
   pub fn new(logger: Logger) -> Self {
     Self {
       microphoneStream: None,
       applicationCapture: None,
       listening: Arc::new(AtomicBool::new(false)),
       logger,
-      appWhitelist: Vec::new(),
+      // appWhitelist no longer needed
     }
   }
 
@@ -88,9 +80,7 @@ impl AudioCaptureHelper {
       mode,
       AudioCaptureMode::ApplicationOnly | AudioCaptureMode::MicrophoneAndApplication
     ) {
-      self
-        .startApplicationCapture(&host, &audioTx, Some(self.appWhitelist.clone()))
-        .await?;
+      self.startApplicationCapture(&host, &audioTx, None).await?;
     }
 
     self.logger.debug("Audio capture started successfully");
@@ -330,13 +320,10 @@ impl AudioCaptureHelper {
     &mut self,
     host: &cpal::Host,
     audioTx: &mpsc::UnboundedSender<AudioCaptureResult>,
-    appWhitelist: Option<Vec<String>>,
+    _appWhitelist: Option<Vec<String>>, // Now ignored - captures all system audio
   ) -> Result<(), String> {
-    println!(
-      "🎵 AudioCaptureHelper.startApplicationCapture: appWhitelist = {:?}",
-      appWhitelist
-    );
-    self.logger.debug("Starting application audio capture");
+    println!("🎵 AudioCaptureHelper.startApplicationCapture: Capturing all system audio");
+    self.logger.debug("Starting system-wide audio capture");
 
     let (appTx, mut appRx) = mpsc::unbounded_channel::<Vec<i16>>();
     let listening = self.listening.clone();
@@ -360,15 +347,13 @@ impl AudioCaptureHelper {
 
     let mut loopbackCapture = AudioLoopbackCapture::new()?;
     loopbackCapture.setListeningFlag(self.listening.clone());
-    if let Some(whitelist) = appWhitelist {
-      loopbackCapture.setAppWhitelist(whitelist);
-    }
+    // No longer setting app whitelist - captures all system audio
     loopbackCapture.startCaptureWithHost(host, appTx)?;
 
     self.applicationCapture = Some(loopbackCapture);
     self
       .logger
-      .debug("Application audio capture started successfully");
+      .debug("System-wide audio capture started successfully");
 
     Ok(())
   }
