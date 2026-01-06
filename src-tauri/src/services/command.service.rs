@@ -184,10 +184,10 @@ impl FileCommandRepository {
       ),
       Self::createProgrammaticCommand(
         "programmatic-stop",
-        "Stop (switch to standby)",
+        "Stop (stop speech and AI)",
         "stop",
         "стоп",
-        "switch_to_standby",
+        "stop_all",
       ),
       Self::createProgrammaticCommand(
         "programmatic-switch-chat",
@@ -216,20 +216,6 @@ impl FileCommandRepository {
         "exit from vision chat",
         "выйти из зрительного чата",
         "exit_chat",
-      ),
-      Self::createProgrammaticCommand(
-        "programmatic-stop-speech",
-        "Stop speech",
-        "stop speech",
-        "остановить речь",
-        "stop_speech",
-      ),
-      Self::createProgrammaticCommand(
-        "programmatic-stop-ai",
-        "Stop AI generation",
-        "stop think",
-        "остановить размышление",
-        "stop_ai",
       ),
       Self::createProgrammaticCommand(
         "programmatic-switch-to-vlm-mode",
