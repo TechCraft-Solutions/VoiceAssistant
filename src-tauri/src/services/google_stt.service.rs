@@ -46,12 +46,12 @@ impl GoogleSTTService {
 
   pub async fn recognizeSpeech(
     &self,
-    audio_bytes: &[i16],
+    audioBytes: &[i16],
     language: &str,
   ) -> Result<String, String> {
     self.logger.debug(&format!(
       "Google STT Service: Starting speech recognition with audio length: {} samples, language: {}",
-      audio_bytes.len(),
+      audioBytes.len(),
       language
     ));
 
@@ -61,7 +61,7 @@ impl GoogleSTTService {
     let bitsPerSample = 16u16;
     let byteRate = (sampleRate * channels as u32 * (bitsPerSample / 8) as u32) as u32;
     let blockAlign = (channels * (bitsPerSample / 8)) as u16;
-    let dataSize = (audio_bytes.len() * 2) as u32;
+    let dataSize = (audioBytes.len() * 2) as u32;
 
     wavData.extend_from_slice(b"RIFF");
     wavData.extend_from_slice(&(36 + dataSize).to_le_bytes());
@@ -77,7 +77,7 @@ impl GoogleSTTService {
     wavData.extend_from_slice(b"data");
     wavData.extend_from_slice(&dataSize.to_le_bytes());
 
-    for &sample in audio_bytes {
+    for &sample in audioBytes {
       wavData.extend_from_slice(&sample.to_le_bytes());
     }
 

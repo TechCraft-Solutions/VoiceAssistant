@@ -28,9 +28,9 @@ impl VlmGoogleGeminiService {
     }
   }
 
-  async fn generateWithImage(&self, prompt: &str, image_data: &str) -> Result<String, String> {
+  async fn generateWithImage(&self, prompt: &str, imageData: &str) -> Result<String, String> {
     self.logger.debug(&format!("VLM Google Gemini Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
-      prompt.len(), image_data.len()));
+      prompt.len(), imageData.len()));
 
     let modelId = "gemini-2.5-flash";
     let generateContentApi = "generateContent";
@@ -49,7 +49,7 @@ impl VlmGoogleGeminiService {
             {
               "inlineData": {
                 "mimeType": "image/png",
-                "data": image_data
+                "data": imageData
               }
             }
           ]
@@ -121,8 +121,8 @@ impl VlmGoogleGeminiService {
 
 #[async_trait]
 impl VlmServiceTrait for VlmGoogleGeminiService {
-  async fn generateWithImage(&self, prompt: &str, image_data: &str) -> Result<String, String> {
-    self.generateWithImage(prompt, image_data).await
+  async fn generateWithImage(&self, prompt: &str, imageData: &str) -> Result<String, String> {
+    self.generateWithImage(prompt, imageData).await
   }
 
   fn getProviderName(&self) -> &'static str {

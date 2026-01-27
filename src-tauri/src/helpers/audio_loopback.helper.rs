@@ -84,7 +84,7 @@ impl AudioLoopbackCapture {
     // CPAL can capture from loopback devices on Windows
 
     let inputDevices = host
-      .input_devices()
+      .inputDevices()
       .map_err(|e| format!("Error accessing input devices: {}", e))?
       .collect::<Vec<_>>();
 
@@ -162,8 +162,8 @@ impl AudioLoopbackCapture {
 
     let audioConfig = StreamConfig {
       channels: supportedConfig.channels(),
-      sample_rate: actualSampleRate,
-      buffer_size: BufferSize::Default,
+      sampleRate: actualSampleRate,
+      bufferSize: BufferSize::Default,
     };
 
     let listening = self
@@ -178,9 +178,9 @@ impl AudioLoopbackCapture {
         &audioConfig,
         move |data: &[i16], _: &InputCallbackInfo| {
           if listening.load(Ordering::SeqCst) {
-            let audio_data = data.to_vec();
-            if audio_data.iter().any(|&x| x.abs() > 10) {
-              let _ = appAudioTx.send(audio_data);
+            let audioData = data.to_vec();
+            if audioData.iter().any(|&x| x.abs() > 10) {
+              let _ = appAudioTx.send(audioData);
             }
           }
         },
@@ -191,9 +191,9 @@ impl AudioLoopbackCapture {
         &audioConfig,
         move |data: &[f32], _: &InputCallbackInfo| {
           if listening.load(Ordering::SeqCst) {
-            let audio_data: Vec<i16> = data.iter().map(|&s| (s * i16::MAX as f32) as i16).collect();
-            if audio_data.iter().any(|&x| x.abs() > 10) {
-              let _ = appAudioTx.send(audio_data);
+            let audioData: Vec<i16> = data.iter().map(|&s| (s * i16::MAX as f32) as i16).collect();
+            if audioData.iter().any(|&x| x.abs() > 10) {
+              let _ = appAudioTx.send(audioData);
             }
           }
         },
@@ -204,12 +204,12 @@ impl AudioLoopbackCapture {
         &audioConfig,
         move |data: &[u16], _: &InputCallbackInfo| {
           if listening.load(Ordering::SeqCst) {
-            let audio_data: Vec<i16> = data
+            let audioData: Vec<i16> = data
               .iter()
-              .map(|&s| (s as i16).saturating_sub(i16::MIN))
+              .map(|&s| (s as i16).saturatingSub(i16::MIN))
               .collect();
-            if audio_data.iter().any(|&x| x.abs() > 10) {
-              let _ = appAudioTx.send(audio_data);
+            if audioData.iter().any(|&x| x.abs() > 10) {
+              let _ = appAudioTx.send(audioData);
             }
           }
         },
@@ -271,14 +271,14 @@ impl AudioLoopbackCapture {
       Ok(monitorDevice)
     } else {
       // Fallback: try common monitor device names
-      let common_monitors = vec![
+      let commonMonitors = vec![
         "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
         "alsa_output.pci-0000_00_1f.3.analog-stereo.monitor",
         "alsa_output.usb.monitor",
         "combined.monitor",
       ];
 
-      for monitor in common_monitors {
+      for monitor in commonMonitors {
         // Simple test: try to create a Simple instance with this device
         let spec = Spec {
           format: Format::S16le,

@@ -438,7 +438,7 @@ impl WindowHelper {
     let mut appWindows: HashMap<String, Vec<(u32, String)>> = HashMap::new();
 
     for id in validWindows {
-      let title = Self::get_window_title(id)
+      let title = Self::getWindowTitle(id)
         .await
         .unwrap_or_else(|_| "".to_string());
       let appName = Self::getAppClassLinux(id)
@@ -453,13 +453,13 @@ impl WindowHelper {
 
     let mut finalWindowIds = Vec::new();
     for (_app, windows) in appWindows {
-      if let Some(best_id) = Self::select_best_window(windows) {
+      if let Some(best_id) = Self::selectBestWindow(windows) {
         finalWindowIds.push(best_id);
       }
     }
 
     for id in finalWindowIds {
-      let title = Self::get_window_title(id)
+      let title = Self::getWindowTitle(id)
         .await
         .unwrap_or_else(|_| format!("Window {}", id));
       let appName = Self::getAppClassLinux(id)
@@ -478,7 +478,7 @@ impl WindowHelper {
     Ok(windows)
   }
 
-  async fn get_window_title(windowId: u32) -> Result<String, String> {
+  async fn getWindowTitle(windowId: u32) -> Result<String, String> {
     let mut title = String::new();
     let wmNameOutput = Command::new("xprop")
       .args(&["-id", &windowId.to_string(), "WM_NAME"])
@@ -570,9 +570,9 @@ impl WindowHelper {
     best
   }
 
-  async fn getWindowPid(window_id: u32) -> Option<u32> {
+  async fn getWindowPid(windowId: u32) -> Option<u32> {
     let output = Command::new("xprop")
-      .args(&["-id", &window_id.to_string(), "_NET_WM_PID"])
+      .args(&["-id", &windowId.to_string(), "_NET_WM_PID"])
       .output()
       .ok()?;
 
@@ -592,7 +592,7 @@ impl WindowHelper {
     None
   }
 
-  fn select_best_window(windows: Vec<(u32, String)>) -> Option<u32> {
+  fn selectBestWindow(windows: Vec<(u32, String)>) -> Option<u32> {
     if windows.is_empty() {
       return None;
     }
@@ -651,7 +651,7 @@ impl WindowHelper {
     {
       if output.status.success() {
         let outputStr = String::from_utf8_lossy(&output.stdout);
-        let excluded_types = [
+        let excludedTypes = [
           "_NET_WM_WINDOW_TYPE_DESKTOP",
           "_NET_WM_WINDOW_TYPE_DOCK",
           "_NET_WM_WINDOW_TYPE_TOOLBAR",
@@ -666,8 +666,8 @@ impl WindowHelper {
           "_NET_WM_WINDOW_TYPE_COMBO",
           "_NET_WM_WINDOW_TYPE_DND",
         ];
-        for &excluded_type in &excluded_types {
-          if outputStr.contains(excluded_type) {
+        for &excludedType in &excludedTypes {
+          if outputStr.contains(excludedType) {
             return false;
           }
         }

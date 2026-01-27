@@ -85,10 +85,10 @@ impl GoogleTtsService {
         ],
         "generationConfig": {
           "responseModalities": ["audio"],
-          "speech_config": {
-            "voice_config": {
-              "prebuilt_voice_config": {
-                "voice_name": "Kore"
+          "speechConfig": {
+            "voiceConfig": {
+              "prebuilt_voiceConfig": {
+                "voiceName": "Kore"
               }
             }
           }
@@ -133,12 +133,9 @@ impl GoogleTtsService {
                 .iter()
                 .find(|d| d["@type"] == "type.googleapis.com/google.rpc.RetryInfo")
             })
-            .and_then(|retry_info| retry_info["retryDelay"].as_str())
+            .and_then(|retryInfo| retryInfo["retryDelay"].as_str())
           {
-            let delaySecs = retryDelay
-              .trim_end_matches('s')
-              .parse::<u64>()
-              .unwrap_or(40);
+            let delaySecs = retryDelay.trim_end_matches('s').parse::<u64>().unwrap_or(40);
             self.logger.debug(&format!(
               "Google TTS Service: Rate limited, retrying in {} seconds",
               delaySecs

@@ -289,7 +289,7 @@ impl VlmVoiceService {
     let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
 
     audioCapture
-      .startCapture(AudioCaptureMode::MicrophoneOnly, audioTx)
+      .startCapture(AudioCaptureMode::MicrophoneOnly, audioTx, None)
       .await
       .map_err(|e| format!("Failed to start audio capture: {}", e))?;
 

@@ -61,8 +61,8 @@ impl TtsService {
   }
 
   pub fn shouldIgnoreMicrophoneInput(&self) -> bool {
-    if let Ok(last_time) = self.lastPlaybackTime.lock() {
-      if let Some(time) = *last_time {
+    if let Ok(lastTime) = self.lastPlaybackTime.lock() {
+      if let Some(time) = *lastTime {
         let elapsed = time.elapsed();
 
         return elapsed < std::time::Duration::from_secs(2);
@@ -113,9 +113,9 @@ impl TtsService {
       .logger
       .debug(&format!("TTS Service: Playing audio file: {}", path));
 
-    tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+    tokio::time::sleep(tokio::time::Duration::fromMillis(50)).await;
 
-    let audioPath = if std::path::Path::new(path).is_absolute() {
+    let audioPath = if std::path::Path::new(path).isAbsolute() {
       path.to_string()
     } else {
       self
@@ -146,7 +146,7 @@ impl TtsService {
     let audioPathClone = audioPath.clone();
     let loggerClone = self.logger.clone();
 
-    tokio::task::spawn_blocking(move || {
+    tokio::task::spawnBlocking(move || {
       loggerClone.debug("TTS Service: Starting audio playback with system command (Android)");
       // Android-specific playback logic will go here.
       // For now, we'll leave it as a placeholder.
@@ -165,8 +165,8 @@ impl TtsService {
       .logger
       .debug(&format!("TTS Service: Playing audio file: {}", path));
 
-    if let Ok(mut last_time) = self.lastPlaybackTime.lock() {
-      *last_time = Some(std::time::Instant::now());
+    if let Ok(mut lastTime) = self.lastPlaybackTime.lock() {
+      *lastTime = Some(std::time::Instant::now());
     }
 
     match std::env::consts::OS {

@@ -35,7 +35,7 @@ pub trait CommandExecutor: Send + Sync {
     command: &Command,
     appHandle: &AppHandle,
   ) -> Result<CommandExecutionResult, String>;
-  fn canExecute(&self, command_type: &str) -> bool;
+  fn canExecute(&self, commandType: &str) -> bool;
   fn supportedPlatforms(&self) -> Vec<&'static str>;
 }
 
@@ -118,8 +118,8 @@ impl FileCommandRepository {
   fn createProgrammaticCommand(
     id: &str,
     name: &str,
-    english_phrase: &str,
-    russian_phrase: &str,
+    englishPhrase: &str,
+    russianPhrase: &str,
     target: &str,
   ) -> Command {
     Command {
@@ -128,11 +128,11 @@ impl FileCommandRepository {
       triggerPhrases: vec![
         TriggerPhrase {
           language: Language::English,
-          phrase: english_phrase.to_string(),
+          phrase: englishPhrase.to_string(),
         },
         TriggerPhrase {
           language: Language::Russian,
-          phrase: russian_phrase.to_string(),
+          phrase: russianPhrase.to_string(),
         },
       ],
       target: target.to_string(),
@@ -145,11 +145,11 @@ impl FileCommandRepository {
   fn createEmotionCommand(
     id: &str,
     name: &str,
-    english_phrases: Vec<&str>,
-    russian_phrase: &str,
+    englishPhrases: Vec<&str>,
+    russianPhrase: &str,
     target: &str,
   ) -> Command {
-    let mut triggerPhrases = english_phrases
+    let mut triggerPhrases = englishPhrases
       .into_iter()
       .map(|phrase| TriggerPhrase {
         language: Language::English,
@@ -159,7 +159,7 @@ impl FileCommandRepository {
 
     triggerPhrases.push(TriggerPhrase {
       language: Language::Russian,
-      phrase: russian_phrase.to_string(),
+      phrase: russianPhrase.to_string(),
     });
 
     Command {
@@ -324,8 +324,8 @@ impl CommandExecutor for OpenCommandExecutor {
     }
   }
 
-  fn canExecute(&self, command_type: &str) -> bool {
-    command_type == "open"
+  fn canExecute(&self, commandType: &str) -> bool {
+    commandType == "open"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
@@ -384,8 +384,8 @@ impl CommandExecutor for CloseCommandExecutor {
     }
   }
 
-  fn canExecute(&self, command_type: &str) -> bool {
-    command_type == "close"
+  fn canExecute(&self, commandType: &str) -> bool {
+    commandType == "close"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
@@ -435,8 +435,8 @@ impl CommandExecutor for OtherCommandExecutor {
     }
   }
 
-  fn canExecute(&self, command_type: &str) -> bool {
-    command_type == "other"
+  fn canExecute(&self, commandType: &str) -> bool {
+    commandType == "other"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
@@ -521,8 +521,8 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
     }
   }
 
-  fn canExecute(&self, command_type: &str) -> bool {
-    command_type == "programmatic"
+  fn canExecute(&self, commandType: &str) -> bool {
+    commandType == "programmatic"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
@@ -554,10 +554,10 @@ impl CommandValidator for CommandValidatorImpl {
     }
 
     for phrase in &command.triggerPhrases {
-      if let Err(phrase_errors) = self.validateTriggerPhrase(phrase).await {
+      if let Err(phraseErrors) = self.validateTriggerPhrase(phrase).await {
         errors.push(format!(
           "Trigger phrase validation failed: {}",
-          phrase_errors
+          phraseErrors
         ));
       }
     }
@@ -845,29 +845,29 @@ impl CommandService {
     Ok(command)
   }
 
-  pub async fn updateCommand(&self, updated_command: Command) -> Result<(), Vec<String>> {
+  pub async fn updateCommand(&self, updatedCommand: Command) -> Result<(), Vec<String>> {
     self.logger.debug(&format!(
       "Command Service: Updating command '{}' with ID {}",
-      updated_command.name, updated_command.id
+      updatedCommand.name, updatedCommand.id
     ));
-    self.validator.validateCommand(&updated_command).await?;
+    self.validator.validateCommand(&updatedCommand).await?;
 
     let mut commands = self.commandsCache.lock().unwrap().clone();
 
-    if let Some(index) = commands.iter().position(|c| c.id == updated_command.id) {
+    if let Some(index) = commands.iter().position(|c| c.id == updatedCommand.id) {
       if commands[index].isProgrammatic {
         self.logger.warn(&format!(
           "Command Service: Attempted to update programmatic command '{}' with ID {}",
-          updated_command.name, updated_command.id
+          updatedCommand.name, updatedCommand.id
         ));
         return Err(vec!["Cannot modify programmatic commands".to_string()]);
       }
 
-      commands[index] = updated_command.clone();
+      commands[index] = updatedCommand.clone();
       if let Err(e) = self.repository.saveCommands(&commands).await {
         self.logger.error(&format!(
           "Command Service: Failed to save commands after updating '{}': {}",
-          updated_command.name, e
+          updatedCommand.name, e
         ));
         return Err(vec![e]);
       }
@@ -875,13 +875,13 @@ impl CommandService {
 
       self.logger.success(&format!(
         "Command Service: Successfully updated command '{}' with ID {}",
-        updated_command.name, updated_command.id
+        updatedCommand.name, updatedCommand.id
       ));
 
       let _ = self.appHandle.emit(
         "CommandUpdated",
         serde_json::json!({
-          "commandId": updated_command.id
+          "commandId": updatedCommand.id
         }),
       );
 
@@ -889,7 +889,7 @@ impl CommandService {
     } else {
       self.logger.error(&format!(
         "Command Service: Command not found for update with ID {}",
-        updated_command.id
+        updatedCommand.id
       ));
       Err(vec!["Command not found".to_string()])
     }
@@ -903,11 +903,11 @@ impl CommandService {
     let mut commands = self.commandsCache.lock().unwrap().clone();
 
     if let Some(index) = commands.iter().position(|c| c.id == commandId) {
-      let command_name = commands[index].name.clone();
+      let commandName = commands[index].name.clone();
       if commands[index].isProgrammatic {
         self.logger.warn(&format!(
           "Command Service: Attempted to delete programmatic command '{}' with ID {}",
-          command_name, commandId
+          commandName, commandId
         ));
         return Err("Cannot delete programmatic commands".to_string());
       }
@@ -916,7 +916,7 @@ impl CommandService {
       if let Err(e) = self.repository.saveCommands(&commands).await {
         self.logger.error(&format!(
           "Command Service: Failed to save commands after deleting '{}': {}",
-          command_name, e
+          commandName, e
         ));
         return Err(e);
       }
@@ -924,7 +924,7 @@ impl CommandService {
 
       self.logger.success(&format!(
         "Command Service: Successfully deleted command '{}' with ID {}",
-        command_name, commandId
+        commandName, commandId
       ));
 
       let _ = self.appHandle.emit(

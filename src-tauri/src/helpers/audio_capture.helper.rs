@@ -49,10 +49,12 @@ impl AudioCaptureHelper {
     &mut self,
     mode: AudioCaptureMode,
     audioTx: mpsc::UnboundedSender<AudioCaptureResult>,
+    targetDevice: Option<String>,
   ) -> Result<(), String> {
-    self
-      .logger
-      .debug(&format!("Starting audio capture with mode: {:?}", mode));
+    self.logger.debug(&format!(
+      "Starting audio capture with mode: {:?}, target device: {:?}",
+      mode, targetDevice
+    ));
 
     self.listening.store(true, Ordering::SeqCst);
 
@@ -73,7 +75,9 @@ impl AudioCaptureHelper {
       mode,
       AudioCaptureMode::MicrophoneOnly | AudioCaptureMode::MicrophoneAndApplication
     ) {
-      self.startMicrophoneCapture(&host, &audioTx).await?;
+      self
+        .startMicrophoneCapture(&host, &audioTx, targetDevice)
+        .await?;
     }
 
     if matches!(
@@ -116,6 +120,7 @@ impl AudioCaptureHelper {
     &mut self,
     host: &cpal::Host,
     audioTx: &mpsc::UnboundedSender<AudioCaptureResult>,
+    targetDevice_name: Option<String>,
   ) -> Result<(), String> {
     self.logger.debug("Starting microphone capture");
 
@@ -136,9 +141,22 @@ impl AudioCaptureHelper {
 
     self.logger.debug(&format!("{}", listDevice));
 
-    let device = host
-      .default_input_device()
-      .ok_or("No default input device found")?;
+    let device = if let Some(name) = targetDevice_name {
+      let mut found = None;
+      for d in inputDevices {
+        if let Ok(desc) = d.description() {
+          if desc.name().contains(&name) {
+            found = Some(d);
+            break;
+          }
+        }
+      }
+      found.ok_or_else(|| format!("Device containing '{}' not found", name))?
+    } else {
+      host
+        .default_input_device()
+        .ok_or("No default input device found")?
+    };
 
     let deviceName = device
       .description()

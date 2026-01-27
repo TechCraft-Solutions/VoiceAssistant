@@ -10,14 +10,14 @@ use crate::helpers::debug_logger::Logger;
 
 #[allow(non_snake_case)]
 pub struct VlmCommandService {
-  app_handle: Option<AppHandle>,
+  appHandle: Option<AppHandle>,
   logger: Logger,
 }
 
 #[allow(non_snake_case)]
 impl VlmCommandService {
-  pub fn new(app_handle: Option<AppHandle>, logger: Logger) -> Self {
-    VlmCommandService { app_handle, logger }
+  pub fn new(appHandle: Option<AppHandle>, logger: Logger) -> Self {
+    VlmCommandService { appHandle, logger }
   }
 
   pub async fn executeCommand(&self, command: &str) -> Response {
@@ -44,7 +44,7 @@ impl VlmCommandService {
 
     match result {
       Ok(output) => {
-        if let Some(handle) = &self.app_handle {
+        if let Some(handle) = &self.appHandle {
           let _ = handle.emit(
             "VlmCommandExecuted",
             serde_json::json!({
@@ -66,7 +66,7 @@ impl VlmCommandService {
         )
       }
       Err(e) => {
-        if let Some(handle) = &self.app_handle {
+        if let Some(handle) = &self.appHandle {
           let _ = handle.emit(
             "VlmCommandExecuted",
             serde_json::json!({
@@ -87,8 +87,8 @@ impl VlmCommandService {
     }
   }
 
-  fn extractCommand(&self, ai_response: &str) -> String {
-    let lines: Vec<&str> = ai_response.lines().collect();
+  fn extractCommand(&self, aiResponse: &str) -> String {
+    let lines: Vec<&str> = aiResponse.lines().collect();
 
     for line in lines {
       let trimmed = line.trim();

@@ -1,5 +1,6 @@
 /* sys lib */
 use lazy_static::lazy_static;
+use rand::Rng;
 use std::sync::{
   atomic::{AtomicBool, Ordering},
   Arc,
@@ -9,7 +10,7 @@ use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
 use tokio::time::{Duration, Instant};
 
 lazy_static! {
-  pub static ref VOICE_ENABLED: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
+  pub static ref VoiceEnabled: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
 }
 /* helpers */
 use crate::helpers::{
@@ -93,6 +94,12 @@ impl VoiceService {
     self.ttsService = Some(ttsService);
     self.aiService = Some(aiService);
     self.searchService = Some(searchService);
+  }
+
+  fn getRandomAudioFile(audioFiles: &[&str]) -> String {
+    let mut rng = rand::rng();
+    let index = rng.random_range(0..audioFiles.len());
+    format!("audio/{}", audioFiles[index])
   }
 
   pub fn isListening(&self) -> bool {
@@ -195,6 +202,7 @@ impl VoiceService {
     let loggerClone = self.logger.clone();
 
     let initialState = self.state.clone();
+    let targetDevice = self.config.tauriSttUseDevice.clone();
 
     std::thread::spawn(move || {
       let rt = tokio::runtime::Builder::new_current_thread()
@@ -217,6 +225,7 @@ impl VoiceService {
           microphoneEnabled,
           audioProcessor,
           loggerClone.clone(),
+          targetDevice,
         )
         .await
         {
@@ -294,6 +303,7 @@ impl VoiceService {
     microphoneEnabled: bool,
     mut audioProcessor: ContinuousSpeechProcessor,
     logger: Logger,
+    targetDevice: Option<String>,
   ) -> Result<(), String> {
     let loggerClone = logger.clone();
 
@@ -312,10 +322,28 @@ impl VoiceService {
 
     let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
 
-    audioCapture
-      .startCapture(captureMode, audioTx)
-      .await
-      .map_err(|e| format!("Failed to start audio capture: {}", e))?;
+    let isTauriStt = {
+      let stt = sttService.lock().await;
+      stt.getProviderName() == "Tauri STT"
+    };
+
+    if isTauriStt {
+      loggerClone.debug("Tauri STT detected, skipping manual microphone capture in VoiceService");
+      if listenToAppAudio {
+        audioCapture
+          .startCapture(AudioCaptureMode::ApplicationOnly, audioTx, None)
+          .await
+          .map_err(|e| format!("Failed to start application audio capture: {}", e))?;
+      }
+
+      let mut stt = sttService.lock().await;
+      stt.start().await?;
+    } else {
+      audioCapture
+        .startCapture(captureMode, audioTx, targetDevice)
+        .await
+        .map_err(|e| format!("Failed to start audio capture: {}", e))?;
+    }
 
     loggerClone.debug("Audio recognition started");
 
@@ -371,9 +399,9 @@ impl VoiceService {
         }
 
         if let Some(applicationData) = audioResult.applicationData {
-          static APP_AUDIO_COUNTER: std::sync::atomic::AtomicU32 =
+          static AppAudioCounter: std::sync::atomic::AtomicU32 =
             std::sync::atomic::AtomicU32::new(0);
-          let counter = APP_AUDIO_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+          let counter = AppAudioCounter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
           let hasAudio = applicationData
             .iter()
@@ -463,11 +491,15 @@ impl VoiceService {
       VoiceState::Standby => {
         if textLower.contains(&config.wakeWord.to_lowercase()) {
           *state = VoiceState::WaitingCommand(Instant::now());
-          ttsService
-            .lock()
-            .await
-            .playAudioFile("audio/ready_commands.wav")
-            .await?;
+          let readyAudioFiles = [
+            "ready_commands.wav",
+            "can_help.wav",
+            "your_service.wav",
+            "yes_sir.wav",
+            "affirmative.wav",
+          ];
+          let randomAudio = Self::getRandomAudioFile(&readyAudioFiles);
+          ttsService.lock().await.playAudioFile(&randomAudio).await?;
 
           let wakeLower = config.wakeWord.to_lowercase();
           let mut commandPart = textLower.clone();
@@ -638,7 +670,7 @@ impl VoiceService {
       "programmatic-stop" => {
         *state = VoiceState::Standby;
         ttsService.lock().await.stopSpeech().await;
-        VOICE_ENABLED.store(false, Ordering::SeqCst);
+        VoiceEnabled.store(false, Ordering::SeqCst);
         ttsService
           .lock()
           .await
@@ -788,7 +820,7 @@ impl VoiceService {
             serde_json::json!({"type": "response", "text": textResponse}),
           );
 
-          if VOICE_ENABLED.load(Ordering::SeqCst) {
+          if VoiceEnabled.load(Ordering::SeqCst) {
             let cleanedText = CommonHelper::cleanMarkdownForTts(textResponse);
             let mut ttsLock = ttsServiceClone.lock().await;
             let _ = ttsLock.speak(&cleanedText, "text").await;

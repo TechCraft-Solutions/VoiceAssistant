@@ -10,17 +10,17 @@ use crate::helpers::debug_logger::Logger;
 #[derive(Serialize, Deserialize, Debug)]
 struct DuckDuckGoResponse {
   #[serde(rename = "AbstractText")]
-  abstract_text: String,
+  abstractText: String,
   #[serde(rename = "AbstractURL")]
-  abstract_url: String,
+  abstractURL: String,
   #[serde(rename = "Answer")]
   answer: String,
   #[serde(rename = "AnswerType")]
-  answer_type: String,
+  answerType: String,
   #[serde(rename = "Definition")]
   definition: String,
   #[serde(rename = "DefinitionSource")]
-  definition_source: String,
+  definitionSource: String,
   #[serde(rename = "Heading")]
   heading: String,
   #[serde(rename = "Image")]
@@ -30,11 +30,11 @@ struct DuckDuckGoResponse {
   #[serde(rename = "Redirect")]
   redirect: String,
   #[serde(rename = "RelatedTopics")]
-  related_topics: serde_json::Value,
+  relatedTopics: serde_json::Value,
   #[serde(rename = "Results")]
   results: serde_json::Value,
   #[serde(rename = "Type")]
-  result_type: String,
+  resultType: String,
 }
 
 pub struct SearchService {
@@ -94,8 +94,8 @@ impl SearchService {
     if !data.answer.is_empty() {
       return data.answer.clone();
     }
-    if !data.abstract_text.is_empty() {
-      return data.abstract_text.clone();
+    if !data.abstractText.is_empty() {
+      return data.abstractText.clone();
     }
     if !data.definition.is_empty() {
       return data.definition.clone();
