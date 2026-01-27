@@ -36,6 +36,7 @@ pub struct SettingsModel {
   pub appAudioWhitelist: Vec<String>,
   pub characterWindowEnabled: bool,
   pub debugWindowEnabled: bool,
+  pub tauriSttUseDevice: String,
 }
 
 impl Default for SettingsModel {
@@ -66,13 +67,14 @@ impl Default for SettingsModel {
       appAudioWhitelist: vec![],
       characterWindowEnabled: false,
       debugWindowEnabled: false,
+      tauriSttUseDevice: "".to_string(),
     }
   }
 }
 
 #[allow(non_snake_case)]
 impl SettingsModel {
-  pub fn getKeys(&self) -> [&'static str; 25] {
+  pub fn getKeys(&self) -> [&'static str; 26] {
     let keys = [
       "currentTheme",
       "selectedAI",
@@ -99,6 +101,7 @@ impl SettingsModel {
       "appAudioWhitelist",
       "characterWindowEnabled",
       "debugWindowEnabled",
+      "tauriSttUseDevice",
     ];
     keys
   }

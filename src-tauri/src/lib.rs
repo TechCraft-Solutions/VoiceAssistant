@@ -20,6 +20,7 @@ use routes::{
     getDeviceType, getOllamaAvailableModels, loadSettings, openFileDialog, openFolderDialog,
     saveSettings,
   },
+  tauri_stt::{startTauriSttRecognition, stopTauriSttRecognition, getInputDevices},
   vlm::{listWindows, processVlmRequest, startVlmRecognition, stopVlmRecognition},
   voice::{startApplicationOnlyRecognition, startVoiceRecognition, stopVoiceRecognition},
 };
@@ -69,6 +70,7 @@ pub fn run() {
   tauri::Builder::default()
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_stt::init())
     .setup(move |app| {
       let appHandle = app.handle().clone();
 
@@ -129,7 +131,12 @@ pub fn run() {
       }));
 
       let sttService = Arc::new(TokioMutex::new({
-        SttService::new(SttConfig::default(), voiceConfig.clone(), logger.clone())
+        SttService::new(
+          appHandle.clone(),
+          SttConfig::default(),
+          voiceConfig.clone(),
+          logger.clone(),
+        )
       }));
 
       let searchService = Arc::new(TokioMutex::new(SearchService::new(logger.clone())));
@@ -280,6 +287,9 @@ pub fn run() {
       openFolderDialog,
       openFileDialog,
       getDeviceType,
+      startTauriSttRecognition,
+      stopTauriSttRecognition,
+      getInputDevices,
       listWindows,
       processVlmRequest,
       startVlmRecognition,

@@ -2,6 +2,8 @@
 pub mod command;
 #[path = "settings.route.rs"]
 pub mod settings;
+#[path = "tauri_stt.route.rs"]
+pub mod tauri_stt;
 #[path = "vlm.route.rs"]
 pub mod vlm;
 #[path = "voice.route.rs"]
