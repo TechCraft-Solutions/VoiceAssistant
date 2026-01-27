@@ -49,6 +49,9 @@ async-trait = "0.1"
 # Text-to-speech
 tts = { version = "0.26.0", optional = true }
 
+# Speech-to-text
+tauri-plugin-stt = "0.1.0"
+
 # Utilities
 base64 = "0.22"
 rand = "0.9"

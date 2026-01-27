@@ -7,6 +7,12 @@ use crate::helpers::debug_logger::Logger;
 #[allow(non_snake_case)]
 pub trait SttServiceTrait: Send + Sync {
   async fn recognizeSpeech(&self, audioBytes: &[i16], language: &str) -> Result<String, String>;
+  async fn start(&self, _language: &str) -> Result<(), String> {
+    Ok(())
+  }
+  async fn stop(&self) -> Result<(), String> {
+    Ok(())
+  }
   fn getProviderName(&self) -> &'static str;
 }
 

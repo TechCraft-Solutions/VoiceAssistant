@@ -7,7 +7,7 @@ use crate::helpers::debug_logger::Logger;
 #[async_trait]
 #[allow(non_snake_case)]
 pub trait VlmServiceTrait: Send + Sync {
-  async fn generateWithImage(&self, prompt: &str, image_data: &str) -> Result<String, String>;
+  async fn generateWithImage(&self, prompt: &str, imageData: &str) -> Result<String, String>;
   fn getProviderName(&self) -> &'static str;
 }
 
