@@ -5,7 +5,7 @@
   "identifier": "com.tcs.voice-assistant",
   "build": {
     "beforeDevCommand": "bun run start",
-    "devUrl": "http://localhost:1420",
+    "devUrl": "http://localhost:1425",
     "beforeBuildCommand": "bun run build",
     "frontendDist": "../dist/voice-assistant/browser"
   },
