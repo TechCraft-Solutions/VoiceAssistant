@@ -1,11 +1,14 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
+use tauri::AppHandle;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
 
 /* services */
-use crate::services::{google_stt::GoogleSTTService, local_stt::LocalSTTService};
+use crate::services::{
+  google_stt::GoogleSTTService, local_stt::LocalSTTService, tauri_stt::TauriSttService,
+};
 
 /* traits */
 use crate::traits::stt::{SttServiceFactory, SttServiceTrait};
@@ -17,6 +20,7 @@ use crate::models::{settings::SettingsModel, voice_config::VoiceConfig};
 pub enum SttProvider {
   Google,
   Local,
+  TauriStt,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -24,6 +28,7 @@ pub enum SttProvider {
 pub struct SttConfig {
   pub selectedProvider: SttProvider,
   pub googleApiKey: Option<String>,
+  pub tauriSttUseDevice: Option<String>,
 }
 
 impl Default for SttConfig {
@@ -31,6 +36,7 @@ impl Default for SttConfig {
     SttConfig {
       selectedProvider: SttProvider::Local,
       googleApiKey: None,
+      tauriSttUseDevice: None,
     }
   }
 }
@@ -40,6 +46,7 @@ impl SttConfig {
   pub fn setFromSettings(&mut self, settings: &SettingsModel) {
     self.selectedProvider = match settings.selectedSTT.as_str() {
       "Google STT" => SttProvider::Google,
+      "Tauri STT" => SttProvider::TauriStt,
       _ => SttProvider::Local,
     };
 
@@ -47,6 +54,13 @@ impl SttConfig {
       None
     } else {
       Some(settings.googleGeminiApiKey.clone())
+    };
+
+    // TODO: Ensure settings.tauriSttUseDevice exists in SettingsModel
+    self.tauriSttUseDevice = if settings.tauriSttUseDevice.is_empty() {
+      None
+    } else {
+      Some(settings.tauriSttUseDevice.clone())
     };
   }
 
@@ -73,8 +87,17 @@ impl SttConfig {
     }
   }
 
+  pub fn getTauriSttService(
+    &self,
+    appHandle: AppHandle,
+    logger: Logger,
+  ) -> Option<TauriSttService> {
+    Some(TauriSttService::new(appHandle, logger))
+  }
+
   pub fn getCurrentService(
     &self,
+    appHandle: AppHandle,
     voiceConfig: &VoiceConfig,
     logger: Logger,
   ) -> Option<Box<dyn SttServiceTrait>> {
@@ -84,6 +107,9 @@ impl SttConfig {
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
       SttProvider::Local => self
         .getLocalSttService(voiceConfig, logger)
+        .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
+      SttProvider::TauriStt => self
+        .getTauriSttService(appHandle, logger)
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
     }
   }

@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use vosk::Model;
 
 #[cfg(feature = "vosk")]
-static MODEL_CACHE: OnceLock<Mutex<HashMap<(Language, String), Arc<Model>>>> = OnceLock::new();
+static ModelCache: OnceLock<Mutex<HashMap<(Language, String), Arc<Model>>>> = OnceLock::new();
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
 pub enum Language {
@@ -45,6 +45,7 @@ pub struct VoiceConfig {
   pub wakeWord: String,
   pub listeningTimeoutSeconds: u64,
   pub appAudioWhitelist: Vec<String>,
+  pub tauriSttUseDevice: Option<String>,
 }
 
 impl Default for VoiceConfig {
@@ -56,6 +57,7 @@ impl Default for VoiceConfig {
       wakeWord: "ella".to_string(),
       listeningTimeoutSeconds: 30,
       appAudioWhitelist: vec![],
+      tauriSttUseDevice: None,
     }
   }
 }
@@ -96,6 +98,11 @@ impl VoiceConfig {
     self.wakeWord = settings.wakeWord.clone();
     self.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
     self.appAudioWhitelist = settings.appAudioWhitelist.clone();
+    self.tauriSttUseDevice = if settings.tauriSttUseDevice.is_empty() {
+      None
+    } else {
+      Some(settings.tauriSttUseDevice.clone())
+    };
   }
 
   pub fn getModelPath(&self, language: &Language) -> Option<String> {
@@ -116,7 +123,7 @@ impl VoiceConfig {
     let key = (language.clone(), path.clone());
 
     {
-      let cache = MODEL_CACHE
+      let cache = ModelCache
         .get_or_init(|| Mutex::new(HashMap::new()))
         .lock()
         .unwrap();
@@ -128,14 +135,14 @@ impl VoiceConfig {
     Model::new(&path)
       .map(|model| {
         let modelArc = Arc::new(model);
-        let mut cache = MODEL_CACHE
+        let mut cache = ModelCache
           .get_or_init(|| Mutex::new(HashMap::new()))
           .lock()
           .unwrap();
         cache.insert(key, Arc::clone(&modelArc));
         modelArc
       })
-      .ok_or_else(|| format!("Failed to load vosk model from {}", path))
+      .ok_or(format!("Failed to load vosk model from {}", path))
   }
 
   #[cfg(not(feature = "vosk"))]

@@ -11,22 +11,32 @@ use crate::traits::stt::SttServiceTrait;
 /* helpers */
 use crate::helpers::debug_logger::Logger;
 
-#[allow(non_snake_case)]
+/* sys lib */
+use tauri::AppHandle;
+
+/* services */
 pub struct SttService {
   config: SttConfig,
   voiceConfig: VoiceConfig,
   currentService: Option<Box<dyn SttServiceTrait>>,
   logger: Logger,
+  appHandle: AppHandle,
 }
 
 #[allow(non_snake_case)]
 impl SttService {
-  pub fn new(config: SttConfig, voiceConfig: VoiceConfig, logger: Logger) -> Self {
+  pub fn new(
+    appHandle: AppHandle,
+    config: SttConfig,
+    voiceConfig: VoiceConfig,
+    logger: Logger,
+  ) -> Self {
     let mut service = SttService {
       config,
       voiceConfig,
       currentService: None,
       logger,
+      appHandle,
     };
 
     let _ = service.initializeService();
@@ -40,31 +50,11 @@ impl SttService {
       self.config.selectedProvider, self.voiceConfig.selectedLanguage
     ));
 
-    let mut newService = match self.config.selectedProvider {
-      SttProvider::Google => {
-        if let Some(service) = self.config.getGoogleSttService(self.logger.clone()) {
-          Some(Box::new(service) as Box<dyn SttServiceTrait>)
-        } else {
-          self
-            .logger
-            .warn("STT Service: Google STT failed to initialize (missing API key?), trying Local STT as fallback");
-          None
-        }
-      }
-      SttProvider::Local => {
-        if let Some(service) = self
-          .config
-          .getLocalSttService(&self.voiceConfig, self.logger.clone())
-        {
-          Some(Box::new(service) as Box<dyn SttServiceTrait>)
-        } else {
-          self
-            .logger
-            .error("STT Service: Local STT failed to initialize, no fallback available");
-          None
-        }
-      }
-    };
+    let mut newService = self.config.getCurrentService(
+      self.appHandle.clone(),
+      &self.voiceConfig,
+      self.logger.clone(),
+    );
 
     if newService.is_none() && matches!(self.config.selectedProvider, SttProvider::Google) {
       self
@@ -134,6 +124,34 @@ impl SttService {
         .logger
         .error("STT Service: STT service not initialized");
       Err("STT service not initialized".to_string())
+    }
+  }
+
+  pub async fn start(&mut self) -> Result<(), String> {
+    if let Some(ref service) = self.currentService {
+      let language = match self.voiceConfig.selectedLanguage {
+        Language::English => "English",
+        Language::Russian => "Russian",
+      };
+      service.start(language).await
+    } else {
+      Err("STT service not initialized".to_string())
+    }
+  }
+
+  pub async fn stop(&mut self) -> Result<(), String> {
+    if let Some(ref service) = self.currentService {
+      service.stop().await
+    } else {
+      Ok(())
+    }
+  }
+
+  pub fn getProviderName(&self) -> String {
+    if let Some(ref service) = self.currentService {
+      service.getProviderName().to_string()
+    } else {
+      "None".to_string()
     }
   }
 
