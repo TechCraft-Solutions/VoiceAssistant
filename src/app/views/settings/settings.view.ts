@@ -62,7 +62,7 @@ export class Settings implements OnInit {
   selectedTTS: string = this.availableTTSs[0];
   selectedTTSIndex: number = 0;
 
-  availableSTTs: string[] = ["Google STT", "Local STT"];
+  availableSTTs: string[] = ["Google STT", "Local STT", "Tauri STT"];
   selectedSTT: string = this.availableSTTs[0];
   selectedSTTIndex: number = 0;
 
@@ -94,6 +94,8 @@ export class Settings implements OnInit {
   listeningMode: "microphone" | "microphone_apps" | "apps_only" = "microphone";
   characterWindowEnabled: boolean = false;
   debugWindowEnabled: boolean = false;
+  tauriSttUseDevice: string = "";
+  availableTauriSttInputDevices: string[] = [];
 
   private stateChangeListener: ((key: string, value: boolean) => void) | null = null;
   private settingsChangeListener: ((settings: any) => void) | null = null;
@@ -106,7 +108,8 @@ export class Settings implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.currentTheme = this.themeService.getCurrentTheme();
-    this.loadSettingsFromBackend();
+    await this.loadSettingsFromBackend();
+    await this.loadTauriSttInputDevices();
     await this.startSettingsSubscription();
   }
 
@@ -171,6 +174,7 @@ export class Settings implements OnInit {
     this.listeningMode = settings.listeningMode || "microphone";
     this.characterWindowEnabled = settings.characterWindowEnabled;
     this.debugWindowEnabled = settings.debugWindowEnabled || false;
+    this.tauriSttUseDevice = settings.tauriSttUseDevice || "";
 
     this.themeService.initializeTheme(settings.currentTheme);
     this.currentTheme = settings.currentTheme;
@@ -198,7 +202,16 @@ export class Settings implements OnInit {
     this.selectedSTTIndex = this.availableSTTs.indexOf(this.selectedSTT);
     if (this.selectedSTTIndex === -1) {
       this.selectedSTTIndex = 0;
-      this.selectedTTS = this.availableSTTs[0];
+      this.selectedSTT = this.availableSTTs[0];
+    }
+  }
+
+  async loadTauriSttInputDevices(): Promise<void> {
+    try {
+      this.availableTauriSttInputDevices = await this.settingsService.getTauriSttInputDevices();
+    } catch (error) {
+      console.error("Failed to load Tauri STT input devices:", error);
+      this.availableTauriSttInputDevices = [];
     }
   }
 
@@ -295,6 +308,7 @@ export class Settings implements OnInit {
       appAudioWhitelist: [],
       characterWindowEnabled: this.characterWindowEnabled,
       debugWindowEnabled: this.debugWindowEnabled,
+      tauriSttUseDevice: this.tauriSttUseDevice,
     });
 
     if ((window as any).__TAURI__) {

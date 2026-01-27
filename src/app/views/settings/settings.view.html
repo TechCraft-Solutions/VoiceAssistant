@@ -425,6 +425,42 @@
                   </mat-form-field>
                 </div>
               </mat-tab>
+              <mat-tab label="Tauri STT">
+                <div class="p-4 space-y-4">
+                  <mat-form-field class="w-full">
+                    <mat-label>Language</mat-label>
+                    <mat-select
+                      [(ngModel)]="selectedVoiceLanguage"
+                      (ngModelChange)="onVoiceLanguageChange()"
+                    >
+                      <mat-option value="English">English</mat-option>
+                      <mat-option value="Russian">Russian</mat-option>
+                    </mat-select>
+                    <mat-icon matSuffix fontIcon="language" />
+                  </mat-form-field>
+                  <mat-form-field class="w-full">
+                    <mat-label>Microphone Device</mat-label>
+                    <mat-select
+                      [(ngModel)]="tauriSttUseDevice"
+                      (ngModelChange)="onSettingChange()"
+                      placeholder="Default"
+                    >
+                      <mat-option value="">Default</mat-option>
+                      @for (device of availableTauriSttInputDevices; track $index) {
+                        <mat-option [value]="device">
+                          {{ device }}
+                        </mat-option>
+                      }
+                    </mat-select>
+                    <mat-icon matSuffix fontIcon="mic" />
+                  </mat-form-field>
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Specify a name or part of the name for the audio device you want to use. Leave
+                    empty for default. Useful for routing through EasyEffects or other virtual
+                    sinks.
+                  </p>
+                </div>
+              </mat-tab>
             </mat-tab-group>
 
             <mat-form-field class="w-full">
