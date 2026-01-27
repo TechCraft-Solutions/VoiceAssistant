@@ -10,13 +10,49 @@ command: voice-assistant
 finish-args:
   - --socket=wayland
   - --socket=fallback-x11
-  - --device=dri
+  - --socket=pulseaudio
+  - --device=all
   - --share=ipc
   - --share=network
   - --filesystem=home
+  - --talk-name=org.pulseaudio.Server
   - --env=LD_LIBRARY_PATH=/app/lib
+  - --env=PULSE_SERVER=unix:/run/user/$(id -u)/pulse/native
+  - --env=ALSA_PCM_CARD=0
+  - --env=ALSA_PCM_DEVICE=0
 
 modules:
+  - name: alsa-lib
+    buildsystem: simple
+    build-commands:
+      - ./configure --prefix=/app
+      - make -j$(nproc)
+      - make install
+    sources:
+      - type: archive
+        url: https://www.alsa-project.org/files/pub/lib/alsa-lib-1.2.8.tar.bz2
+        sha256: 7b1e4e7f9c0e3d77d0a0c68adde234f0f9c4faf30f7b3e6e6a0d3e5d4f12b8f6
+
+  - name: alsa-utils
+    buildsystem: simple
+    build-commands:
+      - ./configure --prefix=/app --disable-alsatest --disable-xmlto --disable-nls
+      - make -j$(nproc)
+      - make install
+    sources:
+      - type: archive
+        url: https://www.alsa-project.org/files/pub/utils/alsa-utils-1.2.8.tar.bz2
+        sha256: 9d5e2d2d75e4a31b1ae5e0f23e4e5e1d1302f02b53ef0ec6e3a1b07a4a7f083e
+    cleanup:
+      - /bin/alsactl
+      - /bin/alsaconf
+      - /bin/alsaucm
+      - /bin/alsamixer
+      - /bin/iecset
+      - /bin/amidi
+      - /sbin
+      - /share
+
   - name: vosk-local
     buildsystem: simple
     build-options:
@@ -36,29 +72,30 @@ modules:
   - name: voice-assistant
     buildsystem: simple
     build-commands:
-      # Binary
-      - install -Dm755 src-tauri/target/release/voice-assistant /app/bin/voice-assistant
-      # Metadata
+      # Install the binary directly from the source file
+      - install -Dm755 voice-assistant /app/bin/voice-assistant
+      # Install metadata
       - install -Dm644 com.tcs.voice-assistant.desktop /app/share/applications/com.tcs.voice-assistant.desktop
       - install -Dm644 com.tcs.voice-assistant.metainfo.xml /app/share/metainfo/com.tcs.voice-assistant.metainfo.xml
-      # Icons
+      # Install icons
       - |
         for size in 128x128 256x256; do
-          install -Dm644 src-tauri/icons/icon.png /app/share/icons/hicolor/$size/apps/com.tcs.voice-assistant.png
+          install -Dm644 icons/icon.png /app/share/icons/hicolor/$size/apps/com.tcs.voice-assistant.png
         done
-      - install -Dm644 src-tauri/icons/icon.png /app/share/icons/hicolor/scalable/apps/com.tcs.voice-assistant.svg
+      - install -Dm644 icons/icon.png /app/share/icons/hicolor/scalable/apps/com.tcs.voice-assistant.svg
 
     sources:
+      # Copy the pre-built binary
       - type: file
-        path: com.tcs.voice-assistant.desktop
+        path: "../src-tauri/target/release/voice-assistant"
+      # Metadata files
       - type: file
-        path: com.tcs.voice-assistant.metainfo.xml
+        path: "com.tcs.voice-assistant.desktop"
+      - type: file
+        path: "com.tcs.voice-assistant.metainfo.xml"
       - type: dir
         path: "../src-tauri/icons"
-        dest: "src-tauri/icons"
-      - type: dir
-        path: "../src-tauri/target/release"
-        dest: "src-tauri/target/release"
+        dest: "icons"
 
     cleanup:
       - /share/man
