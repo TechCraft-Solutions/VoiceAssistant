@@ -29,4 +29,5 @@ export interface SettingsData {
   appAudioWhitelist: string[];
   characterWindowEnabled: boolean;
   debugWindowEnabled: boolean;
+  tauriSttUseDevice: string;
 }

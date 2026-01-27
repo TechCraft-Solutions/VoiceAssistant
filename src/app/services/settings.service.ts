@@ -60,6 +60,16 @@ export class SettingsService {
     }
   }
 
+  async getTauriSttInputDevices(): Promise<string[]> {
+    try {
+      const devices: string[] = await invoke("get_input_devices");
+      return devices;
+    } catch (error) {
+      console.error("Error fetching Tauri STT input devices:", error);
+      throw error;
+    }
+  }
+
   async openFolderDialog(defaultPath?: string): Promise<string | null> {
     try {
       const selected: string | null = await invoke("openFolderDialog", { defaultPath });
