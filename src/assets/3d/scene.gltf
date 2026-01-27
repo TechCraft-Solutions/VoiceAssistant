@@ -1304,7 +1304,7 @@
   ],
   "meshes": [
     {
-      "name": "���_012_0_New_Material_0",
+      "name": "_012_0_New_Material_0",
       "primitives": [
         {
           "attributes": {
@@ -1319,7 +1319,7 @@
       ]
     },
     {
-      "name": "���_012_1_New_Material_Variant_Variant_0",
+      "name": "_012_1_New_Material_Variant_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1334,7 +1334,7 @@
       ]
     },
     {
-      "name": "���_012_2_New_Material_0",
+      "name": "_012_2_New_Material_0",
       "primitives": [
         {
           "attributes": {
@@ -1349,7 +1349,7 @@
       ]
     },
     {
-      "name": "���_012_3_���_012_3Mat_0",
+      "name": "_012_3__012_3Mat_0",
       "primitives": [
         {
           "attributes": {
@@ -1364,7 +1364,7 @@
       ]
     },
     {
-      "name": "���_012_4_New_Material_0",
+      "name": "_012_4_New_Material_0",
       "primitives": [
         {
           "attributes": {
@@ -1379,7 +1379,7 @@
       ]
     },
     {
-      "name": "���_019_copy__0_���_019_copy__0Mat_0",
+      "name": "_019_copy__0__019_copy__0Mat_0",
       "primitives": [
         {
           "attributes": {
@@ -1394,7 +1394,7 @@
       ]
     },
     {
-      "name": "���_019_copy__1_New_Material_Variant_Variant_0",
+      "name": "_019_copy__1_New_Material_Variant_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1409,7 +1409,7 @@
       ]
     },
     {
-      "name": "���_019_copy__2_New_Material_Variant_0",
+      "name": "_019_copy__2_New_Material_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1424,7 +1424,7 @@
       ]
     },
     {
-      "name": "���_019_copy__3_New_Material_Variant_0",
+      "name": "_019_copy__3_New_Material_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1439,7 +1439,7 @@
       ]
     },
     {
-      "name": "���_019_copy__4_���_019_copy__4Mat_0",
+      "name": "_019_copy__4__019_copy__4Mat_0",
       "primitives": [
         {
           "attributes": {
@@ -1454,7 +1454,7 @@
       ]
     },
     {
-      "name": "���_019_copy__5_���_019_copy__5Mat_0",
+      "name": "_019_copy__5__019_copy__5Mat_0",
       "primitives": [
         {
           "attributes": {
@@ -1469,7 +1469,7 @@
       ]
     },
     {
-      "name": "���_019_copy__6_New_Material_Variant_0",
+      "name": "_019_copy__6_New_Material_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1484,7 +1484,7 @@
       ]
     },
     {
-      "name": "���_019_copy__7_New_Material_Variant_0",
+      "name": "_019_copy__7_New_Material_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1499,7 +1499,7 @@
       ]
     },
     {
-      "name": "���_019_copy__8_���_019_copy__8Mat_0",
+      "name": "_019_copy__8__019_copy__8Mat_0",
       "primitives": [
         {
           "attributes": {
@@ -1514,7 +1514,7 @@
       ]
     },
     {
-      "name": "���_019_copy__9_New_Material_Variant_0",
+      "name": "_019_copy__9_New_Material_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1529,7 +1529,7 @@
       ]
     },
     {
-      "name": "���_019_copy__10_New_Material_Variant_0",
+      "name": "_019_copy__10_New_Material_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1544,7 +1544,7 @@
       ]
     },
     {
-      "name": "���_019_copy__11_���_019_copy__11Mat_0",
+      "name": "_019_copy__11__019_copy__11Mat_0",
       "primitives": [
         {
           "attributes": {
@@ -1559,7 +1559,7 @@
       ]
     },
     {
-      "name": "���_019_copy__12_New_Material_Variant_0",
+      "name": "_019_copy__12_New_Material_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1574,7 +1574,7 @@
       ]
     },
     {
-      "name": "���_019_copy__13_���_019_copy__13Mat_0",
+      "name": "_019_copy__13__019_copy__13Mat_0",
       "primitives": [
         {
           "attributes": {
@@ -1589,7 +1589,7 @@
       ]
     },
     {
-      "name": "���_019_copy__14_New_Material_Variant_Variant_0",
+      "name": "_019_copy__14_New_Material_Variant_Variant_0",
       "primitives": [
         {
           "attributes": {
@@ -1651,7 +1651,7 @@
         0.0,
         1.0
       ],
-      "name": "���.012.fbx"
+      "name": ".012.fbx"
     },
     {
       "children": [
@@ -1686,57 +1686,57 @@
         0.0,
         1.0
       ],
-      "name": "���_012"
+      "name": "_012"
     },
     {
       "children": [
         5
       ],
-      "name": "���_012_0"
+      "name": "_012_0"
     },
     {
       "mesh": 0,
-      "name": "���_012_0_New_Material_0"
+      "name": "_012_0_New_Material_0"
     },
     {
       "children": [
         7
       ],
-      "name": "���_012_1"
+      "name": "_012_1"
     },
     {
       "mesh": 1,
-      "name": "���_012_1_New_Material_Variant_Variant_0"
+      "name": "_012_1_New_Material_Variant_Variant_0"
     },
     {
       "children": [
         9
       ],
-      "name": "���_012_2"
+      "name": "_012_2"
     },
     {
       "mesh": 2,
-      "name": "���_012_2_New_Material_0"
+      "name": "_012_2_New_Material_0"
     },
     {
       "children": [
         11
       ],
-      "name": "���_012_3"
+      "name": "_012_3"
     },
     {
       "mesh": 3,
-      "name": "���_012_3_���_012_3Mat_0"
+      "name": "_012_3__012_3Mat_0"
     },
     {
       "children": [
         13
       ],
-      "name": "���_012_4"
+      "name": "_012_4"
     },
     {
       "mesh": 4,
-      "name": "���_012_4_New_Material_0"
+      "name": "_012_4_New_Material_0"
     },
     {
       "children": [
@@ -1774,157 +1774,157 @@
         -0.09433578699827194,
         1.0
       ],
-      "name": "���_019_copy_"
+      "name": "_019_copy_"
     },
     {
       "children": [
         16
       ],
-      "name": "���_019_copy__0"
+      "name": "_019_copy__0"
     },
     {
       "mesh": 5,
-      "name": "���_019_copy__0_���_019_copy__0Mat_0"
+      "name": "_019_copy__0__019_copy__0Mat_0"
     },
     {
       "children": [
         18
       ],
-      "name": "���_019_copy__1"
+      "name": "_019_copy__1"
     },
     {
       "mesh": 6,
-      "name": "���_019_copy__1_New_Material_Variant_Variant_0"
+      "name": "_019_copy__1_New_Material_Variant_Variant_0"
     },
     {
       "children": [
         20
       ],
-      "name": "���_019_copy__2"
+      "name": "_019_copy__2"
     },
     {
       "mesh": 7,
-      "name": "���_019_copy__2_New_Material_Variant_0"
+      "name": "_019_copy__2_New_Material_Variant_0"
     },
     {
       "children": [
         22
       ],
-      "name": "���_019_copy__3"
+      "name": "_019_copy__3"
     },
     {
       "mesh": 8,
-      "name": "���_019_copy__3_New_Material_Variant_0"
+      "name": "_019_copy__3_New_Material_Variant_0"
     },
     {
       "children": [
         24
       ],
-      "name": "���_019_copy__4"
+      "name": "_019_copy__4"
     },
     {
       "mesh": 9,
-      "name": "���_019_copy__4_���_019_copy__4Mat_0"
+      "name": "_019_copy__4__019_copy__4Mat_0"
     },
     {
       "children": [
         26
       ],
-      "name": "���_019_copy__5"
+      "name": "_019_copy__5"
     },
     {
       "mesh": 10,
-      "name": "���_019_copy__5_���_019_copy__5Mat_0"
+      "name": "_019_copy__5__019_copy__5Mat_0"
     },
     {
       "children": [
         28
       ],
-      "name": "���_019_copy__6"
+      "name": "_019_copy__6"
     },
     {
       "mesh": 11,
-      "name": "���_019_copy__6_New_Material_Variant_0"
+      "name": "_019_copy__6_New_Material_Variant_0"
     },
     {
       "children": [
         30
       ],
-      "name": "���_019_copy__7"
+      "name": "_019_copy__7"
     },
     {
       "mesh": 12,
-      "name": "���_019_copy__7_New_Material_Variant_0"
+      "name": "_019_copy__7_New_Material_Variant_0"
     },
     {
       "children": [
         32
       ],
-      "name": "���_019_copy__8"
+      "name": "_019_copy__8"
     },
     {
       "mesh": 13,
-      "name": "���_019_copy__8_���_019_copy__8Mat_0"
+      "name": "_019_copy__8__019_copy__8Mat_0"
     },
     {
       "children": [
         34
       ],
-      "name": "���_019_copy__9"
+      "name": "_019_copy__9"
     },
     {
       "mesh": 14,
-      "name": "���_019_copy__9_New_Material_Variant_0"
+      "name": "_019_copy__9_New_Material_Variant_0"
     },
     {
       "children": [
         36
       ],
-      "name": "���_019_copy__10"
+      "name": "_019_copy__10"
     },
     {
       "mesh": 15,
-      "name": "���_019_copy__10_New_Material_Variant_0"
+      "name": "_019_copy__10_New_Material_Variant_0"
     },
     {
       "children": [
         38
       ],
-      "name": "���_019_copy__11"
+      "name": "_019_copy__11"
     },
     {
       "mesh": 16,
-      "name": "���_019_copy__11_���_019_copy__11Mat_0"
+      "name": "_019_copy__11__019_copy__11Mat_0"
     },
     {
       "children": [
         40
       ],
-      "name": "���_019_copy__12"
+      "name": "_019_copy__12"
     },
     {
       "mesh": 17,
-      "name": "���_019_copy__12_New_Material_Variant_0"
+      "name": "_019_copy__12_New_Material_Variant_0"
     },
     {
       "children": [
         42
       ],
-      "name": "���_019_copy__13"
+      "name": "_019_copy__13"
     },
     {
       "mesh": 18,
-      "name": "���_019_copy__13_���_019_copy__13Mat_0"
+      "name": "_019_copy__13__019_copy__13Mat_0"
     },
     {
       "children": [
         44
       ],
-      "name": "���_019_copy__14"
+      "name": "_019_copy__14"
     },
     {
       "mesh": 19,
-      "name": "���_019_copy__14_New_Material_Variant_Variant_0"
+      "name": "_019_copy__14_New_Material_Variant_Variant_0"
     }
   ],
   "samplers": [
@@ -1959,3 +1959,4 @@
     }
   ]
 }
+
