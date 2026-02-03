@@ -125,13 +125,13 @@ bun run tauri:build:android:aab
 
 ## Authors
 
-- [Voice Assistant Team](https://github.com/voiceassistant)
+- [Dmitriy303](https://github.com/rusnakdima)
 
 ## License
 
-This project is licensed under the [License Name](LICENSE.MD).
+This project is licensed under the [MIT License](LICENSE.MD). Copyright (c) 2026 TechCraft Solutions. Author [Dmitriy303]
 
 ## Contact
 
-If you have any questions or comments about this project, please feel free to contact us at [contact email](contact@voiceassistant.com).</content>
+If you have any questions or comments about this project, please feel free to contact us at [rusnakdima03@gmail.com](mailto:rusnakdima03@gmail.com).</content>
 <parameter name="filePath">/mnt/Other/Projects/Tauri/VoiceAssistant/README.md
