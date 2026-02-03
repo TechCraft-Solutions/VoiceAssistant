@@ -37,6 +37,7 @@ cpal = "0.17"
 hound = "3.5"
 libpulse-binding = "2.0"
 libpulse-simple-binding = "2.0"
+rodio = "0.18"
 
 # Networking and HTTP
 reqwest = { version = "0.12", features = ["json", "rustls-tls", "stream"] }
@@ -60,6 +61,7 @@ regex = "1.10"
 image = "0.25"
 lazy_static = "1.4"
 sysinfo = "0.37.2"
+urlencoding = "2.1"
 
 # Windows-specific audio
 winapi = { version = "0.3", features = ["winuser"] }

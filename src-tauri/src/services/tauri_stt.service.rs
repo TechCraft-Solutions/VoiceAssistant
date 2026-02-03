@@ -19,17 +19,19 @@ pub struct TauriSttService {
   logger: Logger,
   resultTx: mpsc::UnboundedSender<String>,
   resultRx: Arc<Mutex<mpsc::UnboundedReceiver<String>>>,
+  deviceName: Option<String>,
 }
 
 #[allow(non_snake_case)]
 impl TauriSttService {
-  pub fn new(appHandle: AppHandle, logger: Logger) -> Self {
+  pub fn new(appHandle: AppHandle, logger: Logger, deviceName: Option<String>) -> Self {
     let (tx, rx) = mpsc::unbounded_channel();
     let service = TauriSttService {
       appHandle: appHandle.clone(),
       logger,
       resultTx: tx,
       resultRx: Arc::new(Mutex::new(rx)),
+      deviceName,
     };
 
     let resultTxClone = service.resultTx.clone();
@@ -89,7 +91,7 @@ impl SttServiceTrait for TauriSttService {
     };
     Self::startRecognitionInternal(
       self.appHandle.clone(),
-      None,
+      self.deviceName.clone(),
       self.logger.clone(),
       Some(langCode.to_string()),
     )
@@ -126,13 +128,25 @@ pub async fn stopTauriSttRecognition(appHandle: AppHandle) -> Result<(), String>
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn getInputDevices() -> Result<Vec<String>, String> {
-  let host = cpal::default_host();
-  let devices = host.input_devices().map_err(|e| e.to_string())?;
-  let mut device_names = Vec::new();
-  for device in devices {
-    if let Ok(name) = device.description() {
-      device_names.push(name.to_string());
+  let mut deviceNames = Vec::new();
+
+  for host_id in cpal::available_hosts() {
+    let host = cpal::host_from_id(host_id).map_err(|e| e.to_string())?;
+    if let Ok(devices) = host.input_devices() {
+      for device in devices {
+        if let Ok(name) = device.name() {
+          deviceNames.push(name);
+        }
+      }
     }
   }
-  Ok(device_names)
+
+  deviceNames.sort();
+  deviceNames.dedup();
+
+  if deviceNames.is_empty() {
+    deviceNames.push("default".to_string());
+  }
+
+  Ok(deviceNames)
 }

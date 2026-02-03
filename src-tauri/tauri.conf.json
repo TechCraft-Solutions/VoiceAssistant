@@ -32,6 +32,20 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": ["audio/*"]
+    "resources": ["audio/*"],
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true,
+        "files": {}
+      },
+      "deb": {
+        "files": {}
+      },
+      "rpm": {
+        "release": "1",
+        "epoch": 0,
+        "files": {}
+      }
+    }
   }
 }

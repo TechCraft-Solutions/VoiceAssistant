@@ -20,7 +20,7 @@ use routes::{
     getDeviceType, getOllamaAvailableModels, loadSettings, openFileDialog, openFolderDialog,
     saveSettings,
   },
-  tauri_stt::{startTauriSttRecognition, stopTauriSttRecognition, getInputDevices},
+  tauri_stt::{getInputDevices, startTauriSttRecognition, stopTauriSttRecognition},
   vlm::{listWindows, processVlmRequest, startVlmRecognition, stopVlmRecognition},
   voice::{startApplicationOnlyRecognition, startVoiceRecognition, stopVoiceRecognition},
 };
@@ -43,9 +43,9 @@ use crate::models::{
 /* services */
 use crate::services::{
   ai::AiService, character_window::CharacterWindowService, command::CommandService,
-  debug_window::DebugWindowService, search::SearchService, settings::SettingsService,
-  stt::SttService, tts::TtsService, vlm::VlmService, vlm_command::VlmCommandService,
-  voice::VoiceService,
+  debug_window::DebugWindowService, music::MusicService, search::SearchService,
+  settings::SettingsService, stt::SttService, tts::TtsService, vlm::VlmService,
+  vlm_command::VlmCommandService, voice::VoiceService,
 };
 
 /* structs */
@@ -58,6 +58,8 @@ pub struct AppState {
   pub debugWindowService: Arc<TokioMutex<DebugWindowService>>,
   pub characterWindowService: Arc<TokioMutex<CharacterWindowService>>,
   pub vlmService: Arc<TokioMutex<VlmService>>,
+  pub musicService: Arc<TokioMutex<MusicService>>,
+  pub searchService: Arc<TokioMutex<SearchService>>,
   pub logger: Logger,
   pub debugWindow: Arc<TokioMutex<HashSet<String>>>,
   pub characterWindow: Arc<TokioMutex<HashSet<String>>>,
@@ -115,7 +117,11 @@ pub fn run() {
       let settings = Arc::new(TokioMutex::new(initialSettings));
 
       let ttsService = Arc::new(TokioMutex::new({
-        TtsService::new(TtsConfig::default(), logger.clone())
+        TtsService::new(
+          TtsConfig::default(),
+          logger.clone(),
+          Some(appHandle.clone()),
+        )
       }));
 
       let aiService = Arc::new(TokioMutex::new({
@@ -129,6 +135,15 @@ pub fn run() {
       let vlmService = Arc::new(TokioMutex::new({
         VlmService::new(VlmConfig::default(), logger.clone())
       }));
+
+      let musicService = Arc::new(TokioMutex::new(MusicService::new(logger.clone())));
+      {
+        let musicServiceClone = musicService.clone();
+        tauri::async_runtime::spawn(async move {
+          let service = musicServiceClone.lock().await;
+          service.initialize();
+        });
+      }
 
       let sttService = Arc::new(TokioMutex::new({
         SttService::new(
@@ -236,6 +251,8 @@ pub fn run() {
         debugWindowService,
         characterWindowService,
         vlmService,
+        musicService,
+        searchService: searchService.clone(),
         logger,
         debugWindow: debugWindow.clone(),
         characterWindow: characterWindow.clone(),

@@ -124,18 +124,23 @@ impl AudioCaptureHelper {
   ) -> Result<(), String> {
     self.logger.debug("Starting microphone capture");
 
-    let inputDevices = host
-      .input_devices()
-      .map_err(|e| format!("Error accessing input devices: {}", e))?
-      .collect::<Vec<_>>();
+    let mut inputDevices = Vec::new();
+    for host_id in cpal::available_hosts() {
+      if let Ok(host) = cpal::host_from_id(host_id) {
+        if let Ok(devices) = host.input_devices() {
+          for device in devices {
+            inputDevices.push(device);
+          }
+        }
+      }
+    }
 
     let mut listDevice: String = "".to_string();
-
     listDevice += &format!("Found {} input devices: ", inputDevices.len());
 
     for (i, device) in inputDevices.iter().enumerate() {
-      if let Ok(name) = device.description() {
-        listDevice += &format!("{}) {} ", i, name.name());
+      if let Ok(name) = device.name() {
+        listDevice += &format!("{}) {} ", i, name);
       }
     }
 
@@ -144,8 +149,8 @@ impl AudioCaptureHelper {
     let device = if let Some(name) = targetDevice_name {
       let mut found = None;
       for d in inputDevices {
-        if let Ok(desc) = d.description() {
-          if desc.name().contains(&name) {
+        if let Ok(d_name) = d.name() {
+          if d_name.contains(&name) {
             found = Some(d);
             break;
           }
@@ -159,8 +164,7 @@ impl AudioCaptureHelper {
     };
 
     let deviceName = device
-      .description()
-      .map(|d| d.name().to_string())
+      .name()
       .unwrap_or_else(|_| "Unknown Device".to_string());
 
     self
@@ -250,10 +254,7 @@ impl AudioCaptureHelper {
             move |data: &[i16], _: &cpal::InputCallbackInfo| {
               if listening.load(Ordering::SeqCst) {
                 let audioData = data.to_vec();
-
-                if audioData.iter().any(|&x| (x as i32).abs() > 10) {
-                  if let Err(_) = micTxClone.send(audioData) {}
-                }
+                micTxClone.send(audioData).ok();
               }
             },
             {
@@ -279,10 +280,7 @@ impl AudioCaptureHelper {
                   .iter()
                   .map(|&s| (s * i16::MAX as f32).clamp(i16::MIN as f32, i16::MAX as f32) as i16)
                   .collect();
-
-                if audioData.iter().any(|&x| (x as i32).abs() > 10) {
-                  if let Err(_) = micTxClone.send(audioData) {}
-                }
+                micTxClone.send(audioData).ok();
               }
             },
             {
@@ -305,10 +303,7 @@ impl AudioCaptureHelper {
             move |data: &[u16], _: &cpal::InputCallbackInfo| {
               if listening.load(Ordering::SeqCst) {
                 let audioData: Vec<i16> = data.iter().map(|&s| (s as i32 - 32768) as i16).collect();
-
-                if audioData.iter().any(|&x| (x as i32).abs() > 10) {
-                  if let Err(_) = micTxClone.send(audioData) {}
-                }
+                micTxClone.send(audioData).ok();
               }
             },
             {

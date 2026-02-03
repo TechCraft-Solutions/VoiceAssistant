@@ -90,6 +90,59 @@ impl SearchService {
     }
   }
 
+  pub async fn findYoutubeLink(&self, query: &str) -> Option<String> {
+    self.logger.debug(&format!(
+      "Search Service: Looking for YouTube link for '{}'",
+      query
+    ));
+
+    let client = reqwest::Client::new();
+    // Use DuckDuckGo HTML search to find links (API doesn't return many results)
+    let url = format!(
+      "https://duckduckgo.com/html/?q=site:music.youtube.com+{}",
+      urlencoding::encode(query)
+    );
+
+    match client
+      .get(url)
+      .header("User-Agent", "Mozilla/5.0")
+      .send()
+      .await
+    {
+      Ok(response) => {
+        if let Ok(text) = response.text().await {
+          // Look for watch?v= links
+          if let Some(pos) = text.find("watch?v=") {
+            let start = pos;
+            if let Some(end) = text[start..].find("\"") {
+              let mut link = text[start..start + end].to_string();
+              if !link.contains("autoplay=1") {
+                if link.contains("?") {
+                  link.push_str("&autoplay=1");
+                } else {
+                  link.push_str("?autoplay=1");
+                }
+              }
+              let full_link = format!("https://music.youtube.com/{}", link);
+              self.logger.success(&format!(
+                "Search Service: Found YouTube Music link: {}",
+                full_link
+              ));
+              return Some(full_link);
+            }
+          }
+        }
+      }
+      Err(e) => {
+        self.logger.error(&format!(
+          "Search Service: Failed to find YouTube link: {}",
+          e
+        ));
+      }
+    }
+    None
+  }
+
   fn extractConciseAnswer(&self, data: &DuckDuckGoResponse) -> String {
     if !data.answer.is_empty() {
       return data.answer.clone();

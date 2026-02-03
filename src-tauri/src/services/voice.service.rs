@@ -403,17 +403,11 @@ impl VoiceService {
             std::sync::atomic::AtomicU32::new(0);
           let counter = AppAudioCounter.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
-          let hasAudio = applicationData
-            .iter()
-            .any(|&sample| (sample as i32).abs() > 1);
-          let maxSample = applicationData
-            .iter()
-            .map(|&s| (s as i32).abs())
-            .max()
-            .unwrap_or(0);
-
           if counter % 500 == 0 {
-            loggerClone.debug(&format!("🔊 Processing application audio data for speech recognition - samples: {}, hasAudio: {}, maxSample: {}", applicationData.len(), hasAudio, maxSample));
+            loggerClone.debug(&format!(
+              "🔊 Processing application audio data for speech recognition - samples: {}",
+              applicationData.len()
+            ));
           }
 
           match audioProcessor.processAudioChunk(&applicationData).await {

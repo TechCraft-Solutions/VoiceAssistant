@@ -92,7 +92,11 @@ impl SttConfig {
     appHandle: AppHandle,
     logger: Logger,
   ) -> Option<TauriSttService> {
-    Some(TauriSttService::new(appHandle, logger))
+    Some(TauriSttService::new(
+      appHandle,
+      logger,
+      self.tauriSttUseDevice.clone(),
+    ))
   }
 
   pub fn getCurrentService(

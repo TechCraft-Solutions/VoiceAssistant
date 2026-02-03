@@ -21,10 +21,10 @@ pub mod qwen;
 pub mod google_stt;
 #[path = "local_stt.service.rs"]
 pub mod local_stt;
-#[path = "tauri_stt.service.rs"]
-pub mod tauri_stt;
 #[path = "stt.service.rs"]
 pub mod stt;
+#[path = "tauri_stt.service.rs"]
+pub mod tauri_stt;
 
 #[path = "google_tts.service.rs"]
 pub mod google_tts;
@@ -64,4 +64,5 @@ pub mod character_window;
 #[path = "search.service.rs"]
 pub mod search;
 
-
+#[path = "music.service.rs"]
+pub mod music;

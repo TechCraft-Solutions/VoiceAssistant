@@ -18,6 +18,9 @@ use crate::models::{
   voice_config::Language,
 };
 
+/* services */
+use crate::services::music::MusicSearchQuery;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[allow(non_snake_case)]
 pub struct CommandExecutionResult {
@@ -273,7 +276,41 @@ impl FileCommandRepository {
         "покажи размышление",
         "emotion_thinking",
       ),
+      Self::createMusicCommand(
+        "programmatic-music-play",
+        "Play Music",
+        "play ${message}",
+        "включи ${message}",
+        "music_play|${message}",
+      ),
     ]
+  }
+
+  fn createMusicCommand(
+    id: &str,
+    name: &str,
+    englishPhrase: &str,
+    russianPhrase: &str,
+    target: &str,
+  ) -> Command {
+    Command {
+      id: id.to_string(),
+      name: name.to_string(),
+      triggerPhrases: vec![
+        TriggerPhrase {
+          language: Language::English,
+          phrase: englishPhrase.to_string(),
+        },
+        TriggerPhrase {
+          language: Language::Russian,
+          phrase: russianPhrase.to_string(),
+        },
+      ],
+      target: target.to_string(),
+      commandType: "music".to_string(),
+      enabled: true,
+      isProgrammatic: true,
+    }
   }
 }
 
@@ -446,6 +483,8 @@ impl CommandExecutor for OtherCommandExecutor {
 
 pub struct ProgrammaticCommandExecutor;
 
+pub struct MusicCommandExecutor;
+
 #[async_trait]
 #[allow(non_snake_case)]
 impl CommandExecutor for ProgrammaticCommandExecutor {
@@ -530,6 +569,81 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
   }
 }
 
+#[async_trait]
+#[allow(non_snake_case)]
+impl CommandExecutor for MusicCommandExecutor {
+  async fn execute(
+    &self,
+    command: &Command,
+    appHandle: &AppHandle,
+  ) -> Result<CommandExecutionResult, String> {
+    let startTime = std::time::Instant::now();
+
+    let state = appHandle.state::<crate::AppState>();
+    let musicService = state.musicService.lock().await;
+    let searchService = state.searchService.lock().await;
+
+    let result = if command.target.starts_with("music_play|") {
+      let query = &command.target[11..];
+      let _language = if command
+        .triggerPhrases
+        .iter()
+        .any(|p| p.language == Language::Russian)
+      {
+        Language::Russian
+      } else {
+        Language::English
+      };
+
+      if let Some(app) = musicService.getPreferredApp() {
+        let mut musicQuery = MusicSearchQuery {
+          query: query.to_string(),
+          songTitle: Some(query.to_string()),
+          artist: None,
+          album: None,
+        };
+
+        // If YouTube Music, try to find a direct play link
+        if matches!(app.app, crate::services::music::MusicApp::YouTubeMusic) {
+          if let Some(direct_link) = searchService.findYoutubeLink(query).await {
+            musicQuery.query = direct_link;
+          }
+        }
+        musicService.playMusic(&musicQuery, &app)
+      } else {
+        Err("No music application installed".to_string())
+      }
+    } else {
+      Err(format!("Unknown music command: {}", command.target))
+    };
+
+    let executionTime = startTime.elapsed().as_millis() as u64;
+
+    match result {
+      Ok(_) => Ok(CommandExecutionResult {
+        success: true,
+        message: format!("Music command executed: {}", command.name),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+      Err(e) => Ok(CommandExecutionResult {
+        success: false,
+        message: format!("Music command failed: {}", e),
+        commandId: command.id.clone(),
+        executionTimeMs: executionTime,
+      }),
+    }
+  }
+
+  fn canExecute(&self, commandType: &str) -> bool {
+    commandType == "music"
+  }
+
+  fn supportedPlatforms(&self) -> Vec<&'static str> {
+    vec!["windows", "linux", "macos"]
+  }
+}
+
 pub struct CommandValidatorImpl;
 
 #[async_trait]
@@ -604,6 +718,10 @@ impl CommandService {
     executors.insert(
       "programmatic".to_string(),
       Arc::new(ProgrammaticCommandExecutor) as Arc<dyn CommandExecutor>,
+    );
+    executors.insert(
+      "music".to_string(),
+      Arc::new(MusicCommandExecutor) as Arc<dyn CommandExecutor>,
     );
 
     Self {
