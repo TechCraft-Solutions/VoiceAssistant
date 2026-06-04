@@ -5,6 +5,9 @@ import { Command } from "@models/command.model";
 import { v4 as uuidv4 } from "uuid";
 import { invoke } from "@tauri-apps/api/core";
 
+/* services */
+import { BaseService } from "@services/base.service";
+
 /* models */
 import { Response } from "@models/response.model";
 
@@ -21,13 +24,15 @@ export class CommandError extends Error {
 @Injectable({
   providedIn: "root",
 })
-export class CommandService {
+export class CommandService extends BaseService {
   private commandsSubject = new BehaviorSubject<Command[]>([]);
   public commands$ = this.commandsSubject.asObservable();
 
   private isLoaded = false;
 
-  constructor() {}
+  constructor() {
+    super();
+  }
 
   async getCommands(): Promise<Command[]> {
     if (!this.isLoaded) {
@@ -160,19 +165,5 @@ export class CommandService {
   async refreshCommands(): Promise<void> {
     this.isLoaded = false;
     await this.loadCommands();
-  }
-
-  getCommandById(id: string): Command | undefined {
-    return this.commandsSubject.value.find((cmd) => cmd.id === id);
-  }
-
-  searchCommands(query: string): Command[] {
-    const commands = this.commandsSubject.value;
-    const lowerQuery = query.toLowerCase();
-    return commands.filter(
-      (cmd) =>
-        cmd.name.toLowerCase().includes(lowerQuery) ||
-        cmd.triggerPhrases.some((tp) => tp.phrase.includes(lowerQuery))
-    );
   }
 }

@@ -1,0 +1,110 @@
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+export interface ModelLoadResult {
+  model: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+  animations: { [key: string]: THREE.AnimationAction };
+  idleAction: THREE.AnimationAction;
+}
+
+export class ModelLoaderService {
+  async loadModel(
+    scene: THREE.Scene,
+    path: string,
+    onProgress?: (loading: boolean) => void
+  ): Promise<ModelLoadResult | null> {
+    return new Promise((resolve) => {
+      const loader = new GLTFLoader();
+
+      loader.load(
+        path,
+        (gltf: any) => {
+          onProgress?.(false);
+
+          const model = gltf.scene;
+          scene.add(model);
+
+          let mixer: THREE.AnimationMixer | null = null;
+          let idleAction: THREE.AnimationAction | null = null;
+          const animations: { [key: string]: THREE.AnimationAction } = {};
+
+          if (gltf.animations && gltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(model);
+
+            gltf.animations.forEach((clip: any) => {
+              animations[clip.name.toLowerCase()] = mixer!.clipAction(clip);
+            });
+
+            const idleClip = this.findBestIdleAnimation(gltf.animations);
+            if (idleClip) {
+              idleAction = mixer.clipAction(idleClip);
+              idleAction.play();
+            } else if (gltf.animations.length > 0) {
+              idleAction = mixer.clipAction(gltf.animations[0]);
+              idleAction.play();
+            }
+          } else {
+            this.adjustModelPose(model);
+          }
+
+          const box = new THREE.Box3().setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          const size = box.getSize(new THREE.Vector3());
+
+          model.position.x = -center.x;
+          model.position.y = -center.y;
+          model.position.z = -center.z;
+
+          const maxDim = Math.max(size.x, size.y, size.z);
+          const scale = 6 / maxDim;
+          model.scale.set(scale, scale, scale);
+
+          model.position.y = (-size.y * scale) / 2;
+
+          resolve({ model, mixer: mixer!, animations, idleAction: idleAction! });
+        },
+        undefined,
+        (error: any) => {
+          console.error("Error loading model:", error);
+          onProgress?.(false);
+          resolve(null);
+        }
+      );
+    });
+  }
+
+  private findBestIdleAnimation(animations: any[]): any {
+    const idleNames = ["idle", "wait", "standing", "breathing", "default", "base"];
+
+    for (const name of idleNames) {
+      const found = animations.find((clip) => clip.name.toLowerCase().includes(name));
+      if (found) return found;
+    }
+
+    return animations[0];
+  }
+
+  private adjustModelPose(model: THREE.Object3D): void {
+    model.traverse((child: any) => {
+      if (child.isBone) {
+        if (
+          child.name.toLowerCase().includes("upperarm") ||
+          (child.name.toLowerCase().includes("arm") &&
+            (child.name.toLowerCase().includes("left") ||
+              child.name.toLowerCase().includes("l") ||
+              child.name.toLowerCase().includes("right") ||
+              child.name.toLowerCase().includes("r")))
+        ) {
+          if (child.name.toLowerCase().includes("left")) {
+            child.rotation.z = -Math.PI / 6;
+            child.rotation.x = -Math.PI / 12;
+          } else if (child.name.toLowerCase().includes("right")) {
+            child.rotation.z = Math.PI / 6;
+            child.rotation.x = -Math.PI / 12;
+          }
+        }
+      }
+    });
+  }
+}

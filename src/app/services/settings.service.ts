@@ -2,6 +2,9 @@
 import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 
+/* services */
+import { BaseService } from "@services/base.service";
+
 /* models */
 import { Response } from "@models/response.model";
 import { SettingsData } from "@models/setting.model";
@@ -10,8 +13,10 @@ import { listen } from "@tauri-apps/api/event";
 @Injectable({
   providedIn: "root",
 })
-export class SettingsService {
-  constructor() {}
+export class SettingsService extends BaseService {
+  constructor() {
+    super();
+  }
 
   private windowStateListeners: Array<() => void> = [];
   private settingsSubscription: (() => void) | null = null;

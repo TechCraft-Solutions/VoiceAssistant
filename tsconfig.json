@@ -9,6 +9,7 @@
       "@views/*": ["src/app/views/*"],
       "@models/*": ["src/app/models/*"],
       "@services/*": ["src/app/services/*"],
+      "@mixins/*": ["src/app/mixins/*"],
       "@helpers/*": ["src/app/helpers/*"],
       "@guards/*": ["src/app/guards/*"],
       "@app/*": ["src/app/*"],

@@ -4,17 +4,21 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { BehaviorSubject } from "rxjs";
 
+/* services */
+import { BaseService } from "@services/base.service";
+
 /* models */
 import { Response } from "@models/response.model";
 
 @Injectable({
   providedIn: "root",
 })
-export class VoiceService {
+export class VoiceService extends BaseService {
   private isListening$$ = new BehaviorSubject<boolean>(false);
   isListening$ = this.isListening$$.asObservable();
 
   constructor() {
+    super();
     this.setupListener();
     this.syncListeningState();
   }
@@ -50,11 +54,7 @@ export class VoiceService {
       return response;
     } catch (error) {
       console.error("Error starting voice recognition:", error);
-      return {
-        status: "error" as const,
-        message: `Failed to start voice recognition: ${error}`,
-        data: "",
-      };
+      return this.handleError<string>(error, "", "Failed to start voice recognition");
     }
   }
 
@@ -71,11 +71,11 @@ export class VoiceService {
       return response;
     } catch (error) {
       console.error("Error starting application-only voice recognition:", error);
-      return {
-        status: "error" as const,
-        message: `Failed to start application-only voice recognition: ${error}`,
-        data: "",
-      };
+      return this.handleError<string>(
+        error,
+        "",
+        "Failed to start application-only voice recognition"
+      );
     }
   }
 
@@ -88,12 +88,7 @@ export class VoiceService {
       return response;
     } catch (error) {
       console.error("Error stopping voice recognition:", error);
-      const errorResponse = {
-        status: "error" as const,
-        message: `Failed to stop voice recognition: ${error}`,
-        data: "",
-      };
-      return errorResponse;
+      return this.handleError<string>(error, "", "Failed to stop voice recognition");
     }
   }
 }

@@ -70,105 +70,63 @@
 
           <div class="p-2 space-y-6">
             <div class="space-y-4">
-              <mat-form-field class="w-full">
-                <mat-label>OpenAI GPT API Key</mat-label>
-                <input
-                  matInput
-                  [(ngModel)]="openAiApiKey"
-                  (ngModelChange)="onSettingChange()"
-                  type="password"
-                  placeholder="Enter your OpenAI API key"
-                />
-                <mat-icon matSuffix fontIcon="key" />
-              </mat-form-field>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                Securely store your OpenAI GPT API key for text generation
-              </p>
+              <app-api-key-input
+                label="OpenAI GPT API Key"
+                hint="Securely store your OpenAI GPT API key for text generation"
+                [(value)]="openAiApiKey"
+                (valueChange)="onSettingChange()"
+              >
+              </app-api-key-input>
             </div>
 
             <div class="space-y-4">
-              <mat-form-field class="w-full">
-                <mat-label>Google Gemini API Key</mat-label>
-                <input
-                  matInput
-                  [(ngModel)]="googleGeminiApiKey"
-                  (ngModelChange)="onSettingChange()"
-                  type="password"
-                  placeholder="Enter your Google Gemini API key"
-                />
-                <mat-icon matSuffix fontIcon="key" />
-              </mat-form-field>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                Securely store your Google Gemini API key for text generation and vision
-              </p>
+              <app-api-key-input
+                label="Google Gemini API Key"
+                hint="Securely store your Google Gemini API key for text generation and vision"
+                [(value)]="googleGeminiApiKey"
+                (valueChange)="onSettingChange()"
+              >
+              </app-api-key-input>
             </div>
 
             <div class="space-y-4">
-              <mat-form-field class="w-full">
-                <mat-label>Anthropic Claude API Key</mat-label>
-                <input
-                  matInput
-                  [(ngModel)]="anthropicApiKey"
-                  (ngModelChange)="onSettingChange()"
-                  type="password"
-                  placeholder="Enter your Anthropic Claude API key"
-                />
-                <mat-icon matSuffix fontIcon="key" />
-              </mat-form-field>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                Securely store your Anthropic Claude API key for text generation
-              </p>
+              <app-api-key-input
+                label="Anthropic Claude API Key"
+                hint="Securely store your Anthropic Claude API key for text generation"
+                [(value)]="anthropicApiKey"
+                (valueChange)="onSettingChange()"
+              >
+              </app-api-key-input>
             </div>
 
             <div class="space-y-4">
-              <mat-form-field class="w-full">
-                <mat-label>Grok API Key</mat-label>
-                <input
-                  matInput
-                  [(ngModel)]="grokApiKey"
-                  (ngModelChange)="onSettingChange()"
-                  type="password"
-                  placeholder="Enter your Grok API key"
-                />
-                <mat-icon matSuffix fontIcon="key" />
-              </mat-form-field>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                Securely store your Grok API key for text generation
-              </p>
+              <app-api-key-input
+                label="Grok API Key"
+                hint="Securely store your Grok API key for text generation"
+                [(value)]="grokApiKey"
+                (valueChange)="onSettingChange()"
+              >
+              </app-api-key-input>
             </div>
 
             <div class="space-y-4">
-              <mat-form-field class="w-full">
-                <mat-label>Deepseek API Key</mat-label>
-                <input
-                  matInput
-                  [(ngModel)]="deepseekApiKey"
-                  (ngModelChange)="onSettingChange()"
-                  type="password"
-                  placeholder="Enter your Deepseek API key"
-                />
-                <mat-icon matSuffix fontIcon="key" />
-              </mat-form-field>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                Securely store your Deepseek API key for text generation
-              </p>
+              <app-api-key-input
+                label="Deepseek API Key"
+                hint="Securely store your Deepseek API key for text generation"
+                [(value)]="deepseekApiKey"
+                (valueChange)="onSettingChange()"
+              >
+              </app-api-key-input>
             </div>
 
             <div class="space-y-4">
-              <mat-form-field class="w-full">
-                <mat-label>Qwen API Key</mat-label>
-                <input
-                  matInput
-                  [(ngModel)]="qwenApiKey"
-                  (ngModelChange)="onSettingChange()"
-                  type="password"
-                  placeholder="Enter your Qwen API key"
-                />
-                <mat-icon matSuffix fontIcon="key" />
-              </mat-form-field>
-              <p class="text-xs text-gray-500 dark:text-gray-400">
-                Securely store your Qwen API key for text generation
-              </p>
+              <app-api-key-input
+                label="Qwen API Key"
+                hint="Securely store your Qwen API key for text generation"
+                [(value)]="qwenApiKey"
+                (valueChange)="onSettingChange()"
+              >
+              </app-api-key-input>
             </div>
           </div>
         </mat-expansion-panel>

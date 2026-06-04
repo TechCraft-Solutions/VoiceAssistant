@@ -81,8 +81,15 @@
     box-shadow: 0 4px 30px var(--color-glass-shadow);
   }
 
-  .bottom-nav {
-    @apply fixed inset-x-0 bottom-0 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 px-4 py-2 z-50 shadow-lg flex justify-around;
+  .bottom-nav-container {
+    @apply fixed bottom-4 left-0 right-0 flex justify-center z-50 px-4;
+  }
+
+  .bottom-nav-pill {
+    @apply flex justify-around bg-white dark:bg-gray-900 rounded-full px-2 py-1.5 shadow-xl border border-gray-200 dark:border-gray-700;
+    @apply dark:shadow-black/30;
+    max-width: 600px;
+    width: 100%;
   }
 
   .notification-item {

@@ -13,6 +13,11 @@ import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
+import { LogFilterService } from "@services/log-filter.service";
+
+/* mixins */
+import { SettingsListenerMixin } from "@mixins/settings-listener.mixin";
+import { WindowCloseListenerMixin } from "@mixins/window-close-listener.mixin";
 
 @Component({
   selector: "app-debug",
@@ -20,22 +25,16 @@ import { SettingsService } from "@services/settings.service";
   imports: [CommonModule, FormsModule, MatIconModule],
   templateUrl: "./debug.view.html",
 })
-export class DebugView implements OnInit, OnDestroy {
+export class DebugView
+  extends SettingsListenerMixin(WindowCloseListenerMixin(Object))
+  implements OnInit, OnDestroy
+{
   logs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
   filteredLogs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
-  filters = {
-    debug: true,
-    info: true,
-    warn: true,
-    error: true,
-    success: true,
-  };
 
   isMobile = false;
   currentTime: Date = new Date();
   private timeInterval: any = null;
-  private windowCloseListener: any = null;
-  private settingsChangeListener: ((settings: any) => void) | null = null;
 
   constructor(
     private debugService: DebugService,
@@ -43,21 +42,24 @@ export class DebugView implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private router: Router,
     private themeService: ThemeService,
-    private settingsService: SettingsService
-  ) {}
+    private settingsService: SettingsService,
+    private logFilterService: LogFilterService
+  ) {
+    super();
+  }
 
   async ngOnInit(): Promise<void> {
     await this.checkDeviceType();
     this.setupLogListener();
-    this.setupWindowCloseListener();
-    this.setupSettingsListener();
+    await this.setupWindowCloseListener(() => this.cleanup());
+    this.setupSettingsListener(this.settingsService, this.themeService);
     this.startTimeUpdate();
   }
 
   ngOnDestroy(): void {
     this.cleanup();
     this.stopTimeUpdate();
-    this.removeSettingsListener();
+    this.cleanupSettingsListener(this.settingsService);
   }
 
   private async setupLogListener(): Promise<void> {
@@ -67,37 +69,8 @@ export class DebugView implements OnInit, OnDestroy {
     });
   }
 
-  private async setupWindowCloseListener(): Promise<void> {
-    if ((window as any).__TAURI__) {
-      const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-      const currentWindow = getCurrentWebviewWindow();
-
-      this.windowCloseListener = currentWindow.onCloseRequested(async () => {});
-    }
-  }
-
-  private setupSettingsListener(): void {
-    this.settingsChangeListener = (settings: any) => {
-      if (settings && settings.currentTheme) {
-        this.themeService.setTheme(settings.currentTheme);
-      }
-    };
-    this.settingsService.addSettingsChangeListener(this.settingsChangeListener);
-  }
-
   private cleanup(): void {
     this.debugService.stopLogListening();
-    if (this.windowCloseListener) {
-      this.windowCloseListener();
-      this.windowCloseListener = null;
-    }
-  }
-
-  private removeSettingsListener(): void {
-    if (this.settingsChangeListener) {
-      this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
-      this.settingsChangeListener = null;
-    }
   }
 
   private startTimeUpdate(): void {
@@ -143,31 +116,16 @@ export class DebugView implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  setIsLogVisible(level: string, isVisible: boolean): void {
-    const filterLevel = level.toLowerCase();
-    if (filterLevel in this.filters) {
-      this.filters[filterLevel as keyof typeof this.filters] = isVisible;
-    }
-  }
-
   getLogVisibility(): Record<string, boolean> {
-    return this.filters;
+    return this.logFilterService.getFilters();
   }
 
   isLogVisible(level: string): boolean {
-    const filterLevel = level.toLowerCase();
-    if (filterLevel in this.filters) {
-      return this.filters[filterLevel as keyof typeof this.filters];
-    }
-    return true;
+    return this.logFilterService.isLogVisible(level);
   }
 
   toggleFilter(level: string): void {
-    const filterLevel = level.toLowerCase();
-    if (filterLevel in this.filters) {
-      this.filters[filterLevel as keyof typeof this.filters] =
-        !this.filters[filterLevel as keyof typeof this.filters];
-    }
+    this.logFilterService.toggleFilter(level);
     this.updateLogVisibility();
   }
 
