@@ -6,7 +6,7 @@ use tauri::State;
 use crate::models::response::{Response, Status};
 
 /* helpers */
-use crate::helpers::window_helper::{WindowHelper, WindowInfo};
+use crate::helpers::window::{WindowHelper, WindowInfo};
 
 /* services */
 use crate::services::vlm_voice::CaptureMode;

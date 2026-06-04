@@ -4,7 +4,7 @@ pub mod command;
 pub mod settings;
 #[path = "tts.controller.rs"]
 pub mod tts;
-#[path = "voice.controller.rs"]
-pub mod voice;
 #[path = "vlm.controller.rs"]
 pub mod vlm;
+#[path = "voice.controller.rs"]
+pub mod voice;
