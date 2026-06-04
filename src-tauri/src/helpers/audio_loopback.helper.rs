@@ -22,7 +22,6 @@ use windows::{
 pub struct AudioLoopbackCapture {
   streams: Vec<cpal::Stream>,
   listening: Option<Arc<AtomicBool>>,
-  appWhitelist: Vec<String>,
 }
 
 #[allow(non_snake_case)]
@@ -31,16 +30,11 @@ impl AudioLoopbackCapture {
     Ok(Self {
       streams: Vec::new(),
       listening: None,
-      appWhitelist: Vec::new(),
     })
   }
 
   pub fn setListeningFlag(&mut self, listening: Arc<AtomicBool>) {
     self.listening = Some(listening);
-  }
-
-  pub fn setAppWhitelist(&mut self, apps: Vec<String>) {
-    self.appWhitelist = apps;
   }
 
   pub fn startCaptureWithHost(

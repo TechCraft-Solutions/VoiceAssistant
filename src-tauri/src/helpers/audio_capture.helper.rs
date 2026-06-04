@@ -177,10 +177,10 @@ impl AudioCaptureHelper {
       .collect();
 
     let (supportedConfig, actualSampleRate) = {
-      let preferredRates = [16000, 44100, 48000, 8000, 22050, 32000];
+      const PREFERRED_SAMPLE_RATES: [u32; 6] = [16000, 44100, 48000, 8000, 22050, 32000];
 
       let mut result = None;
-      for &rate in &preferredRates {
+      for &rate in &PREFERRED_SAMPLE_RATES {
         if let Some(config) = supportedConfigs.iter().find(|c| {
           c.channels() == 1
             && c.min_sample_rate() <= rate

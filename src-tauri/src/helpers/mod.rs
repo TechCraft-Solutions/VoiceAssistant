@@ -7,8 +7,8 @@ pub mod common;
 #[path = "screenshot.helper.rs"]
 pub mod screenshot;
 
-#[path = "window.helper.rs"]
-pub mod window_helper;
+#[path = "window/mod.rs"]
+pub mod window;
 
 #[path = "audio_capture.helper.rs"]
 pub mod audio_capture;
@@ -20,3 +20,12 @@ pub mod debug_logger;
 
 #[path = "character_window.helper.rs"]
 pub mod character_window;
+
+#[path = "http_client.rs"]
+pub mod http_client;
+
+#[path = "audio_utils.rs"]
+pub mod audio_utils;
+
+#[path = "platform_detection.rs"]
+pub mod platform_detection;
