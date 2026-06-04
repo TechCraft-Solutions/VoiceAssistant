@@ -1,19 +1,19 @@
 /* sys lib */
 use async_trait::async_trait;
-use reqwest::Client;
-use serde_json::Value;
+use std::collections::HashMap;
 
 /* models */
 use crate::models::ai_config::LmStudioConfig;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::helpers::http_client::HttpClient;
 
 /* traits */
 use crate::traits::ai::AiServiceTrait;
 
 pub struct LmStudioService {
-  client: Client,
+  client: HttpClient,
   config: LmStudioConfig,
   logger: Logger,
 }
@@ -22,7 +22,7 @@ pub struct LmStudioService {
 impl LmStudioService {
   pub fn new(config: LmStudioConfig, logger: Logger) -> Self {
     LmStudioService {
-      client: Client::new(),
+      client: HttpClient::new(),
       config,
       logger,
     }
@@ -52,60 +52,29 @@ impl LmStudioService {
         "max_tokens": 500
     });
 
+    let mut headers = HashMap::new();
+    headers.insert("Content-Type", "application/json");
+
     self
       .logger
       .debug("LM Studio Service: Sending request to LM Studio API");
 
-    let response = self
+    let text = self
       .client
-      .post(&apiUrl)
-      .json(&requestBody)
-      .send()
-      .await
-      .map_err(|e| {
-        self.logger.error(&format!(
-          "LM Studio Service: Failed to send request to LM Studio: {}",
-          e
-        ));
-        format!("Failed to send request to LM Studio: {}", e)
-      })?;
+      .make_api_request(
+        &apiUrl,
+        requestBody,
+        headers,
+        &["choices", "0", "message", "content"],
+      )
+      .await?;
 
-    if response.status().is_success() {
-      let jsonResponse: Value = response.json().await.map_err(|e| {
-        self.logger.error(&format!(
-          "LM Studio Service: Failed to parse JSON response: {}",
-          e
-        ));
-        format!("Failed to parse JSON response: {}", e)
-      })?;
+    self.logger.success(&format!(
+      "LM Studio Service: Successfully generated text of {} characters",
+      text.len()
+    ));
 
-      let text = jsonResponse["choices"][0]["message"]["content"]
-        .as_str()
-        .ok_or("Missing text in response")?
-        .to_string();
-
-      self.logger.success(&format!(
-        "LM Studio Service: Successfully generated text of {} characters",
-        text.len()
-      ));
-
-      Ok(text)
-    } else {
-      let status = response.status();
-      let errorText = response
-        .text()
-        .await
-        .unwrap_or_else(|_| "Unknown error".to_string());
-
-      self.logger.error(&format!(
-        "LM Studio Service: LM Studio API returned an error: Status {} - {}",
-        status, errorText
-      ));
-      Err(format!(
-        "LM Studio API returned an error: Status {} - {}",
-        status, errorText
-      ))
-    }
+    Ok(text)
   }
 }
 

@@ -1,200 +1,11 @@
-/* sys lib */
-use lazy_static::lazy_static;
-use regex::Regex;
-use serde::{Deserialize, Serialize};
 use std::process::Command as OsCommand;
 use std::sync::{Arc, Mutex};
 
-/* helpers */
 use crate::helpers::debug_logger::Logger;
-
-/* models */
 use crate::models::voice_config::Language;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
-pub enum MusicApp {
-  Spotify,
-  YouTubeMusic,
-  AppleMusic,
-  Deezer,
-  Tidal,
-  AmazonMusic,
-  WebBrowser,
-}
-
-#[allow(non_snake_case)]
-impl MusicApp {
-  pub fn getName(&self) -> String {
-    match self {
-      MusicApp::Spotify => "Spotify".to_string(),
-      MusicApp::YouTubeMusic => "YouTube Music".to_string(),
-      MusicApp::AppleMusic => "Apple Music".to_string(),
-      MusicApp::Deezer => "Deezer".to_string(),
-      MusicApp::Tidal => "Tidal".to_string(),
-      MusicApp::AmazonMusic => "Amazon Music".to_string(),
-      MusicApp::WebBrowser => "Web Browser".to_string(),
-    }
-  }
-
-  pub fn getSearchUrl(&self, query: &str) -> String {
-    if query.starts_with("http") || query.starts_with("spotify:") {
-      return query.to_string();
-    }
-    let encodedQuery = urlencoding::encode(query);
-    match self {
-      MusicApp::Spotify => format!("spotify:search:{}", encodedQuery),
-      MusicApp::YouTubeMusic => format!("https://music.youtube.com/search?q={}", encodedQuery),
-      MusicApp::AppleMusic => format!("https://music.apple.com/search?term={}", encodedQuery),
-      MusicApp::Deezer => format!("https://www.deezer.com/search/{}", encodedQuery),
-      MusicApp::Tidal => format!("https://listen.tidal.com/search?q={}", encodedQuery),
-      MusicApp::AmazonMusic => format!(
-        "https://music.amazon.com/search/{}?filter=all",
-        encodedQuery
-      ),
-      MusicApp::WebBrowser => format!("https://www.google.com/search?q=music+{}", encodedQuery),
-    }
-  }
-
-  pub fn getExecutableNames(&self) -> Vec<String> {
-    match self {
-      MusicApp::Spotify => vec![
-        "spotify".to_string(),
-        "Spotify".to_string(),
-        "Spotify.exe".to_string(),
-      ],
-      MusicApp::YouTubeMusic => vec![
-        "youtube-music-desktop-app".to_string(),
-        "youtube-music".to_string(),
-        "yt-music".to_string(),
-        "youtube-music-desktop".to_string(),
-        "th-ch-youtube-music".to_string(),
-        "com.github.th_ch.youtube_music".to_string(),
-        "YouTube Music".to_string(),
-      ],
-      MusicApp::AppleMusic => vec![
-        "AppleMusic".to_string(),
-        "Music".to_string(),
-        "Music.app".to_string(),
-      ],
-      MusicApp::Deezer => vec![
-        "deezer".to_string(),
-        "Deezer".to_string(),
-        "Deezer.exe".to_string(),
-      ],
-      MusicApp::Tidal => vec![
-        "tidal".to_string(),
-        "TIDAL".to_string(),
-        "TIDAL.exe".to_string(),
-      ],
-      MusicApp::AmazonMusic => vec![
-        "amazon-music".to_string(),
-        "Amazon Music".to_string(),
-        "AmazonMusic.exe".to_string(),
-      ],
-      MusicApp::WebBrowser => vec![
-        "google-chrome".to_string(),
-        "firefox".to_string(),
-        "safari".to_string(),
-        "edge".to_string(),
-        "chromium".to_string(),
-        "brave".to_string(),
-        "opera".to_string(),
-        "chrome.exe".to_string(),
-        "firefox.exe".to_string(),
-        "msedge.exe".to_string(),
-        "Safari.app".to_string(),
-      ],
-    }
-  }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
-pub struct MusicSearchQuery {
-  pub query: String,
-  pub songTitle: Option<String>,
-  pub artist: Option<String>,
-  pub album: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
-pub struct MusicPlayerInfo {
-  pub app: MusicApp,
-  pub installed: bool,
-  pub path: Option<String>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
-pub struct MusicDetectionResult {
-  pub availableApps: Vec<MusicPlayerInfo>,
-  pub preferredApp: Option<MusicPlayerInfo>,
-}
-
-lazy_static! {
-  static ref MUSIC_PATTERNS_EN: Vec<(Regex, String)> = {
-    vec![
-      (Regex::new(r"(?i)^play (.+)").unwrap(), "play".to_string()),
-      (
-        Regex::new(r"(?i)^start playing (.+)").unwrap(),
-        "play".to_string(),
-      ),
-      (
-        Regex::new(r"(?i)^listen to (.+)").unwrap(),
-        "play".to_string(),
-      ),
-      (Regex::new(r"(?i)^put on (.+)").unwrap(), "play".to_string()),
-      (Regex::new(r"(?i)^spin (.+)").unwrap(), "play".to_string()),
-      (Regex::new(r"(?i)^queue (.+)").unwrap(), "queue".to_string()),
-      (Regex::new(r"(?i)^find (.+)").unwrap(), "search".to_string()),
-      (
-        Regex::new(r"(?i)^search for (.+)").unwrap(),
-        "search".to_string(),
-      ),
-    ]
-  };
-  static ref MUSIC_PATTERNS_RU: Vec<(Regex, String)> = {
-    vec![
-      (Regex::new(r"(?i)^включи (.+)").unwrap(), "play".to_string()),
-      (Regex::new(r"(?i)^играй (.+)").unwrap(), "play".to_string()),
-      (
-        Regex::new(r"(?i)^запусти (.+)").unwrap(),
-        "play".to_string(),
-      ),
-      (
-        Regex::new(r"(?i)^поставь (.+)").unwrap(),
-        "play".to_string(),
-      ),
-      (
-        Regex::new(r"(?i)^воспроизведи (.+)").unwrap(),
-        "play".to_string(),
-      ),
-      (Regex::new(r"(?i)^сыграй (.+)").unwrap(), "play".to_string()),
-      (
-        Regex::new(r"(?i)^добавь (.+)").unwrap(),
-        "queue".to_string(),
-      ),
-      (
-        Regex::new(r"(?i)^найди (.+)").unwrap(),
-        "search".to_string(),
-      ),
-      (
-        Regex::new(r"(?i)^поиск (.+)").unwrap(),
-        "search".to_string(),
-      ),
-      (
-        Regex::new(r"(?i)^найти (.+)").unwrap(),
-        "search".to_string(),
-      ),
-    ]
-  };
-  static ref SONG_ARTIST_PATTERN: Regex = Regex::new(r"(?i)(.+?)\s+by\s+(.+)").unwrap();
-  static ref SONG_ARTIST_PATTERN_RU: Regex = Regex::new(r"(?i)(.+?)\s+от\s+(.+)").unwrap();
-  static ref SONG_ARTIST_PATTERN_RU_2: Regex =
-    Regex::new(r"(?i)(.+?)\s+исполнителя\s+(.+)").unwrap();
-}
+pub use super::commands::{extract_song_info, parse_music_query, MusicSearchQuery};
+pub use super::playback::{MusicApp, MusicDetectionResult, MusicPlayerInfo};
 
 #[allow(non_snake_case)]
 pub struct MusicService {
@@ -274,14 +85,12 @@ impl MusicService {
 
   fn findLinuxExecutable(&self, names: &[String]) -> Option<String> {
     for name in names {
-      // Check which
       let output = OsCommand::new("which").arg(name).output().ok()?;
       if output.status.success() {
         let path = String::from_utf8_lossy(&output.stdout);
         return Some(path.trim().to_string());
       }
 
-      // Check flatpak
       if name.contains('.') {
         let output = OsCommand::new("flatpak")
           .arg("list")
@@ -296,7 +105,6 @@ impl MusicService {
         }
       }
 
-      // Check snap
       let output = OsCommand::new("snap").arg("list").output().ok();
       if let Some(out) = output {
         if out.status.success() {
@@ -310,7 +118,6 @@ impl MusicService {
         }
       }
 
-      // Check pgrep as fallback
       let output = OsCommand::new("pgrep").arg("-f").arg(name).output().ok()?;
 
       if output.status.success() {
@@ -368,51 +175,7 @@ impl MusicService {
   }
 
   pub fn parseMusicQuery(&self, voiceInput: &str, language: &Language) -> Option<MusicSearchQuery> {
-    let patterns = match language {
-      Language::English => &*MUSIC_PATTERNS_EN,
-      _ => &*MUSIC_PATTERNS_RU,
-    };
-
-    for (pattern, _action) in patterns.iter() {
-      if let Some(captures) = pattern.captures(voiceInput) {
-        if let Some(query_match) = captures.get(1) {
-          let query = query_match.as_str().trim().to_string();
-          return Some(self.extractSongInfo(&query, language));
-        }
-      }
-    }
-
-    None
-  }
-
-  fn extractSongInfo(&self, query: &str, language: &Language) -> MusicSearchQuery {
-    let mut songTitle = None;
-    let mut artist = None;
-
-    let pattern = match language {
-      Language::Russian => &*SONG_ARTIST_PATTERN_RU,
-      _ => &*SONG_ARTIST_PATTERN,
-    };
-
-    if let Some(captures) = pattern.captures(query) {
-      if let Some(title) = captures.get(1) {
-        songTitle = Some(title.as_str().trim().to_string());
-      }
-      if let Some(art) = captures.get(2) {
-        artist = Some(art.as_str().trim().to_string());
-      }
-    }
-
-    if songTitle.is_none() && artist.is_none() {
-      songTitle = Some(query.to_string());
-    }
-
-    MusicSearchQuery {
-      query: query.to_string(),
-      songTitle,
-      artist,
-      album: None,
-    }
+    parse_music_query(voiceInput, language)
   }
 
   pub fn getAvailableApps(&self) -> Vec<MusicPlayerInfo> {
@@ -503,7 +266,6 @@ impl MusicService {
               .args(["run", snap_name, &search_url])
               .spawn()
           } else {
-            // Run native binary with sh -c to ensure arguments are handled correctly
             OsCommand::new("sh")
               .args(["-c", &format!("\"{}\" \"{}\"", path, search_url)])
               .spawn()

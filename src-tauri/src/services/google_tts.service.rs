@@ -135,7 +135,10 @@ impl GoogleTtsService {
             })
             .and_then(|retryInfo| retryInfo["retryDelay"].as_str())
           {
-            let delaySecs = retryDelay.trim_end_matches('s').parse::<u64>().unwrap_or(40);
+            let delaySecs = retryDelay
+              .trim_end_matches('s')
+              .parse::<u64>()
+              .unwrap_or(40);
             self.logger.debug(&format!(
               "Google TTS Service: Rate limited, retrying in {} seconds",
               delaySecs

@@ -1,19 +1,19 @@
 /* sys lib */
 use async_trait::async_trait;
-use reqwest::Client;
-use serde_json::Value;
+use std::collections::HashMap;
 
 /* models */
 use crate::models::ai_config::GoogleGeminiConfig;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::helpers::http_client::HttpClient;
 
 /* traits */
 use crate::traits::ai::AiServiceTrait;
 
 pub struct GoogleGeminiService {
-  client: Client,
+  client: HttpClient,
   config: GoogleGeminiConfig,
   logger: Logger,
 }
@@ -22,7 +22,7 @@ pub struct GoogleGeminiService {
 impl GoogleGeminiService {
   pub fn new(config: GoogleGeminiConfig, logger: Logger) -> Self {
     GoogleGeminiService {
-      client: Client::new(),
+      client: HttpClient::new(),
       config,
       logger,
     }
@@ -37,7 +37,8 @@ impl GoogleGeminiService {
     let modelId = "gemini-2.5-flash";
     let generateContentApi = "generateContent";
     let apiUrl = format!(
-      "https://generativelanguage.googleapis.com/v1beta/models/{modelId}:{generateContentApi}"
+      "https://generativelanguage.googleapis.com/v1beta/models/{modelId}:{generateContentApi}?key={}",
+      self.config.apiKey
     );
 
     let requestBody = serde_json::json!({
@@ -57,62 +58,29 @@ impl GoogleGeminiService {
         }
     });
 
+    let mut headers = HashMap::new();
+    headers.insert("Content-Type", "application/json");
+
     self
       .logger
       .debug("Google Gemini Service: Sending request to Gemini API");
 
-    let response = self
+    let text = self
       .client
-      .post(&apiUrl)
-      .query(&[("key", &self.config.apiKey)])
-      .json(&requestBody)
-      .send()
-      .await
-      .map_err(|e| {
-        self.logger.error(&format!(
-          "Google Gemini Service: Failed to send request to Gemini: {}",
-          e
-        ));
-        format!("Failed to send request to Gemini: {}", e)
-      })?;
+      .make_api_request(
+        &apiUrl,
+        requestBody,
+        headers,
+        &["candidates", "0", "content", "parts", "0", "text"],
+      )
+      .await?;
 
-    if response.status().is_success() {
-      let jsonResponse: Value = response.json().await.map_err(|e| {
-        self.logger.error(&format!(
-          "Google Gemini Service: Failed to parse JSON response: {}",
-          e
-        ));
-        format!("Failed to parse JSON response: {}", e)
-      })?;
+    self.logger.success(&format!(
+      "Google Gemini Service: Successfully generated text of {} characters",
+      text.len()
+    ));
 
-      let text = jsonResponse["candidates"][0]["content"]["parts"][0]["text"]
-        .as_str()
-        .ok_or("Missing text in response")?
-        .to_string();
-
-      self.logger.success(&format!(
-        "Google Gemini Service: Successfully generated text of {} characters",
-        text.len()
-      ));
-
-      Ok(text)
-    } else {
-      let status = response.status();
-      let errorText = response
-        .text()
-        .await
-        .unwrap_or_else(|_| "Unknown error".to_string());
-
-      self.logger.error(&format!(
-        "Google Gemini Service: Gemini API returned an error: Status {} - {}",
-        status, errorText
-      ));
-
-      Err(format!(
-        "Gemini API returned an error: Status {} - {}",
-        status, errorText
-      ))
-    }
+    Ok(text)
   }
 }
 

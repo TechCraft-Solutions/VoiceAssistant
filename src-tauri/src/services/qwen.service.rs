@@ -1,19 +1,19 @@
 /* sys lib */
 use async_trait::async_trait;
-use reqwest::Client;
-use serde_json::Value;
+use std::collections::HashMap;
 
 /* models */
 use crate::models::ai_config::QwenConfig;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::helpers::http_client::HttpClient;
 
 /* traits */
 use crate::traits::ai::AiServiceTrait;
 
 pub struct QwenService {
-  client: Client,
+  client: HttpClient,
   config: QwenConfig,
   logger: Logger,
 }
@@ -22,7 +22,7 @@ pub struct QwenService {
 impl QwenService {
   pub fn new(config: QwenConfig, logger: Logger) -> Self {
     QwenService {
-      client: Client::new(),
+      client: HttpClient::new(),
       config,
       logger,
     }
@@ -52,63 +52,26 @@ impl QwenService {
         }
     });
 
+    let auth_header = format!("Bearer {}", self.config.apiKey);
+    let mut headers = HashMap::new();
+    headers.insert("Authorization", auth_header.as_str());
+    headers.insert("Content-Type", "application/json");
+
     self
       .logger
       .debug("Qwen Service: Sending request to Qwen API");
 
-    let response = self
+    let text = self
       .client
-      .post(apiUrl)
-      .header("Authorization", format!("Bearer {}", self.config.apiKey))
-      .header("Content-Type", "application/json")
-      .json(&requestBody)
-      .send()
-      .await
-      .map_err(|e| {
-        self.logger.error(&format!(
-          "Qwen Service: Failed to send request to Qwen: {}",
-          e
-        ));
-        format!("Failed to send request to Qwen: {}", e)
-      })?;
+      .make_api_request(apiUrl, requestBody, headers, &["output", "text"])
+      .await?;
 
-    if response.status().is_success() {
-      let jsonResponse: Value = response.json().await.map_err(|e| {
-        self.logger.error(&format!(
-          "Qwen Service: Failed to parse JSON response: {}",
-          e
-        ));
-        format!("Failed to parse JSON response: {}", e)
-      })?;
+    self.logger.success(&format!(
+      "Qwen Service: Successfully generated text of {} characters",
+      text.len()
+    ));
 
-      let text = jsonResponse["output"]["text"]
-        .as_str()
-        .ok_or("Missing text in response")?
-        .to_string();
-
-      self.logger.success(&format!(
-        "Qwen Service: Successfully generated text of {} characters",
-        text.len()
-      ));
-
-      Ok(text)
-    } else {
-      let status = response.status();
-      let errorText = response
-        .text()
-        .await
-        .unwrap_or_else(|_| "Unknown error".to_string());
-
-      self.logger.error(&format!(
-        "Qwen Service: Qwen API returned an error: Status {} - {}",
-        status, errorText
-      ));
-
-      Err(format!(
-        "Qwen API returned an error: Status {} - {}",
-        status, errorText
-      ))
-    }
+    Ok(text)
   }
 }
 

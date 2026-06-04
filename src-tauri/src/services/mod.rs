@@ -33,18 +33,20 @@ pub mod local_tts;
 #[path = "tts.service.rs"]
 pub mod tts;
 
-#[path = "vlm_voice.service.rs"]
+#[path = "vlm_voice/mod.rs"]
 pub mod vlm_voice;
-#[path = "voice.service.rs"]
+#[path = "voice/mod.rs"]
 pub mod voice;
 #[path = "voice_helpers.rs"]
 pub mod voice_helpers;
 
-#[path = "command.service.rs"]
+#[path = "command/mod.rs"]
 pub mod command;
 
 #[path = "settings.service.rs"]
 pub mod settings;
+#[path = "settings_handler.rs"]
+pub mod settings_handler;
 
 #[path = "vlm.service.rs"]
 pub mod vlm;
@@ -64,5 +66,5 @@ pub mod character_window;
 #[path = "search.service.rs"]
 pub mod search;
 
-#[path = "music.service.rs"]
+#[path = "music/mod.rs"]
 pub mod music;

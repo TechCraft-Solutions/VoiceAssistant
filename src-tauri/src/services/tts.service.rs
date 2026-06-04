@@ -2,8 +2,7 @@
 use serde_json::Value;
 use std::fs::File;
 use std::io::Read;
-use tauri::path::BaseDirectory;
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{path::BaseDirectory, AppHandle, Manager};
 use tokio::time::{sleep, Duration};
 
 /* models */
@@ -109,61 +108,6 @@ impl TtsService {
     } else {
       println!("Deleted temporary audio file: {}", filePath);
     }
-  }
-
-  #[cfg(target_os = "android")]
-  pub async fn playAudioFile(&self, path: &str) -> Result<(), String> {
-    self
-      .logger
-      .debug(&format!("TTS Service: Playing audio file: {}", path));
-
-    tokio::time::sleep(tokio::time::Duration::fromMillis(50)).await;
-
-    let audioPath = if std::path::Path::new(path).is_absolute() {
-      path.to_string()
-    } else {
-      if let Some(handle) = &self.appHandle {
-        handle
-          .path()
-          .resolve(path, BaseDirectory::Resource)
-          .map_err(|e| format!("Failed to resolve resource path: {}", e))?
-          .to_string_lossy()
-          .to_string()
-      } else {
-        path.to_string()
-      }
-    };
-
-    self
-      .logger
-      .debug(&format!("TTS Service: Using audio path: {}", &audioPath));
-
-    if !std::path::Path::new(&audioPath).exists() {
-      self.logger.error(&format!(
-        "TTS Service: Audio file does not exist: {}",
-        &audioPath
-      ));
-      return Err(format!("Audio file does not exist: {}", &audioPath));
-    }
-
-    self
-      .logger
-      .debug("TTS Service: Audio file exists, proceeding with playback");
-
-    let audioPathClone = audioPath.clone();
-    let loggerClone = self.logger.clone();
-
-    tokio::task::spawnBlocking(move || {
-      loggerClone.debug("TTS Service: Starting audio playback with system command (Android)");
-      // Android-specific playback logic will go here.
-      // For now, we'll leave it as a placeholder.
-      loggerClone.warn("TTS Service: Android playback is not yet implemented.");
-    });
-
-    self
-      .logger
-      .debug("TTS Service: Audio playback initiated (fire-and-forget)");
-    Ok(())
   }
 
   #[cfg(not(target_os = "android"))]

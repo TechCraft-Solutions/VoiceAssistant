@@ -1,6 +1,6 @@
 /* sys lib */
 use std::sync::Arc;
-use tauri::{async_runtime, AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex as TokioMutex;
 
 /* models */
@@ -11,6 +11,9 @@ use crate::models::{
 
 /* services */
 use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
+
+/* handlers */
+use crate::services::settings_handler::{build_settings_registry, HandlerServices};
 
 /* helpers */
 use crate::helpers::{debug_logger::Logger, file::FileHelper};
@@ -130,510 +133,61 @@ impl SettingsService {
   }
 
   pub fn updateServices(&self, settings: &SettingsModel, currentSettings: &SettingsModel) {
+    let services = HandlerServices {
+      voice_service: self.voiceService.clone(),
+      tts_service: self.ttsService.clone(),
+      ai_service: self.aiService.clone(),
+      vlm_service: self.vlmService.clone(),
+      app_handle: self.appHandle.clone(),
+    };
+    let registry = build_settings_registry(services, self.logger.clone());
     let keys = settings.getKeys();
 
     for key in &keys {
-      let valueChanged = match *key {
-        "currentTheme" => settings.currentTheme != currentSettings.currentTheme,
-        "selectedAI" => settings.selectedAI != currentSettings.selectedAI,
-        "selectedVlm" => settings.selectedVlm != currentSettings.selectedVlm,
-        "selectedTTS" => settings.selectedTTS != currentSettings.selectedTTS,
-        "selectedSTT" => settings.selectedSTT != currentSettings.selectedSTT,
-        "selectedVoiceLanguage" => {
-          settings.selectedVoiceLanguage != currentSettings.selectedVoiceLanguage
-        }
-        "openAiApiKey" => settings.openAiApiKey != currentSettings.openAiApiKey,
-        "googleGeminiApiKey" => settings.googleGeminiApiKey != currentSettings.googleGeminiApiKey,
-        "anthropicApiKey" => settings.anthropicApiKey != currentSettings.anthropicApiKey,
-        "grokApiKey" => settings.grokApiKey != currentSettings.grokApiKey,
-        "deepseekApiKey" => settings.deepseekApiKey != currentSettings.deepseekApiKey,
-        "qwenApiKey" => settings.qwenApiKey != currentSettings.qwenApiKey,
-        "lmStudioAddress" => settings.lmStudioAddress != currentSettings.lmStudioAddress,
-        "vlmLmStudioAddress" => settings.vlmLmStudioAddress != currentSettings.vlmLmStudioAddress,
-        "ollamaAddress" => settings.ollamaAddress != currentSettings.ollamaAddress,
-        "selectedOllamaModel" => {
-          settings.selectedOllamaModel != currentSettings.selectedOllamaModel
-        }
-        "localTtsAddress" => settings.localTtsAddress != currentSettings.localTtsAddress,
-        "localSttModels" => settings.localSttModels != currentSettings.localSttModels,
-        "wakeWord" => settings.wakeWord != currentSettings.wakeWord,
-        "listeningTimeoutSeconds" => {
-          settings.listeningTimeoutSeconds != currentSettings.listeningTimeoutSeconds
-        }
-        "listenToAppAudio" => settings.listenToAppAudio != currentSettings.listenToAppAudio,
-        "debugWindowEnabled" => settings.debugWindowEnabled != currentSettings.debugWindowEnabled,
-        _ => true,
-      };
-
+      let valueChanged = self.detect_change(key, settings, currentSettings);
       if valueChanged {
         self
           .logger
           .info(&format!("Service: Detected change in {} setting", key));
       }
+      registry.handle(key, settings, currentSettings, self.logger.clone());
+    }
+  }
 
-      match *key {
-        "currentTheme" => {
-          let loggerClone = self.logger.clone();
-          let theme = settings.currentTheme.clone();
-          let oldTheme = currentSettings.currentTheme.clone();
-          async_runtime::spawn(async move {
-            loggerClone.info(&format!(
-              "Service: Theme changed from '{}' to '{}'",
-              oldTheme, theme
-            ));
-          });
-        }
-        "selectedVoiceLanguage" => {
-          if valueChanged {
-            self.logger.debug(&format!(
-              "Service: Updating voice service with new language setting from '{}' to '{}'",
-              currentSettings.selectedVoiceLanguage, settings.selectedVoiceLanguage
-            ));
-          }
-          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
-          voiceServiceLock.setFromSettings(settings);
-        }
-        "selectedAI" => {
-          let aiServiceClone = self.aiService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let oldValue = currentSettings.selectedAI.clone();
-          let newValue = settings.selectedAI.clone();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              loggerClone.debug(&format!(
-                "Service: Updating AI service with new AI selection from '{}' to '{}'",
-                oldValue, newValue
-              ));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "openAiApiKey" => {
-          let aiServiceClone = self.aiService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let hasOldValue = !currentSettings.openAiApiKey.is_empty();
-          let hasNewValue = !settings.openAiApiKey.is_empty();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              let status = if !hasOldValue && hasNewValue {
-                "added"
-              } else if hasOldValue && !hasNewValue {
-                "removed"
-              } else {
-                "updated"
-              };
-              loggerClone.debug(&format!(
-                "Service: OpenAI API key {} for AI service",
-                status
-              ));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "anthropicApiKey" => {
-          let aiServiceClone = self.aiService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let hasOldValue = !currentSettings.anthropicApiKey.is_empty();
-          let hasNewValue = !settings.anthropicApiKey.is_empty();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              let status = if !hasOldValue && hasNewValue {
-                "added"
-              } else if hasOldValue && !hasNewValue {
-                "removed"
-              } else {
-                "updated"
-              };
-              loggerClone.debug(&format!(
-                "Service: Anthropic API key {} for AI service",
-                status
-              ));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "googleGeminiApiKey" => {
-          let aiServiceClone = self.aiService.clone();
-          let ttsServiceClone = self.ttsService.clone();
-          let vlmServiceClone = self.vlmService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let hasOldValue = !currentSettings.googleGeminiApiKey.is_empty();
-          let hasNewValue = !settings.googleGeminiApiKey.is_empty();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              let status = if !hasOldValue && hasNewValue {
-                "added"
-              } else if hasOldValue && !hasNewValue {
-                "removed"
-              } else {
-                "updated"
-              };
-              loggerClone.debug(&format!(
-                "Service: Google Gemini API key {} for AI, TTS, and VLM services",
-                status
-              ));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-
-            let mut ttsServiceLock = ttsServiceClone.lock().await;
-            ttsServiceLock.setFromSettings(&settingsClone);
-
-            let mut vlmServiceLock = vlmServiceClone.lock().await;
-            vlmServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "grokApiKey" => {
-          let aiServiceClone = self.aiService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let hasOldValue = !currentSettings.grokApiKey.is_empty();
-          let hasNewValue = !settings.grokApiKey.is_empty();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              let status = if !hasOldValue && hasNewValue {
-                "added"
-              } else if hasOldValue && !hasNewValue {
-                "removed"
-              } else {
-                "updated"
-              };
-              loggerClone.debug(&format!("Service: Grok API key {} for AI service", status));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "deepseekApiKey" => {
-          let aiServiceClone = self.aiService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let hasOldValue = !currentSettings.deepseekApiKey.is_empty();
-          let hasNewValue = !settings.deepseekApiKey.is_empty();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              let status = if !hasOldValue && hasNewValue {
-                "added"
-              } else if hasOldValue && !hasNewValue {
-                "removed"
-              } else {
-                "updated"
-              };
-              loggerClone.debug(&format!(
-                "Service: Deepseek API key {} for AI service",
-                status
-              ));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "qwenApiKey" => {
-          let aiServiceClone = self.aiService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let hasOldValue = !currentSettings.qwenApiKey.is_empty();
-          let hasNewValue = !settings.qwenApiKey.is_empty();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              let status = if !hasOldValue && hasNewValue {
-                "added"
-              } else if hasOldValue && !hasNewValue {
-                "removed"
-              } else {
-                "updated"
-              };
-              loggerClone.debug(&format!("Service: Qwen API key {} for AI service", status));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "lmStudioAddress" => {
-          let aiServiceClone = self.aiService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let oldValue = currentSettings.lmStudioAddress.clone();
-          let newValue = settings.lmStudioAddress.clone();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              loggerClone.debug(&format!(
-                "Service: LM Studio address changed from '{}' to '{}'",
-                oldValue, newValue
-              ));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "ollamaAddress" => {
-          let aiServiceClone = self.aiService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let oldValue = currentSettings.ollamaAddress.clone();
-          let newValue = settings.ollamaAddress.clone();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              loggerClone.debug(&format!(
-                "Service: Ollama address changed from '{}' to '{}'",
-                oldValue, newValue
-              ));
-            }
-
-            let mut aiServiceLock = aiServiceClone.lock().await;
-            aiServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "selectedTTS" => {
-          let ttsServiceClone = self.ttsService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let oldValue = currentSettings.selectedTTS.clone();
-          let newValue = settings.selectedTTS.clone();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              loggerClone.debug(&format!(
-                "Service: Updating TTS service with new TTS selection from '{}' to '{}'",
-                oldValue, newValue
-              ));
-            }
-
-            let mut ttsServiceLock = ttsServiceClone.lock().await;
-            ttsServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "selectedSTT" => {
-          if valueChanged {
-            self.logger.debug(&format!(
-              "Service: Updating voice service with new STT setting from '{}' to '{}'",
-              currentSettings.selectedSTT, settings.selectedSTT
-            ));
-          }
-
-          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
-          voiceServiceLock.setFromSettings(settings);
-        }
-        "localTtsAddress" => {
-          let ttsServiceClone = self.ttsService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let oldValue = currentSettings.localTtsAddress.clone();
-          let newValue = settings.localTtsAddress.clone();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              loggerClone.debug(&format!(
-                "Service: Local TTS address changed from '{}' to '{}'",
-                oldValue, newValue
-              ));
-            }
-
-            let mut ttsServiceLock = ttsServiceClone.lock().await;
-            ttsServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "localSttModels" => {
-          if valueChanged {
-            self.logger.debug(&format!(
-              "Service: Updating voice service with {} local STT models",
-              settings.localSttModels.len()
-            ));
-          }
-
-          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
-          voiceServiceLock.setFromSettings(settings);
-        }
-        "wakeWord" => {
-          if valueChanged {
-            self.logger.debug(&format!(
-              "Service: Updating voice service with new wake word from '{}' to '{}'",
-              currentSettings.wakeWord, settings.wakeWord
-            ));
-          }
-
-          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
-          voiceServiceLock.setFromSettings(settings);
-        }
-        "listeningTimeoutSeconds" => {
-          if valueChanged {
-            self.logger.debug(&format!(
-              "Service: Updating voice service with new listening timeout from {} to {}",
-              currentSettings.listeningTimeoutSeconds, settings.listeningTimeoutSeconds
-            ));
-          }
-
-          let mut voiceServiceLock = self.voiceService.try_lock().unwrap();
-          voiceServiceLock.setFromSettings(settings);
-        }
-        "selectedVlm" => {
-          let vlmServiceClone = self.vlmService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let oldValue = currentSettings.selectedVlm.clone();
-          let newValue = settings.selectedVlm.clone();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              loggerClone.debug(&format!(
-                "Service: Updating VLM service with new VLM selection from '{}' to '{}'",
-                oldValue, newValue
-              ));
-            }
-
-            let mut vlmServiceLock = vlmServiceClone.lock().await;
-            vlmServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "vlmLmStudioAddress" => {
-          let vlmServiceClone = self.vlmService.clone();
-          let settingsClone = settings.clone();
-          let loggerClone = self.logger.clone();
-          let oldValue = currentSettings.vlmLmStudioAddress.clone();
-          let newValue = settings.vlmLmStudioAddress.clone();
-          async_runtime::spawn(async move {
-            if valueChanged {
-              loggerClone.debug(&format!(
-                "Service: VLM LM Studio address changed from '{}' to '{}'",
-                oldValue, newValue
-              ));
-            }
-
-            let mut vlmServiceLock = vlmServiceClone.lock().await;
-            vlmServiceLock.setFromSettings(&settingsClone);
-          });
-        }
-        "characterWindowEnabled" => {
-          let loggerClone = self.logger.clone();
-          let appHandle = self.appHandle.clone();
-          let shouldEnable = settings.characterWindowEnabled;
-
-          if valueChanged {
-            if settings.characterWindowEnabled {
-              self
-                .logger
-                .info("Service: Character window enabled by user setting");
-            } else {
-              self
-                .logger
-                .info("Service: Character window disabled by user setting");
-            }
-          }
-
-          async_runtime::spawn(async move {
-            loggerClone.info(&format!(
-              "Service: Character window state should be: {}",
-              shouldEnable
-            ));
-
-            if let Some(state) = appHandle.try_state::<crate::AppState>() {
-              if shouldEnable {
-                loggerClone.info("Service: Attempting to show character window as per setting");
-                let service = state.characterWindowService.lock().await;
-                let result = service.createCharacterWindow().await;
-                if result.status == Status::Success {
-                  loggerClone
-                    .success("Service: Character window created successfully based on setting");
-                } else {
-                  loggerClone.error(&format!(
-                    "Service: Failed to create character window: {}",
-                    result.message
-                  ));
-                }
-              } else {
-                loggerClone.info("Service: Attempting to hide character window as per setting");
-                let service = state.characterWindowService.lock().await;
-                let result = service.closeCharacterWindow().await;
-                if result.status == Status::Success {
-                  loggerClone
-                    .success("Service: Character window closed successfully based on setting");
-                } else {
-                  loggerClone.error(&format!(
-                    "Service: Failed to hide character window: {}",
-                    result.message
-                  ));
-                }
-              }
-            } else {
-              loggerClone.error("Service: Could not access app state to control character window");
-            }
-          });
-        }
-        "debugWindowEnabled" => {
-          let loggerClone = self.logger.clone();
-          let appHandle = self.appHandle.clone();
-          let shouldEnable = settings.debugWindowEnabled;
-
-          if valueChanged {
-            if settings.debugWindowEnabled {
-              self
-                .logger
-                .info("Service: Debug window enabled by user setting");
-            } else {
-              self
-                .logger
-                .info("Service: Debug window disabled by user setting");
-            }
-          }
-
-          async_runtime::spawn(async move {
-            loggerClone.info(&format!(
-              "Service: Debug window state should be: {}",
-              shouldEnable
-            ));
-
-            if let Some(state) = appHandle.try_state::<crate::AppState>() {
-              if shouldEnable {
-                loggerClone.info("Service: Attempting to create debug window as per setting");
-                let service = state.debugWindowService.lock().await;
-                let result = service.createDebugWindow().await;
-                if result.status == Status::Success {
-                  loggerClone
-                    .success("Service: Debug window created successfully based on setting");
-                } else {
-                  loggerClone.error(&format!(
-                    "Service: Failed to create debug window: {}",
-                    result.message
-                  ));
-                }
-              } else {
-                loggerClone.info("Service: Attempting to close debug window as per setting");
-                let service = state.debugWindowService.lock().await;
-                let result = service.closeDebugWindow().await;
-                if result.status == Status::Success {
-                  loggerClone.success("Service: Debug window closed successfully based on setting");
-                } else {
-                  loggerClone.error(&format!(
-                    "Service: Failed to close debug window: {}",
-                    result.message
-                  ));
-                }
-              }
-            } else {
-              loggerClone.error("Service: Could not access app state to control debug window");
-            }
-          });
-        }
-        _ => {
-          if valueChanged {
-            self
-              .logger
-              .debug(&format!("Service: Updating unknown/other setting {}", key));
-          }
-        }
+  fn detect_change(
+    &self,
+    key: &str,
+    settings: &SettingsModel,
+    currentSettings: &SettingsModel,
+  ) -> bool {
+    match key {
+      "currentTheme" => settings.currentTheme != currentSettings.currentTheme,
+      "selectedAI" => settings.selectedAI != currentSettings.selectedAI,
+      "selectedVlm" => settings.selectedVlm != currentSettings.selectedVlm,
+      "selectedTTS" => settings.selectedTTS != currentSettings.selectedTTS,
+      "selectedSTT" => settings.selectedSTT != currentSettings.selectedSTT,
+      "selectedVoiceLanguage" => {
+        settings.selectedVoiceLanguage != currentSettings.selectedVoiceLanguage
       }
+      "openAiApiKey" => settings.openAiApiKey != currentSettings.openAiApiKey,
+      "googleGeminiApiKey" => settings.googleGeminiApiKey != currentSettings.googleGeminiApiKey,
+      "anthropicApiKey" => settings.anthropicApiKey != currentSettings.anthropicApiKey,
+      "grokApiKey" => settings.grokApiKey != currentSettings.grokApiKey,
+      "deepseekApiKey" => settings.deepseekApiKey != currentSettings.deepseekApiKey,
+      "qwenApiKey" => settings.qwenApiKey != currentSettings.qwenApiKey,
+      "lmStudioAddress" => settings.lmStudioAddress != currentSettings.lmStudioAddress,
+      "vlmLmStudioAddress" => settings.vlmLmStudioAddress != currentSettings.vlmLmStudioAddress,
+      "ollamaAddress" => settings.ollamaAddress != currentSettings.ollamaAddress,
+      "selectedOllamaModel" => settings.selectedOllamaModel != currentSettings.selectedOllamaModel,
+      "localTtsAddress" => settings.localTtsAddress != currentSettings.localTtsAddress,
+      "localSttModels" => settings.localSttModels != currentSettings.localSttModels,
+      "wakeWord" => settings.wakeWord != currentSettings.wakeWord,
+      "listeningTimeoutSeconds" => {
+        settings.listeningTimeoutSeconds != currentSettings.listeningTimeoutSeconds
+      }
+      "listenToAppAudio" => settings.listenToAppAudio != currentSettings.listenToAppAudio,
+      "debugWindowEnabled" => settings.debugWindowEnabled != currentSettings.debugWindowEnabled,
+      _ => true,
     }
   }
 }

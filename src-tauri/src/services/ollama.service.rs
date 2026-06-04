@@ -1,19 +1,19 @@
 /* sys lib */
 use async_trait::async_trait;
-use reqwest::Client;
-use serde_json::Value;
+use std::collections::HashMap;
 
 /* models */
 use crate::models::ai_config::OllamaConfig;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::helpers::http_client::HttpClient;
 
 /* traits */
 use crate::traits::ai::AiServiceTrait;
 
 pub struct OllamaService {
-  client: Client,
+  client: HttpClient,
   config: OllamaConfig,
   logger: Logger,
 }
@@ -22,7 +22,7 @@ pub struct OllamaService {
 impl OllamaService {
   pub fn new(config: OllamaConfig, logger: Logger) -> Self {
     OllamaService {
-      client: Client::new(),
+      client: HttpClient::new(),
       config,
       logger,
     }
@@ -36,53 +36,24 @@ impl OllamaService {
 
     let apiUrl = format!("{}/api/tags", self.config.address.trim_end_matches('/'));
 
-    let response = self.client.get(&apiUrl).send().await.map_err(|e| {
-      self.logger.error(&format!(
-        "Ollama Service: Failed to send request to Ollama: {}",
-        e
-      ));
-      format!("Failed to send request to Ollama: {}", e)
-    })?;
+    let json_str = self.client.get(&apiUrl).await?;
+    let jsonResponse: serde_json::Value = serde_json::from_str(&json_str)
+      .map_err(|e| format!("Failed to parse JSON response: {}", e))?;
 
-    if response.status().is_success() {
-      let jsonResponse: Value = response.json().await.map_err(|e| {
-        self.logger.error(&format!(
-          "Ollama Service: Failed to parse JSON response: {}",
-          e
-        ));
-        format!("Failed to parse JSON response: {}", e)
-      })?;
+    let models: Vec<String> = jsonResponse["models"]
+      .as_array()
+      .ok_or("Missing models array")?
+      .iter()
+      .map(|m| m["name"].as_str().unwrap_or("").to_string())
+      .filter(|n| !n.is_empty())
+      .collect();
 
-      let models: Vec<String> = jsonResponse["models"]
-        .as_array()
-        .ok_or("Missing models array")?
-        .iter()
-        .map(|m| m["name"].as_str().unwrap_or("").to_string())
-        .filter(|n| !n.is_empty())
-        .collect();
+    self.logger.success(&format!(
+      "Ollama Service: Successfully retrieved {} available models",
+      models.len()
+    ));
 
-      self.logger.success(&format!(
-        "Ollama Service: Successfully retrieved {} available models",
-        models.len()
-      ));
-
-      Ok(models)
-    } else {
-      let status = response.status();
-      let errorText = response
-        .text()
-        .await
-        .unwrap_or_else(|_| "Unknown error".to_string());
-
-      self.logger.error(&format!(
-        "Ollama Service: API returned an error: Status {} - {}",
-        status, errorText
-      ));
-      Err(format!(
-        "Ollama API returned an error: Status {} - {}",
-        status, errorText
-      ))
-    }
+    Ok(models)
   }
 
   pub async fn generateText(&self, prompt: &str) -> Result<String, String> {
@@ -100,60 +71,24 @@ impl OllamaService {
         "stream": false
     });
 
+    let mut headers = HashMap::new();
+    headers.insert("Content-Type", "application/json");
+
     self
       .logger
       .debug("Ollama Service: Sending request to Ollama API");
 
-    let response = self
+    let text = self
       .client
-      .post(&apiUrl)
-      .json(&requestBody)
-      .send()
-      .await
-      .map_err(|e| {
-        self.logger.error(&format!(
-          "Ollama Service: Failed to send request to Ollama: {}",
-          e
-        ));
-        format!("Failed to send request to Ollama: {}", e)
-      })?;
+      .make_api_request(&apiUrl, requestBody, headers, &["response"])
+      .await?;
 
-    if response.status().is_success() {
-      let jsonResponse: Value = response.json().await.map_err(|e| {
-        self.logger.error(&format!(
-          "Ollama Service: Failed to parse JSON response: {}",
-          e
-        ));
-        format!("Failed to parse JSON response: {}", e)
-      })?;
+    self.logger.success(&format!(
+      "Ollama Service: Successfully generated text of {} characters",
+      text.len()
+    ));
 
-      let text = jsonResponse["response"]
-        .as_str()
-        .ok_or("Missing response text")?
-        .to_string();
-
-      self.logger.success(&format!(
-        "Ollama Service: Successfully generated text of {} characters",
-        text.len()
-      ));
-
-      Ok(text)
-    } else {
-      let status = response.status();
-      let errorText = response
-        .text()
-        .await
-        .unwrap_or_else(|_| "Unknown error".to_string());
-
-      self.logger.error(&format!(
-        "Ollama Service: API returned an error: Status {} - {}",
-        status, errorText
-      ));
-      Err(format!(
-        "Ollama API returned an error: Status {} - {}",
-        status, errorText
-      ))
-    }
+    Ok(text)
   }
 }
 
