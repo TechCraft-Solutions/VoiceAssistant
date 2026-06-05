@@ -5,7 +5,6 @@ use crate::models::voice_config::Language;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
 pub struct MusicSearchQuery {
   pub query: String,
   pub songTitle: Option<String>,

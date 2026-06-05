@@ -7,25 +7,23 @@ use crate::models::voice_config::Language;
 pub use super::commands::{extract_song_info, parse_music_query, MusicSearchQuery};
 pub use super::playback::{MusicApp, MusicDetectionResult, MusicPlayerInfo};
 
-#[allow(non_snake_case)]
 pub struct MusicService {
-  detectedApps: Arc<Mutex<Vec<MusicPlayerInfo>>>,
+  detected_apps: Arc<Mutex<Vec<MusicPlayerInfo>>>,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl MusicService {
   pub fn new(logger: Logger) -> Self {
     Self {
-      detectedApps: Arc::new(Mutex::new(Vec::new())),
+      detected_apps: Arc::new(Mutex::new(Vec::new())),
       logger,
     }
   }
 
   pub fn initialize(&self) {
     self.logger.debug("Music Service: Starting initialization");
-    self.detectMusicApps();
-    let apps = self.detectedApps.lock().unwrap();
+    self.detect_music_apps();
+    let apps = self.detected_apps.lock().unwrap();
     let installed_count = apps.iter().filter(|a| a.installed).count();
     self.logger.success(&format!(
       "Music Service: Initialized, found {} installed music apps",
@@ -33,7 +31,7 @@ impl MusicService {
     ));
   }
 
-  pub fn detectMusicApps(&self) {
+  pub fn detect_music_apps(&self) {
     let mut apps = Vec::new();
 
     for app in [
@@ -45,22 +43,22 @@ impl MusicService {
       MusicApp::AmazonMusic,
       MusicApp::WebBrowser,
     ] {
-      let info = self.checkAppInstalled(&app);
+      let info = self.check_app_installed(&app);
       apps.push(info);
     }
 
-    let mut detected = self.detectedApps.lock().unwrap();
+    let mut detected = self.detected_apps.lock().unwrap();
     *detected = apps;
   }
 
-  fn checkAppInstalled(&self, app: &MusicApp) -> MusicPlayerInfo {
-    let executables = app.getExecutableNames();
+  fn check_app_installed(&self, app: &MusicApp) -> MusicPlayerInfo {
+    let executables = app.get_executable_names();
     let os = std::env::consts::OS;
 
     let path = match os {
-      "windows" => self.findWindowsExecutable(&executables),
-      "linux" => self.findLinuxExecutable(&executables),
-      "macos" => self.findMacosExecutable(&executables),
+      "windows" => self.find_windows_executable(&executables),
+      "linux" => self.find_linux_executable(&executables),
+      "macos" => self.find_macos_executable(&executables),
       _ => None,
     };
 
@@ -71,7 +69,7 @@ impl MusicService {
     }
   }
 
-  fn findWindowsExecutable(&self, names: &[String]) -> Option<String> {
+  fn find_windows_executable(&self, names: &[String]) -> Option<String> {
     for name in names {
       let output = OsCommand::new("where").arg(name).output().ok()?;
 
@@ -83,7 +81,7 @@ impl MusicService {
     None
   }
 
-  fn findLinuxExecutable(&self, names: &[String]) -> Option<String> {
+  fn find_linux_executable(&self, names: &[String]) -> Option<String> {
     for name in names {
       let output = OsCommand::new("which").arg(name).output().ok()?;
       if output.status.success() {
@@ -142,7 +140,7 @@ impl MusicService {
     None
   }
 
-  fn findMacosExecutable(&self, names: &[String]) -> Option<String> {
+  fn find_macos_executable(&self, names: &[String]) -> Option<String> {
     for name in names {
       let output = OsCommand::new("which").arg(name).output().ok()?;
 
@@ -174,16 +172,20 @@ impl MusicService {
     None
   }
 
-  pub fn parseMusicQuery(&self, voiceInput: &str, language: &Language) -> Option<MusicSearchQuery> {
-    parse_music_query(voiceInput, language)
+  pub fn parse_music_query(
+    &self,
+    voice_input: &str,
+    language: &Language,
+  ) -> Option<MusicSearchQuery> {
+    parse_music_query(voice_input, language)
   }
 
-  pub fn getAvailableApps(&self) -> Vec<MusicPlayerInfo> {
-    self.detectedApps.lock().unwrap().clone()
+  pub fn get_available_apps(&self) -> Vec<MusicPlayerInfo> {
+    self.detected_apps.lock().unwrap().clone()
   }
 
-  pub fn getPreferredApp(&self) -> Option<MusicPlayerInfo> {
-    let apps = self.detectedApps.lock().unwrap();
+  pub fn get_preferred_app(&self) -> Option<MusicPlayerInfo> {
+    let apps = self.detected_apps.lock().unwrap();
 
     let priority = [
       MusicApp::Spotify,
@@ -207,22 +209,22 @@ impl MusicService {
     None
   }
 
-  pub fn isMusicRelatedPhrase(&self, voiceInput: &str, language: &Language) -> bool {
-    self.parseMusicQuery(voiceInput, language).is_some()
+  pub fn is_music_related_phrase(&self, voice_input: &str, language: &Language) -> bool {
+    self.parse_music_query(voice_input, language).is_some()
   }
 
-  pub fn playMusic(
+  pub fn play_music(
     &self,
     query: &MusicSearchQuery,
-    appInfo: &MusicPlayerInfo,
+    app_info: &MusicPlayerInfo,
   ) -> Result<(), String> {
-    let search_url = appInfo.app.getSearchUrl(&query.query);
+    let search_url = app_info.app.get_search_url(&query.query);
 
     self.logger.debug(&format!(
       "Music Service: Playing '{}' using {} (Path: {:?})",
       query.query,
-      appInfo.app.getName(),
-      appInfo.path
+      app_info.app.get_name(),
+      app_info.path
     ));
 
     let result = match std::env::consts::OS {
@@ -231,8 +233,8 @@ impl MusicService {
           OsCommand::new("cmd")
             .args(["/C", "start", "", &search_url])
             .spawn()
-        } else if let Some(path) = &appInfo.path {
-          if matches!(appInfo.app, MusicApp::WebBrowser) {
+        } else if let Some(path) = &app_info.path {
+          if matches!(app_info.app, MusicApp::WebBrowser) {
             OsCommand::new("cmd")
               .args(["/C", "start", &search_url])
               .spawn()
@@ -247,13 +249,13 @@ impl MusicService {
       }
       "linux" => {
         if search_url.starts_with("spotify:") {
-          if let Some(path) = &appInfo.path {
+          if let Some(path) = &app_info.path {
             OsCommand::new(path).arg(&search_url).spawn()
           } else {
             OsCommand::new("spotify").arg(&search_url).spawn()
           }
-        } else if let Some(path) = &appInfo.path {
-          if matches!(appInfo.app, MusicApp::WebBrowser) {
+        } else if let Some(path) = &app_info.path {
+          if matches!(app_info.app, MusicApp::WebBrowser) {
             OsCommand::new("xdg-open").arg(&search_url).spawn()
           } else if path.starts_with("flatpak run ") {
             let app_id = &path[12..];
@@ -275,7 +277,7 @@ impl MusicService {
         }
       }
       "macos" => {
-        if let Some(path) = &appInfo.path {
+        if let Some(path) = &app_info.path {
           if path.ends_with(".app") {
             OsCommand::new("open")
               .arg("-a")
@@ -297,7 +299,7 @@ impl MusicService {
         self.logger.success(&format!(
           "Music Service: Successfully opened music search for '{}' in {}",
           query.query,
-          appInfo.app.getName()
+          app_info.app.get_name()
         ));
         Ok(())
       }
@@ -310,15 +312,15 @@ impl MusicService {
     }
   }
 
-  pub fn handleVoiceCommand(&self, voiceInput: &str, language: &Language) -> Result<(), String> {
+  pub fn handle_voice_command(&self, voice_input: &str, language: &Language) -> Result<(), String> {
     let query = self
-      .parseMusicQuery(voiceInput, language)
+      .parse_music_query(voice_input, language)
       .ok_or_else(|| "No music query found in voice input".to_string())?;
 
     let app = self
-      .getPreferredApp()
+      .get_preferred_app()
       .ok_or_else(|| "No music application installed".to_string())?;
 
-    self.playMusic(&query, &app)
+    self.play_music(&query, &app)
   }
 }

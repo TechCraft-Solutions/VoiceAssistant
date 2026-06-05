@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
 pub enum MusicApp {
   Spotify,
   YouTubeMusic,
@@ -12,9 +11,8 @@ pub enum MusicApp {
   WebBrowser,
 }
 
-#[allow(non_snake_case)]
 impl MusicApp {
-  pub fn getName(&self) -> String {
+  pub fn get_name(&self) -> String {
     match self {
       MusicApp::Spotify => "Spotify".to_string(),
       MusicApp::YouTubeMusic => "YouTube Music".to_string(),
@@ -26,26 +24,26 @@ impl MusicApp {
     }
   }
 
-  pub fn getSearchUrl(&self, query: &str) -> String {
+  pub fn get_search_url(&self, query: &str) -> String {
     if query.starts_with("http") || query.starts_with("spotify:") {
       return query.to_string();
     }
-    let encodedQuery = urlencoding::encode(query);
+    let encoded_query = urlencoding::encode(query);
     match self {
-      MusicApp::Spotify => format!("spotify:search:{}", encodedQuery),
-      MusicApp::YouTubeMusic => format!("https://music.youtube.com/search?q={}", encodedQuery),
-      MusicApp::AppleMusic => format!("https://music.apple.com/search?term={}", encodedQuery),
-      MusicApp::Deezer => format!("https://www.deezer.com/search/{}", encodedQuery),
-      MusicApp::Tidal => format!("https://listen.tidal.com/search?q={}", encodedQuery),
+      MusicApp::Spotify => format!("spotify:search:{}", encoded_query),
+      MusicApp::YouTubeMusic => format!("https://music.youtube.com/search?q={}", encoded_query),
+      MusicApp::AppleMusic => format!("https://music.apple.com/search?term={}", encoded_query),
+      MusicApp::Deezer => format!("https://www.deezer.com/search/{}", encoded_query),
+      MusicApp::Tidal => format!("https://listen.tidal.com/search?q={}", encoded_query),
       MusicApp::AmazonMusic => format!(
         "https://music.amazon.com/search/{}?filter=all",
-        encodedQuery
+        encoded_query
       ),
-      MusicApp::WebBrowser => format!("https://www.google.com/search?q=music+{}", encodedQuery),
+      MusicApp::WebBrowser => format!("https://www.google.com/search?q=music+{}", encoded_query),
     }
   }
 
-  pub fn getExecutableNames(&self) -> Vec<String> {
+  pub fn get_executable_names(&self) -> Vec<String> {
     match self {
       MusicApp::Spotify => vec![
         "spotify".to_string(),
@@ -99,7 +97,6 @@ impl MusicApp {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
 pub struct MusicPlayerInfo {
   pub app: MusicApp,
   pub installed: bool,
@@ -107,7 +104,6 @@ pub struct MusicPlayerInfo {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
 pub struct MusicDetectionResult {
   pub availableApps: Vec<MusicPlayerInfo>,
   pub preferredApp: Option<MusicPlayerInfo>,
