@@ -24,7 +24,10 @@ use routes::{
   },
   tauri_stt::{get_input_devices, start_tauri_stt_recognition, stop_tauri_stt_recognition},
   vlm::{list_windows, process_vlm_request, start_vlm_recognition, stop_vlm_recognition},
-  voice::{start_application_only_recognition, start_voice_recognition, stop_voice_recognition},
+  voice::{
+    get_voice_recognition_state, start_application_only_recognition, start_voice_recognition,
+    stop_voice_recognition,
+  },
 };
 
 /* controllers */
@@ -319,6 +322,7 @@ pub fn run() {
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
+      get_voice_recognition_state,
       start_application_only_recognition,
       start_voice_recognition,
       stop_voice_recognition,

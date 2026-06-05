@@ -81,3 +81,15 @@ pub async fn stop_voice_recognition(state: State<'_, AppState>) -> Result<Respon
 
   Ok(result)
 }
+
+#[tauri::command]
+pub async fn get_voice_recognition_state(state: State<'_, AppState>) -> Result<Response, String> {
+  let controller = state.voice_controller.lock().await;
+  let is_listening = controller.is_listening().await;
+
+  Ok(Response {
+    status: Status::Success,
+    message: "Voice recognition state retrieved".to_string(),
+    data: serde_json::json!({ "is_listening": is_listening }),
+  })
+}
