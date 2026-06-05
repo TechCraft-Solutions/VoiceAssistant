@@ -22,6 +22,14 @@
       "csp": null
     }
   },
+  "plugins": {
+    "fs": {
+      "scope": {
+        "allow": ["$APPDATA/**", "$APPCONFIG/**"],
+        "deny": []
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

@@ -1,7 +1,9 @@
 /* imports */
 pub mod controllers;
+pub mod entities;
 pub mod helpers;
 pub mod models;
+pub mod providers;
 pub mod routes;
 pub mod services;
 pub mod traits;
@@ -15,14 +17,14 @@ use tokio::sync::Mutex as TokioMutex;
 
 /* routes */
 use routes::{
-  command::{loadCommands, saveCommands},
+  command::{get_command_templates, get_current_platform, load_commands, save_commands},
   settings::{
-    getDeviceType, getOllamaAvailableModels, loadSettings, openFileDialog, openFolderDialog,
-    saveSettings,
+    download_vosk_model, get_device_type, get_ollama_available_models, get_vosk_model_status,
+    load_settings, open_file_dialog, open_folder_dialog, save_settings, validate_model_path,
   },
-  tauri_stt::{getInputDevices, startTauriSttRecognition, stopTauriSttRecognition},
-  vlm::{listWindows, processVlmRequest, startVlmRecognition, stopVlmRecognition},
-  voice::{startApplicationOnlyRecognition, startVoiceRecognition, stopVoiceRecognition},
+  tauri_stt::{get_input_devices, start_tauri_stt_recognition, stop_tauri_stt_recognition},
+  vlm::{list_windows, process_vlm_request, start_vlm_recognition, stop_vlm_recognition},
+  voice::{start_application_only_recognition, start_voice_recognition, stop_voice_recognition},
 };
 
 /* controllers */
@@ -32,7 +34,7 @@ use crate::controllers::{
 };
 
 /* helpers */
-use crate::helpers::{common::CommonHelper, debug_logger::Logger, file::FileHelper};
+use crate::helpers::{common::CommonHelper, debug_logger::Logger};
 
 /* models */
 use crate::models::{
@@ -42,32 +44,34 @@ use crate::models::{
 
 /* services */
 use crate::services::{
-  ai::AiService, character_window::CharacterWindowService, command::CommandService,
-  debug_window::DebugWindowService, music::MusicService, search::SearchService,
-  settings::SettingsService, stt::SttService, tts::TtsService, vlm::VlmService,
-  vlm_command::VlmCommandService, voice::VoiceService,
+  ai::AiService, base_crud_service::BaseCrudService, character_window::CharacterWindowService,
+  command::CommandService, debug_window::DebugWindowService, music::MusicService,
+  search::SearchService, settings::SettingsService, stt::SttService, tts::TtsService,
+  vlm::VlmService, vlm_command::VlmCommandService, voice::VoiceService,
 };
 
+/* nosql_orm */
+use crate::providers::json_provider::JsonProvider;
+
 /* structs */
-#[allow(non_snake_case)]
 pub struct AppState {
-  pub settingsController: Arc<TokioMutex<SettingsController>>,
-  pub voiceController: Arc<TokioMutex<VoiceController>>,
-  pub commandController: Arc<TokioMutex<CommandController>>,
-  pub vlmController: Arc<TokioMutex<VlmController>>,
-  pub debugWindowService: Arc<TokioMutex<DebugWindowService>>,
-  pub characterWindowService: Arc<TokioMutex<CharacterWindowService>>,
-  pub vlmService: Arc<TokioMutex<VlmService>>,
-  pub musicService: Arc<TokioMutex<MusicService>>,
-  pub searchService: Arc<TokioMutex<SearchService>>,
+  pub settings_controller: Arc<TokioMutex<SettingsController>>,
+  pub voice_controller: Arc<TokioMutex<VoiceController>>,
+  pub command_controller: Arc<TokioMutex<CommandController>>,
+  pub vlm_controller: Arc<TokioMutex<VlmController>>,
+  pub debug_window_service: Arc<TokioMutex<DebugWindowService>>,
+  pub character_window_service: Arc<TokioMutex<CharacterWindowService>>,
+  pub vlm_service: Arc<TokioMutex<VlmService>>,
+  pub music_service: Arc<TokioMutex<MusicService>>,
+  pub search_service: Arc<TokioMutex<SearchService>>,
   pub logger: Logger,
-  pub debugWindow: Arc<TokioMutex<HashSet<String>>>,
-  pub characterWindow: Arc<TokioMutex<HashSet<String>>>,
-  pub appHandle: Arc<TokioMutex<AppHandle>>,
+  pub debug_window: Arc<TokioMutex<HashSet<String>>>,
+  pub character_window: Arc<TokioMutex<HashSet<String>>>,
+  pub app_handle: Arc<TokioMutex<AppHandle>>,
+  pub base_crud_service: Arc<BaseCrudService>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
-#[allow(non_snake_case)]
 pub fn run() {
   #[cfg(target_os = "linux")]
   {
@@ -80,216 +84,230 @@ pub fn run() {
   tauri::Builder::default()
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
+    .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_stt::init())
     .setup(move |app| {
-      let appHandle = app.handle().clone();
+      let app_handle = app.handle().clone();
 
-      let logger = Logger::new(appHandle.clone());
+      let logger = Logger::new(app_handle.clone());
 
-      let commandService = Arc::new(TokioMutex::new(CommandService::new(
-        appHandle.clone(),
+      let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .expect("Failed to get app data directory");
+      let json_db_path = app_data_dir.join("voice_assistant_db");
+      std::fs::create_dir_all(&json_db_path).ok();
+
+      let json_provider = tauri::async_runtime::block_on(JsonProvider::new(&json_db_path))
+        .expect("Failed to create JSON provider");
+
+      let base_crud_service = Arc::new(BaseCrudService::new(json_provider));
+
+      let command_service = Arc::new(TokioMutex::new(CommandService::new(
+        app_handle.clone(),
         logger.clone(),
+        base_crud_service.clone(),
       )));
 
       {
-        let commandServiceClone = commandService.clone();
-        let appHandleClone = appHandle.clone();
-        let loggerClone = logger.clone();
+        let command_service_clone = command_service.clone();
+        let app_handle_clone = app_handle.clone();
+        let logger_clone = logger.clone();
         tauri::async_runtime::spawn(async move {
-          let service = commandServiceClone.lock().await;
+          let service = command_service_clone.lock().await;
           if let Err(e) = service.initialize().await {
-            loggerClone.error(&format!("Failed to initialize command service: {}", e));
-            CommonHelper::emitUserError(
-              &appHandleClone,
+            logger_clone.error(&format!("Failed to initialize command service: {}", e));
+            CommonHelper::emit_user_error(
+              &app_handle_clone,
               "Failed to initialize voice commands. Some features may not work properly.",
             );
           }
         });
       }
 
-      let initialSettings = match FileHelper::loadSettingsFromFile(&appHandle) {
-        Ok(settings) => settings,
+      let initial_settings = match tauri::async_runtime::block_on(base_crud_service.get_settings())
+      {
+        Ok(Some(settings)) => settings.into(),
+        Ok(None) => SettingsModel::default(),
         Err(e) => {
-          logger.error(&format!("Failed to load settings from file: {}", e));
-          CommonHelper::emitUserError(
-            &appHandle,
+          logger.error(&format!("Failed to load settings from database: {}", e));
+          CommonHelper::emit_user_error(
+            &app_handle,
             "Unable to load your settings. Using default settings instead.",
           );
           SettingsModel::default()
         }
       };
-      let initialSettingsClone = initialSettings.clone();
-      let mut voiceConfig = VoiceConfig::default();
-      voiceConfig.setFromSettings(&initialSettingsClone);
-      let voiceConfigClone = voiceConfig.clone();
-      let settings = Arc::new(TokioMutex::new(initialSettings));
+      let initial_settings_clone = initial_settings.clone();
+      let mut voice_config = VoiceConfig::default();
+      voice_config.set_from_settings(&initial_settings_clone);
+      let voice_config_clone = voice_config.clone();
+      let settings = Arc::new(TokioMutex::new(initial_settings));
 
-      let ttsService = Arc::new(TokioMutex::new({
+      let tts_service = Arc::new(TokioMutex::new({
         TtsService::new(
           TtsConfig::default(),
           logger.clone(),
-          Some(appHandle.clone()),
+          Some(app_handle.clone()),
         )
       }));
 
-      let aiService = Arc::new(TokioMutex::new({
+      let ai_service = Arc::new(TokioMutex::new({
         AiService::new(AiConfig::default(), logger.clone())
       }));
 
-      let _vlmCommandService = Arc::new(TokioMutex::new({
-        VlmCommandService::new(Some(appHandle.clone()), logger.clone())
-      }));
-
-      let vlmService = Arc::new(TokioMutex::new({
+      let vlm_service = Arc::new(TokioMutex::new({
         VlmService::new(VlmConfig::default(), logger.clone())
       }));
 
-      let musicService = Arc::new(TokioMutex::new(MusicService::new(logger.clone())));
+      let music_service = Arc::new(TokioMutex::new(MusicService::new(logger.clone())));
       {
-        let musicServiceClone = musicService.clone();
+        let music_service_clone = music_service.clone();
         tauri::async_runtime::spawn(async move {
-          let service = musicServiceClone.lock().await;
+          let service = music_service_clone.lock().await;
           service.initialize();
         });
       }
 
-      let sttService = Arc::new(TokioMutex::new({
+      let stt_service = Arc::new(TokioMutex::new({
         SttService::new(
-          appHandle.clone(),
+          app_handle.clone(),
           SttConfig::default(),
-          voiceConfig.clone(),
+          voice_config.clone(),
           logger.clone(),
         )
       }));
 
-      let searchService = Arc::new(TokioMutex::new(SearchService::new(logger.clone())));
+      let search_service = Arc::new(TokioMutex::new(SearchService::new(logger.clone())));
 
-      let mut voiceService = VoiceService::new(
-        voiceConfig,
-        commandService.clone(),
-        sttService.clone(),
+      let mut voice_service = VoiceService::new(
+        voice_config,
+        command_service.clone(),
+        stt_service.clone(),
         logger.clone(),
       );
-      voiceService.setFromSettings(&initialSettingsClone);
-      voiceService.setServices(
-        appHandle.clone(),
-        ttsService.clone(),
-        aiService.clone(),
-        searchService.clone(),
+      voice_service.set_from_settings(&initial_settings_clone);
+      voice_service.set_services(
+        app_handle.clone(),
+        tts_service.clone(),
+        ai_service.clone(),
+        search_service.clone(),
       );
-      let voiceServiceArc = Arc::new(TokioMutex::new(voiceService));
+      let voice_service_arc = Arc::new(TokioMutex::new(voice_service));
 
-      let debugWindowService = Arc::new(TokioMutex::new(DebugWindowService::new(
-        appHandle.clone(),
+      let debug_window_service = Arc::new(TokioMutex::new(DebugWindowService::new(
+        app_handle.clone(),
         logger.clone(),
       )));
 
-      let characterWindowService = Arc::new(TokioMutex::new(CharacterWindowService::new(
-        appHandle.clone(),
+      let character_window_service = Arc::new(TokioMutex::new(CharacterWindowService::new(
+        app_handle.clone(),
         logger.clone(),
       )));
 
-      let voiceController = Arc::new(TokioMutex::new(VoiceController::new(
-        voiceServiceArc.clone(),
+      let voice_controller = Arc::new(TokioMutex::new(VoiceController::new(
+        voice_service_arc.clone(),
         logger.clone(),
       )));
 
-      let commandController = Arc::new(TokioMutex::new(CommandController::new(
-        commandService.clone(),
+      let command_controller = Arc::new(TokioMutex::new(CommandController::new(
+        command_service.clone(),
         logger.clone(),
       )));
 
-      let vlmCommandService = Arc::new(TokioMutex::new({
-        VlmCommandService::new(Some(appHandle.clone()), logger.clone())
+      let vlm_command_service = Arc::new(TokioMutex::new({
+        VlmCommandService::new(Some(app_handle.clone()), logger.clone())
       }));
 
-      let mut vlmVoiceService = crate::services::vlm_voice::VlmVoiceService::new(
-        voiceConfigClone,
-        commandService.clone(),
-        sttService.clone(),
+      let mut vlm_voice_service = crate::services::vlm_voice::VlmVoiceService::new(
+        voice_config_clone,
+        command_service.clone(),
+        stt_service.clone(),
         logger.clone(),
       );
-      vlmVoiceService.setServices(
-        appHandle.clone(),
-        ttsService.clone(),
-        vlmService.clone(),
-        vlmCommandService.clone(),
+      vlm_voice_service.set_services(
+        app_handle.clone(),
+        tts_service.clone(),
+        vlm_service.clone(),
+        vlm_command_service.clone(),
       );
-      let vlmVoiceServiceArc = Arc::new(TokioMutex::new(vlmVoiceService));
+      let vlm_voice_service_arc = Arc::new(TokioMutex::new(vlm_voice_service));
 
-      let vlmController = Arc::new(TokioMutex::new(VlmController::new(
-        vlmVoiceServiceArc.clone(),
+      let vlm_controller = Arc::new(TokioMutex::new(VlmController::new(
+        vlm_voice_service_arc.clone(),
         logger.clone(),
       )));
 
-      let settingsService = Arc::new(SettingsService::new(
-        appHandle.clone(),
-        voiceServiceArc.clone(),
-        ttsService.clone(),
-        aiService.clone(),
-        vlmService.clone(),
+      let settings_service = Arc::new(SettingsService::new(
+        app_handle.clone(),
+        voice_service_arc.clone(),
+        tts_service.clone(),
+        ai_service.clone(),
+        vlm_service.clone(),
         settings.clone(),
+        base_crud_service.clone(),
         logger.clone(),
       ));
 
       {
-        let settingsService = settingsService.clone();
-        let initialSettingsClone = initialSettingsClone.clone();
+        let settings_service = settings_service.clone();
+        let initial_settings_clone = initial_settings_clone.clone();
         tauri::async_runtime::spawn(async move {
-          settingsService.updateServices(&initialSettingsClone, &SettingsModel::default());
+          settings_service.update_services(&initial_settings_clone, &SettingsModel::default());
         });
       }
 
-      let settingsController = Arc::new(TokioMutex::new(SettingsController::new(
-        settingsService.clone(),
-        aiService.clone(),
+      let settings_controller = Arc::new(TokioMutex::new(SettingsController::new(
+        settings_service.clone(),
+        ai_service.clone(),
         logger.clone(),
       )));
 
-      let debugWindow = Arc::new(TokioMutex::new(HashSet::new()));
-      let characterWindow = Arc::new(TokioMutex::new(HashSet::new()));
+      let debug_window = Arc::new(TokioMutex::new(HashSet::new()));
+      let character_window = Arc::new(TokioMutex::new(HashSet::new()));
       #[cfg(desktop)]
-      let appHandleClone = appHandle.clone();
+      let app_handle_clone = app_handle.clone();
 
-      let appState = AppState {
-        settingsController,
-        voiceController,
-        commandController,
-        vlmController,
-        debugWindowService,
-        characterWindowService,
-        vlmService,
-        musicService,
-        searchService: searchService.clone(),
+      let app_state = AppState {
+        settings_controller,
+        voice_controller,
+        command_controller,
+        vlm_controller,
+        debug_window_service,
+        character_window_service,
+        vlm_service,
+        music_service,
+        search_service: search_service.clone(),
         logger,
-        debugWindow: debugWindow.clone(),
-        characterWindow: characterWindow.clone(),
-        appHandle: Arc::new(TokioMutex::new(appHandle.clone())),
+        debug_window: debug_window.clone(),
+        character_window: character_window.clone(),
+        app_handle: Arc::new(TokioMutex::new(app_handle.clone())),
+        base_crud_service,
       };
 
-      app.manage(appState);
+      app.manage(app_state);
 
       #[cfg(desktop)]
-      if let Some(mainWindow) = app.get_webview_window("main") {
-        let debugWindowClone = debugWindow.clone();
-        let characterWindowClone = characterWindow.clone();
+      if let Some(main_window) = app.get_webview_window("main") {
+        let debug_window_clone = debug_window.clone();
+        let character_window_clone = character_window.clone();
 
-        mainWindow.on_window_event(move |event| {
+        main_window.on_window_event(move |event| {
           if let tauri::WindowEvent::CloseRequested { .. } = event {
-            let debugWindowClone = debugWindowClone.clone();
-            let characterWindowClone = characterWindowClone.clone();
-            let appHandleClone = appHandleClone.clone();
+            let debug_window_clone = debug_window_clone.clone();
+            let character_window_clone = character_window_clone.clone();
+            let app_handle_clone = app_handle_clone.clone();
 
             tauri::async_runtime::spawn(async move {
-              let debugWindow = debugWindowClone.lock().await;
-              let characterWindow = characterWindowClone.lock().await;
-              for windowLabel in debugWindow.iter() {
-                if let Some(window) = appHandleClone.get_webview_window(windowLabel) {
+              let debug_window = debug_window_clone.lock().await;
+              let character_window = character_window_clone.lock().await;
+              for window_label in debug_window.iter() {
+                if let Some(window) = app_handle_clone.get_webview_window(window_label) {
                   let _ = window.destroy();
                 }
               }
-              for windowLabel in characterWindow.iter() {
-                if let Some(window) = appHandleClone.get_webview_window(windowLabel) {
+              for window_label in character_window.iter() {
+                if let Some(window) = app_handle_clone.get_webview_window(window_label) {
                   let _ = window.destroy();
                 }
               }
@@ -301,24 +319,29 @@ pub fn run() {
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
-      startApplicationOnlyRecognition,
-      startVoiceRecognition,
-      stopVoiceRecognition,
-      saveCommands,
-      loadCommands,
-      loadSettings,
-      saveSettings,
-      getOllamaAvailableModels,
-      openFolderDialog,
-      openFileDialog,
-      getDeviceType,
-      startTauriSttRecognition,
-      stopTauriSttRecognition,
-      getInputDevices,
-      listWindows,
-      processVlmRequest,
-      startVlmRecognition,
-      stopVlmRecognition,
+      start_application_only_recognition,
+      start_voice_recognition,
+      stop_voice_recognition,
+      save_commands,
+      load_commands,
+      get_current_platform,
+      get_command_templates,
+      load_settings,
+      save_settings,
+      get_ollama_available_models,
+      open_folder_dialog,
+      open_file_dialog,
+      get_device_type,
+      get_vosk_model_status,
+      download_vosk_model,
+      validate_model_path,
+      start_tauri_stt_recognition,
+      stop_tauri_stt_recognition,
+      get_input_devices,
+      list_windows,
+      process_vlm_request,
+      start_vlm_recognition,
+      stop_vlm_recognition,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");
