@@ -5,13 +5,11 @@ use async_trait::async_trait;
 use crate::helpers::debug_logger::Logger;
 
 #[async_trait]
-#[allow(non_snake_case)]
 pub trait AiServiceTrait: Send + Sync {
-  async fn generateText(&self, prompt: &str) -> Result<String, String>;
-  fn getProviderName(&self) -> &'static str;
+  async fn generate_text(&self, prompt: &str) -> Result<String, String>;
+  fn get_provider_name(&self) -> &'static str;
 }
 
-#[allow(non_snake_case)]
 pub trait AiServiceFactory: Send + Sync {
-  fn createService(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>>;
+  fn create_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>>;
 }

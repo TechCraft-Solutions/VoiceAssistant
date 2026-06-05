@@ -4,13 +4,11 @@ use async_trait::async_trait;
 use crate::helpers::debug_logger::Logger;
 
 #[async_trait]
-#[allow(non_snake_case)]
 pub trait TtsServiceTrait: Send + Sync {
-  async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String>;
-  fn getProviderName(&self) -> &'static str;
+  async fn text_to_speech_file(&mut self, text: &str, output_path: &str) -> Result<(), String>;
+  fn get_provider_name(&self) -> &'static str;
 }
 
-#[allow(non_snake_case)]
 pub trait TtsServiceFactory: Send + Sync {
-  fn createService(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>>;
+  fn create_service(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>>;
 }
