@@ -43,55 +43,53 @@ pub enum VoiceState {
   Chat,
 }
 
-#[allow(non_snake_case)]
 pub struct VoiceService {
   config: VoiceConfig,
   state: VoiceState,
   listening: Arc<AtomicBool>,
-  appHandle: Option<AppHandle>,
-  ttsService: Option<Arc<TokioMutex<TtsService>>>,
-  aiService: Option<Arc<TokioMutex<AiService>>>,
-  commandService: Option<Arc<TokioMutex<CommandService>>>,
-  searchService: Option<Arc<TokioMutex<SearchService>>>,
-  sttService: Option<Arc<TokioMutex<SttService>>>,
-  audioProcessor: ContinuousSpeechProcessor,
+  app_handle: Option<AppHandle>,
+  tts_service: Option<Arc<TokioMutex<TtsService>>>,
+  ai_service: Option<Arc<TokioMutex<AiService>>>,
+  command_service: Option<Arc<TokioMutex<CommandService>>>,
+  search_service: Option<Arc<TokioMutex<SearchService>>>,
+  stt_service: Option<Arc<TokioMutex<SttService>>>,
+  audio_processor: ContinuousSpeechProcessor,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl VoiceService {
   pub fn new(
     config: VoiceConfig,
-    commandService: Arc<TokioMutex<CommandService>>,
-    sttService: Arc<TokioMutex<SttService>>,
+    command_service: Arc<TokioMutex<CommandService>>,
+    stt_service: Arc<TokioMutex<SttService>>,
     logger: Logger,
   ) -> Self {
     Self {
       config,
       state: VoiceState::Standby,
       listening: Arc::new(AtomicBool::new(false)),
-      appHandle: None,
-      ttsService: None,
-      aiService: None,
-      commandService: Some(commandService),
-      searchService: None,
-      sttService: Some(sttService),
-      audioProcessor: ContinuousSpeechProcessor::newWithModes(16000, false, true, false),
+      app_handle: None,
+      tts_service: None,
+      ai_service: None,
+      command_service: Some(command_service),
+      search_service: None,
+      stt_service: Some(stt_service),
+      audio_processor: ContinuousSpeechProcessor::newWithModes(16000, false, true, false),
       logger,
     }
   }
 
-  pub fn setServices(
+  pub fn set_services(
     &mut self,
-    appHandle: AppHandle,
-    ttsService: Arc<TokioMutex<TtsService>>,
-    aiService: Arc<TokioMutex<AiService>>,
-    searchService: Arc<TokioMutex<SearchService>>,
+    app_handle: AppHandle,
+    tts_service: Arc<TokioMutex<TtsService>>,
+    ai_service: Arc<TokioMutex<AiService>>,
+    search_service: Arc<TokioMutex<SearchService>>,
   ) {
-    self.appHandle = Some(appHandle);
-    self.ttsService = Some(ttsService);
-    self.aiService = Some(aiService);
-    self.searchService = Some(searchService);
+    self.app_handle = Some(app_handle);
+    self.tts_service = Some(tts_service);
+    self.ai_service = Some(ai_service);
+    self.search_service = Some(search_service);
   }
 
   pub fn getRandomAudioFile(audioFiles: &[&str]) -> String {
@@ -100,47 +98,47 @@ impl VoiceService {
     format!("audio/{}", audioFiles[index])
   }
 
-  pub fn isListening(&self) -> bool {
+  pub fn is_listening(&self) -> bool {
     self.listening.load(Ordering::SeqCst)
   }
 
-  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+  pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "Voice Service: Updating configuration from settings, selected language: {}, wake word: {}",
-      settings.selectedVoiceLanguage, settings.wakeWord
+      settings.selected_voice_language, settings.wake_word
     ));
 
-    self.config.setFromSettings(settings);
+    self.config.set_from_settings(settings);
 
-    if let Some(ref stt) = self.sttService {
+    if let Some(ref stt) = self.stt_service {
       if let Ok(mut sttLock) = stt.try_lock() {
-        sttLock.setFromSettings(settings);
+        sttLock.set_from_settings(settings);
       } else {
         let sttClone = Arc::clone(stt);
         let settingsClone = settings.clone();
         tokio::spawn(async move {
           let mut sttLock = sttClone.lock().await;
-          sttLock.setFromSettings(&settingsClone);
+          sttLock.set_from_settings(&settingsClone);
         });
       }
     }
 
     self.logger.success(&format!(
       "Voice Service: Configuration updated successfully, new language: {}",
-      settings.selectedVoiceLanguage
+      settings.selected_voice_language
     ));
   }
 
-  pub async fn startRecognition(
+  pub async fn start_recognition(
     &mut self,
-    listenToAppAudio: bool,
-    microphoneEnabled: bool,
+    listen_to_app_audio: bool,
+    microphone_enabled: bool,
   ) -> Response {
-    let audioMode = if microphoneEnabled && listenToAppAudio {
+    let audio_mode = if microphone_enabled && listen_to_app_audio {
       "microphone + application"
-    } else if microphoneEnabled {
+    } else if microphone_enabled {
       "microphone only"
-    } else if listenToAppAudio {
+    } else if listen_to_app_audio {
       "application only"
     } else {
       "no audio sources"
@@ -148,7 +146,7 @@ impl VoiceService {
 
     self.logger.debug(&format!(
       "Starting voice recognition with audio mode: {}",
-      audioMode
+      audio_mode
     ));
 
     if self.listening.load(Ordering::SeqCst) {
@@ -159,11 +157,11 @@ impl VoiceService {
       return Response::error("Already listening".to_string());
     }
 
-    if self.appHandle.is_none()
-      || self.ttsService.is_none()
-      || self.sttService.is_none()
-      || self.aiService.is_none()
-      || self.commandService.is_none()
+    if self.app_handle.is_none()
+      || self.tts_service.is_none()
+      || self.stt_service.is_none()
+      || self.ai_service.is_none()
+      || self.command_service.is_none()
     {
       self
         .logger
@@ -173,34 +171,34 @@ impl VoiceService {
     }
 
     self.listening.store(true, Ordering::SeqCst);
-    self.audioProcessor.reset();
+    self.audio_processor.reset();
 
-    if let Some(ttsService) = &self.ttsService {
-      let tts = ttsService.lock().await;
-      tts.setAppAudioCaptureActive(listenToAppAudio);
-      tts.setMicrophoneActive(microphoneEnabled);
+    if let Some(tts_service) = &self.tts_service {
+      let tts = tts_service.lock().await;
+      tts.set_app_audio_capture_active(listen_to_app_audio);
+      tts.set_microphone_active(microphone_enabled);
     }
 
     let _ = self
-      .appHandle
+      .app_handle
       .as_ref()
       .unwrap()
       .emit("VoskStateChanged", serde_json::json!({"isListening": true}));
 
     let listening = self.listening.clone();
-    let appHandle = self.appHandle.as_ref().unwrap().clone();
+    let app_handle = self.app_handle.as_ref().unwrap().clone();
     let config = self.config.clone();
-    let ttsService = self.ttsService.as_ref().unwrap().clone();
-    let sttService = self.sttService.as_ref().unwrap().clone();
-    let aiService = self.aiService.as_ref().unwrap().clone();
-    let commandService = self.commandService.as_ref().unwrap().clone();
-    let searchService = self.searchService.as_ref().unwrap().clone();
-    let audioProcessor = self.audioProcessor.clone();
+    let tts_service = self.tts_service.as_ref().unwrap().clone();
+    let stt_service = self.stt_service.as_ref().unwrap().clone();
+    let ai_service = self.ai_service.as_ref().unwrap().clone();
+    let command_service = self.command_service.as_ref().unwrap().clone();
+    let search_service = self.search_service.as_ref().unwrap().clone();
+    let audioProcessor = self.audio_processor.clone();
 
-    let loggerClone = self.logger.clone();
+    let logger_clone = self.logger.clone();
 
-    let initialState = self.state.clone();
-    let targetDevice = self.config.tauriSttUseDevice.clone();
+    let initial_state = self.state.clone();
+    let targetDevice = self.config.tauri_stt_use_device.clone();
 
     std::thread::spawn(move || {
       let rt = tokio::runtime::Builder::new_current_thread()
@@ -211,69 +209,59 @@ impl VoiceService {
       rt.block_on(async {
         if let Err(e) = super::audio_processor::process_audio_stream(
           listening,
-          appHandle.clone(),
+          app_handle.clone(),
           config,
-          ttsService,
-          aiService,
-          commandService,
-          searchService,
-          sttService,
-          initialState,
-          listenToAppAudio,
-          microphoneEnabled,
+          tts_service,
+          ai_service,
+          command_service,
+          search_service,
+          stt_service,
+          initial_state,
+          listen_to_app_audio,
+          microphone_enabled,
           audioProcessor,
-          loggerClone.clone(),
+          logger_clone.clone(),
           targetDevice,
         )
         .await
         {
           eprintln!("Audio processing error: {}", e);
-          loggerClone.error(&format!("Audio processing error: {}", e));
+          logger_clone.error(&format!("Audio processing error: {}", e));
 
-          CommonHelper::emitUserError(
-            &appHandle,
+          CommonHelper::emit_user_error(
+            &app_handle,
             "Voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
           );
         }
       });
     });
 
-    let audioMode = if microphoneEnabled && listenToAppAudio {
-      "microphone + application"
-    } else if microphoneEnabled {
-      "microphone only"
-    } else if listenToAppAudio {
-      "application only"
-    } else {
-      "no audio sources"
-    };
-
     self
       .logger
-      .success(&format!("Voice recognition started ({} mode)", audioMode));
+      .success(&format!("Voice recognition started ({} mode)", audio_mode));
 
     Response::success(
-      format!("Voice recognition started ({} mode)", audioMode),
+      format!("Voice recognition started ({} mode)", audio_mode),
       serde_json::Value::Null,
     )
   }
 
-  pub async fn stopRecognition(&mut self) -> Response {
+  pub async fn stop_recognition(&mut self) -> Response {
     self.logger.debug("Stopping voice recognition");
 
     self.listening.store(false, Ordering::SeqCst);
     self.state = VoiceState::Standby;
-    self.audioProcessor.reset();
+    self.audio_processor.reset();
 
-    if let Some(ttsService) = &self.ttsService {
-      let tts = ttsService.lock().await;
-      tts.stopSpeech().await;
-      tts.setAppAudioCaptureActive(false);
-      tts.setMicrophoneActive(false);
+    if let Some(tts_service) = &self.tts_service {
+      let tts = tts_service.lock().await;
+      tts.stop_speech().await;
+      tts.set_app_audio_capture_active(false);
+      tts.set_microphone_active(false);
     }
 
-    if let Some(appHandle) = &self.appHandle {
-      let _ = appHandle.emit(
+    if let Some(app_handle) = &self.app_handle {
+      let _ = app_handle.emit(
         "VoskStateChanged",
         serde_json::json!({"isListening": false}),
       );
@@ -291,11 +279,11 @@ impl VoiceService {
     text: &str,
     config: &VoiceConfig,
     state: &mut VoiceState,
-    appHandle: &AppHandle,
-    ttsService: &Arc<TokioMutex<TtsService>>,
-    aiService: &Arc<TokioMutex<AiService>>,
-    commandService: &Arc<TokioMutex<CommandService>>,
-    searchService: &Arc<TokioMutex<SearchService>>,
+    app_handle: &AppHandle,
+    tts_service: &Arc<TokioMutex<TtsService>>,
+    ai_service: &Arc<TokioMutex<AiService>>,
+    command_service: &Arc<TokioMutex<CommandService>>,
+    search_service: &Arc<TokioMutex<SearchService>>,
     listening: &Arc<AtomicBool>,
     logger: Logger,
   ) -> Result<(), String> {
@@ -303,12 +291,16 @@ impl VoiceService {
 
     match state {
       VoiceState::Standby => {
-        if textLower.contains(&config.wakeWord.to_lowercase()) {
+        if textLower.contains(&config.wake_word.to_lowercase()) {
           *state = VoiceState::WaitingCommand(Instant::now());
           let randomAudio = Self::getRandomAudioFile(&READY_AUDIO_FILES);
-          ttsService.lock().await.playAudioFile(&randomAudio).await?;
+          tts_service
+            .lock()
+            .await
+            .play_audio_file(&randomAudio)
+            .await?;
 
-          let wakeLower = config.wakeWord.to_lowercase();
+          let wakeLower = config.wake_word.to_lowercase();
           let mut commandPart = textLower.clone();
           if let Some(pos) = commandPart.find(&wakeLower) {
             commandPart = commandPart[pos + wakeLower.len()..].trim().to_string();
@@ -318,10 +310,10 @@ impl VoiceService {
               &commandPart,
               config,
               state,
-              appHandle,
-              ttsService,
-              commandService,
-              searchService,
+              app_handle,
+              tts_service,
+              command_service,
+              search_service,
               listening,
               logger.clone(),
             )
@@ -334,10 +326,10 @@ impl VoiceService {
           text,
           config,
           state,
-          appHandle,
-          ttsService,
-          commandService,
-          searchService,
+          app_handle,
+          tts_service,
+          command_service,
+          search_service,
           listening,
           logger.clone(),
         )
@@ -348,11 +340,11 @@ impl VoiceService {
           text,
           config,
           state,
-          appHandle,
-          ttsService,
-          aiService,
-          commandService,
-          searchService,
+          app_handle,
+          tts_service,
+          ai_service,
+          command_service,
+          search_service,
           listening,
           logger.clone(),
         )

@@ -12,49 +12,58 @@ use crate::services::search::SearchService;
 use crate::services::tts::TtsService;
 
 use super::VoiceState;
+use crate::services::voice_common::VoiceCommon;
 
 pub async fn handle_recognized_text(
   text: &str,
   config: &VoiceConfig,
   state: &mut VoiceState,
-  appHandle: &AppHandle,
-  ttsService: &Arc<TokioMutex<TtsService>>,
-  aiService: &Arc<TokioMutex<AiService>>,
-  commandService: &Arc<TokioMutex<CommandService>>,
-  searchService: &Arc<TokioMutex<SearchService>>,
+  app_handle: &AppHandle,
+  tts_service: &Arc<TokioMutex<TtsService>>,
+  ai_service: &Arc<TokioMutex<AiService>>,
+  command_service: &Arc<TokioMutex<CommandService>>,
+  search_service: &Arc<TokioMutex<SearchService>>,
   listening: &Arc<AtomicBool>,
   logger: Logger,
 ) -> Result<(), String> {
-  let textLower = text.to_lowercase();
+  let text_lower = VoiceCommon::normalize_text(text);
 
   match state {
     VoiceState::Standby => {
-      if textLower.contains(&config.wakeWord.to_lowercase()) {
+      if VoiceCommon::check_wake_word(text, config) {
         *state = VoiceState::WaitingCommand(Instant::now());
-        let readyAudioFiles = [
+        let ready_audio_files = [
           "ready_commands.wav",
           "can_help.wav",
           "your_service.wav",
           "yes_sir.wav",
           "affirmative.wav",
         ];
-        let randomAudio = super::service::VoiceService::getRandomAudioFile(&readyAudioFiles);
-        ttsService.lock().await.playAudioFile(&randomAudio).await?;
-
-        let wakeLower = config.wakeWord.to_lowercase();
-        let mut commandPart = textLower.clone();
-        if let Some(pos) = commandPart.find(&wakeLower) {
-          commandPart = commandPart[pos + wakeLower.len()..].trim().to_string();
+        let random_audio = super::service::VoiceService::getRandomAudioFile(&ready_audio_files);
+        if let Err(e) = tts_service
+          .lock()
+          .await
+          .play_audio_file(&random_audio)
+          .await
+        {
+          logger.error(&format!(
+            "Failed to play ready audio file '{}': {}",
+            random_audio, e
+          ));
+          *state = VoiceState::Standby;
+          return Err(e);
         }
-        if !commandPart.is_empty() {
+
+        let command_part = VoiceCommon::extract_command_after_wake_word(text, config);
+        if !command_part.is_empty() {
           super::command_handler::process_command_mode(
-            &commandPart,
+            &command_part,
             config,
             state,
-            appHandle,
-            ttsService,
-            commandService,
-            searchService,
+            app_handle,
+            tts_service,
+            command_service,
+            search_service,
             listening,
             logger.clone(),
           )
@@ -67,10 +76,10 @@ pub async fn handle_recognized_text(
         text,
         config,
         state,
-        appHandle,
-        ttsService,
-        commandService,
-        searchService,
+        app_handle,
+        tts_service,
+        command_service,
+        search_service,
         listening,
         logger.clone(),
       )
@@ -81,11 +90,11 @@ pub async fn handle_recognized_text(
         text,
         config,
         state,
-        appHandle,
-        ttsService,
-        aiService,
-        commandService,
-        searchService,
+        app_handle,
+        tts_service,
+        ai_service,
+        command_service,
+        search_service,
         listening,
         logger.clone(),
       )

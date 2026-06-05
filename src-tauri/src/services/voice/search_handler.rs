@@ -8,11 +8,11 @@ use crate::services::tts::TtsService;
 
 pub async fn process_search_mode(
   query: &str,
-  searchService: &Arc<TokioMutex<SearchService>>,
-  ttsService: &Arc<TokioMutex<TtsService>>,
+  search_service: &Arc<TokioMutex<SearchService>>,
+  tts_service: &Arc<TokioMutex<TtsService>>,
   logger: &Logger,
 ) -> Result<(), String> {
-  let search = searchService.lock().await;
+  let search = search_service.lock().await;
   match search.search(query).await {
     Response {
       status: Status::Success,
@@ -21,7 +21,7 @@ pub async fn process_search_mode(
     } => {
       if let Some(answer) = data.as_str() {
         logger.debug(&format!("Search result: {}", answer));
-        let mut tts = ttsService.lock().await;
+        let mut tts = tts_service.lock().await;
         let _ = tts.speak(answer, "text").await;
       }
     }

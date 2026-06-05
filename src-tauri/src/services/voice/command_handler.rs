@@ -16,52 +16,52 @@ pub async fn process_command_mode(
   text: &str,
   config: &VoiceConfig,
   state: &mut VoiceState,
-  appHandle: &AppHandle,
-  ttsService: &Arc<TokioMutex<TtsService>>,
-  commandService: &Arc<TokioMutex<CommandService>>,
-  searchService: &Arc<TokioMutex<SearchService>>,
+  app_handle: &AppHandle,
+  tts_service: &Arc<TokioMutex<TtsService>>,
+  command_service: &Arc<TokioMutex<CommandService>>,
+  search_service: &Arc<TokioMutex<SearchService>>,
   listening: &Arc<AtomicBool>,
   logger: Logger,
 ) -> Result<(), String> {
-  let loggerClone = logger.clone();
+  let logger_clone = logger.clone();
 
   let context = CommandExecutionContext {
-    appHandle: appHandle.clone(),
-    language: config.selectedLanguage.clone(),
-    voiceInput: text.to_string(),
+    app_handle: app_handle.clone(),
+    language: config.selected_language.clone(),
+    voice_input: text.to_string(),
   };
 
-  let (programmaticCommands, regularCommands) = commandService
+  let (programmatic_commands, regular_commands) = command_service
     .lock()
     .await
-    .findCommandsByPhrases(text, &context);
+    .find_commands_by_phrases(text, &context);
 
-  for command in &programmaticCommands {
+  for command in &programmatic_commands {
     super::programmatic_handler::execute_programmatic_command(
       command.clone(),
       state,
-      appHandle,
-      ttsService,
-      commandService,
+      app_handle,
+      tts_service,
+      command_service,
       listening,
       &context,
-      &loggerClone,
+      &logger_clone,
     )
     .await?;
   }
 
-  if !regularCommands.is_empty() {
+  if !regular_commands.is_empty() {
     super::command_handler::execute_regular_commands(
-      regularCommands.clone(),
+      regular_commands.clone(),
       &context,
-      commandService,
-      ttsService,
-      &loggerClone,
+      command_service,
+      tts_service,
+      &logger_clone,
     )
     .await?;
   }
 
-  if programmaticCommands.is_empty() && regularCommands.is_empty() {
+  if programmatic_commands.is_empty() && regular_commands.is_empty() {
     let textLower = text.to_lowercase();
     if textLower.starts_with("search ") || textLower.starts_with("find ") {
       let query = if textLower.starts_with("search ") {
@@ -70,8 +70,13 @@ pub async fn process_command_mode(
         text[5..].trim()
       };
       if !query.is_empty() {
-        super::search_handler::process_search_mode(query, searchService, ttsService, &loggerClone)
-          .await?;
+        super::search_handler::process_search_mode(
+          query,
+          search_service,
+          tts_service,
+          &logger_clone,
+        )
+        .await?;
       }
     }
   }
@@ -82,11 +87,11 @@ pub async fn process_command_mode(
 pub async fn execute_regular_commands(
   commands: Vec<Command>,
   context: &CommandExecutionContext,
-  commandService: &Arc<TokioMutex<CommandService>>,
-  ttsService: &Arc<TokioMutex<TtsService>>,
+  command_service: &Arc<TokioMutex<CommandService>>,
+  tts_service: &Arc<TokioMutex<TtsService>>,
   logger: &Logger,
 ) -> Result<(), String> {
-  let results = commandService
+  let results = command_service
     .lock()
     .await
     .executeMultipleCommands(&commands, context)
@@ -99,10 +104,10 @@ pub async fn execute_regular_commands(
     ));
   }
 
-  ttsService
+  tts_service
     .lock()
     .await
-    .playAudioFile("audio/command_executed.wav")
+    .play_audio_file("audio/command_executed.wav")
     .await?;
   Ok(())
 }

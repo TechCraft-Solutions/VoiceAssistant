@@ -18,54 +18,54 @@ pub async fn process_chat_mode(
   text: &str,
   config: &VoiceConfig,
   state: &mut VoiceState,
-  appHandle: &AppHandle,
-  ttsService: &Arc<TokioMutex<TtsService>>,
-  aiService: &Arc<TokioMutex<AiService>>,
-  commandService: &Arc<TokioMutex<CommandService>>,
-  _searchService: &Arc<TokioMutex<SearchService>>,
+  app_handle: &AppHandle,
+  tts_service: &Arc<TokioMutex<TtsService>>,
+  ai_service: &Arc<TokioMutex<AiService>>,
+  command_service: &Arc<TokioMutex<CommandService>>,
+  _search_service: &Arc<TokioMutex<SearchService>>,
   listening: &Arc<AtomicBool>,
   logger: Logger,
 ) -> Result<(), String> {
-  let loggerClone = logger.clone();
+  let logger_clone = logger.clone();
 
   let context = CommandExecutionContext {
-    appHandle: appHandle.clone(),
-    language: config.selectedLanguage.clone(),
-    voiceInput: text.to_string(),
+    app_handle: app_handle.clone(),
+    language: config.selected_language.clone(),
+    voice_input: text.to_string(),
   };
 
-  let (programmaticCommands, _) = commandService
+  let (programmatic_commands, _) = command_service
     .lock()
     .await
-    .findCommandsByPhrases(text, &context);
+    .find_commands_by_phrases(text, &context);
 
-  for command in &programmaticCommands {
+  for command in &programmatic_commands {
     super::programmatic_handler::execute_programmatic_command(
       command.clone(),
       state,
-      appHandle,
-      ttsService,
-      commandService,
+      app_handle,
+      tts_service,
+      command_service,
       listening,
       &context,
-      &loggerClone,
+      &logger_clone,
     )
     .await?;
   }
 
-  let _ = appHandle.emit(
+  let _ = app_handle.emit(
     "ChatMessage",
     serde_json::json!({"type": "request", "text": text}),
   );
 
-  let aiServiceClone = aiService.clone();
-  let ttsServiceClone = ttsService.clone();
-  let appHandleClone = appHandle.clone();
-  let userQuery = text.to_string();
+  let ai_service_clone = ai_service.clone();
+  let tts_service_clone = tts_service.clone();
+  let app_handle_clone = app_handle.clone();
+  let user_query = text.to_string();
 
   tokio::spawn(async move {
-    let mut aiLock = aiServiceClone.lock().await;
-    let response = aiLock.generateText(&userQuery).await;
+    let mut ai_lock = ai_service_clone.lock().await;
+    let response = ai_lock.generate_text(&user_query).await;
 
     if let Response {
       status: Status::Success,
@@ -73,16 +73,16 @@ pub async fn process_chat_mode(
       ..
     } = response
     {
-      if let Some(textResponse) = data.as_str() {
-        let _ = appHandleClone.emit(
+      if let Some(text_response) = data.as_str() {
+        let _ = app_handle_clone.emit(
           "ChatMessage",
-          serde_json::json!({"type": "response", "text": textResponse}),
+          serde_json::json!({"type": "response", "text": text_response}),
         );
 
         if super::VoiceEnabled.load(Ordering::SeqCst) {
-          let cleanedText = CommonHelper::cleanMarkdownForTts(textResponse);
-          let mut ttsLock = ttsServiceClone.lock().await;
-          let _ = ttsLock.speak(&cleanedText, "text").await;
+          let cleaned_text = CommonHelper::clean_markdown_for_tts(text_response);
+          let mut tts_lock = tts_service_clone.lock().await;
+          let _ = tts_lock.speak(&cleaned_text, "text").await;
         }
       }
     }

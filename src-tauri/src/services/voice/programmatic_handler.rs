@@ -15,9 +15,9 @@ use super::VoiceState;
 pub async fn execute_programmatic_command(
   command: Command,
   state: &mut VoiceState,
-  appHandle: &AppHandle,
-  ttsService: &Arc<TokioMutex<TtsService>>,
-  commandService: &Arc<TokioMutex<CommandService>>,
+  app_handle: &AppHandle,
+  tts_service: &Arc<TokioMutex<TtsService>>,
+  command_service: &Arc<TokioMutex<CommandService>>,
   listening: &Arc<AtomicBool>,
   context: &CommandExecutionContext,
   logger: &Logger,
@@ -26,56 +26,56 @@ pub async fn execute_programmatic_command(
     "programmatic-stop-listening" => {
       *state = VoiceState::Standby;
       listening.store(false, Ordering::SeqCst);
-      let _ = appHandle.emit(
+      let _ = app_handle.emit(
         "VoskStateChanged",
         serde_json::json!({"isListening": false}),
       );
-      ttsService
+      tts_service
         .lock()
         .await
-        .playAudioFile("audio/stop_listening.wav")
+        .play_audio_file("audio/stop_listening.wav")
         .await?;
       return Ok(());
     }
     "programmatic-switch-chat" => {
       *state = VoiceState::Chat;
-      ttsService
+      tts_service
         .lock()
         .await
-        .playAudioFile("audio/switching_chat.wav")
+        .play_audio_file("audio/switching_chat.wav")
         .await?;
       return Ok(());
     }
     "programmatic-exit-chat" => {
       if matches!(state, VoiceState::Chat) {
         *state = VoiceState::WaitingCommand(Instant::now());
-        ttsService
+        tts_service
           .lock()
           .await
-          .playAudioFile("audio/exit_chat.wav")
+          .play_audio_file("audio/exit_chat.wav")
           .await?;
       }
       return Ok(());
     }
     "programmatic-stop" => {
       *state = VoiceState::Standby;
-      ttsService.lock().await.stopSpeech().await;
+      tts_service.lock().await.stop_speech().await;
       VoiceEnabled.store(false, Ordering::SeqCst);
-      ttsService
+      tts_service
         .lock()
         .await
-        .playAudioFile("audio/roger_that.wav")
+        .play_audio_file("audio/roger_that.wav")
         .await?;
       logger.debug("Speech and AI stopped successfully");
       return Ok(());
     }
     _ => {
       let cmdContext = CommandExecutionContext {
-        appHandle: context.appHandle.clone(),
+        app_handle: context.app_handle.clone(),
         language: context.language.clone(),
-        voiceInput: context.voiceInput.clone(),
+        voice_input: context.voice_input.clone(),
       };
-      if let Some(result) = commandService
+      if let Some(result) = command_service
         .lock()
         .await
         .executeSpecificCommand(&command, cmdContext)
