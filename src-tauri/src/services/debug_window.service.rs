@@ -25,18 +25,33 @@ impl DebugWindowService {
   pub async fn create_debug_window(&self) -> Response {
     self
       .logger
+      .debug("[DEBUG_WINDOW] create_debug_window() called");
+    self
+      .logger
       .debug("Service: Attempting to create debug window");
 
+    self
+      .logger
+      .debug("[DEBUG_WINDOW] Checking if debug window already exists...");
     if self.app_handle.get_webview_window("debug").is_some() {
       self.logger.warn("Service: Debug window already exists");
       return Response::error("Debug window already exists".to_string());
     }
+    self
+      .logger
+      .debug("[DEBUG_WINDOW] No existing debug window, proceeding to build");
 
+    self
+      .logger
+      .debug("[DEBUG_WINDOW] Calling build_debug_window()...");
     match self.build_debug_window().await {
       Ok(_) => {
         self
           .logger
           .success("Service: Debug window created successfully");
+        self
+          .logger
+          .info("[DEBUG_WINDOW] build_debug_window succeeded");
         Response::success(
           "Debug window created successfully".to_string(),
           serde_json::Value::Null,
@@ -46,6 +61,10 @@ impl DebugWindowService {
         self
           .logger
           .error(&format!("Service: Failed to create debug window: {}", e));
+        self.logger.error(&format!(
+          "[DEBUG_WINDOW] build_debug_window failed with error: {}",
+          e
+        ));
         Response::error(format!("Failed to create debug window: {}", e))
       }
     }
@@ -67,23 +86,50 @@ impl DebugWindowService {
 
   #[cfg(desktop)]
   async fn build_debug_window(&self) -> Result<(), Box<dyn std::error::Error>> {
+    self
+      .logger
+      .info("[DEBUG_WINDOW] build_debug_window: Starting...");
+    self
+      .logger
+      .info("[DEBUG_WINDOW] build_debug_window: Creating WebviewWindowBuilder...");
     let debug_window = WebviewWindowBuilder::new(
       &self.app_handle,
       "debug",
       tauri::WebviewUrl::App("/debug".into()),
     )
     .build()?;
+    self.logger.info(
+      "[DEBUG_WINDOW] build_debug_window: WebviewWindowBuilder created, about to call build()...",
+    );
 
+    self
+      .logger
+      .debug("[DEBUG_WINDOW] build_debug_window: build() succeeded, setting title...");
     debug_window.set_title("Debug Console")?;
+    self
+      .logger
+      .info("[DEBUG_WINDOW] build_debug_window: Title set to 'Debug Console'");
 
+    self
+      .logger
+      .debug("[DEBUG_WINDOW] build_debug_window: Getting AppState to update subwindows...");
     let app_state: tauri::State<'_, AppState> = self.app_handle.state();
     let mut subwindows = app_state.debug_window.lock().await;
     subwindows.insert("debug".to_string());
+    self
+      .logger
+      .info("[DEBUG_WINDOW] build_debug_window: Added 'debug' to subwindows set");
 
     self
       .setup_debug_window_close_handler(debug_window.clone())
       .await;
+    self
+      .logger
+      .info("[DEBUG_WINDOW] build_debug_window: Close handler setup complete");
 
+    self
+      .logger
+      .debug("[DEBUG_WINDOW] build_debug_window: Loading settings for theme...");
     let app_state: tauri::State<'_, AppState> = self.app_handle.state();
     let settings_controller = app_state.settings_controller.lock().await;
     let settings_response = settings_controller.load_settings().await;
@@ -92,8 +138,15 @@ impl DebugWindowService {
         "Debug window created with theme: {}",
         settings_response.data.current_theme
       ));
+    } else {
+      self
+        .logger
+        .warn("[DEBUG_WINDOW] build_debug_window: Failed to load settings");
     }
 
+    self
+      .logger
+      .info("[DEBUG_WINDOW] build_debug_window: Complete, returning Ok(())");
     Ok(())
   }
 
