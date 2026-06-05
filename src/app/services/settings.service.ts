@@ -104,6 +104,51 @@ export class SettingsService extends BaseService {
     }
   }
 
+  async listDirectory(path: string, filterExtension?: string): Promise<string[]> {
+    try {
+      const response = await invoke<Response<string[]>>("list_directory", {
+        path,
+        filterExtension,
+      });
+      if (response.status === "success" && response.data) {
+        return response.data;
+      }
+      console.error("Error listing directory:", response.message);
+      return [];
+    } catch (error) {
+      console.error("Error listing directory:", error);
+      return [];
+    }
+  }
+
+  async getDefaultSttModelPath(): Promise<string> {
+    try {
+      const response = await invoke<Response<string>>("get_default_stt_model_path");
+      if (response.status === "success" && response.data) {
+        return response.data;
+      }
+      console.error("Error getting default STT path:", response.message);
+      return "";
+    } catch (error) {
+      console.error("Error getting default STT path:", error);
+      return "";
+    }
+  }
+
+  async getDefaultTtsModelPath(): Promise<string> {
+    try {
+      const response = await invoke<Response<string>>("get_default_tts_model_path");
+      if (response.status === "success" && response.data) {
+        return response.data;
+      }
+      console.error("Error getting default TTS path:", response.message);
+      return "";
+    } catch (error) {
+      console.error("Error getting default TTS path:", error);
+      return "";
+    }
+  }
+
   async openFolderDialog(defaultPath?: string): Promise<string | null> {
     try {
       const selected: string | null = await invoke("open_folder_dialog", { defaultPath });

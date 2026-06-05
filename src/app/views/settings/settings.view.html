@@ -366,6 +366,26 @@
                     </mat-select>
                     <mat-icon matSuffix fontIcon="language" />
                   </mat-form-field>
+                  <div class="flex gap-2 items-center">
+                    <mat-form-field class="flex-1">
+                      <mat-label>Select Model</mat-label>
+                      <mat-select
+                        [ngModel]="
+                          available_stt_models.length > 0
+                            ? current_model_path.split('/').pop() || ''
+                            : ''
+                        "
+                        (ngModelChange)="onSttModelSelect($event)"
+                      >
+                        @for (model of available_stt_models; track model) {
+                          <mat-option [value]="model">{{ model }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <button mat-icon-button (click)="refreshSttModels()" title="Refresh models">
+                      <mat-icon fontIcon="refresh"></mat-icon>
+                    </button>
+                  </div>
                   <mat-form-field class="w-full">
                     <mat-label>Model Path</mat-label>
                     <input
@@ -601,6 +621,26 @@
               </mat-tab>
               <mat-tab label="Local TTS">
                 <div class="p-4 space-y-4">
+                  <div class="flex gap-2 items-center">
+                    <mat-form-field class="flex-1">
+                      <mat-label>Select Model</mat-label>
+                      <mat-select
+                        [ngModel]="
+                          available_tts_models.length > 0
+                            ? local_tts_address.split('/').pop() || ''
+                            : ''
+                        "
+                        (ngModelChange)="onTtsModelSelect($event)"
+                      >
+                        @for (model of available_tts_models; track model) {
+                          <mat-option [value]="model">{{ model }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                    <button mat-icon-button (click)="refreshTtsModels()" title="Refresh models">
+                      <mat-icon fontIcon="refresh"></mat-icon>
+                    </button>
+                  </div>
                   <mat-form-field class="w-full">
                     <mat-label>Model File Path</mat-label>
                     <input

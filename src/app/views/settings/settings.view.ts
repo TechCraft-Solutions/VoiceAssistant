@@ -266,6 +266,34 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
     this.formState.available_tauri_stt_input_devices = v;
   }
 
+  get available_stt_models(): string[] {
+    return this.formState.available_stt_models;
+  }
+  set available_stt_models(v: string[]) {
+    this.formState.available_stt_models = v;
+  }
+
+  get available_tts_models(): string[] {
+    return this.formState.available_tts_models;
+  }
+  set available_tts_models(v: string[]) {
+    this.formState.available_tts_models = v;
+  }
+
+  get default_stt_path(): string {
+    return this.formState.default_stt_path;
+  }
+  set default_stt_path(v: string) {
+    this.formState.default_stt_path = v;
+  }
+
+  get default_tts_path(): string {
+    return this.formState.default_tts_path;
+  }
+  set default_tts_path(v: string) {
+    this.formState.default_tts_path = v;
+  }
+
   get local_stt_model_path(): string {
     return this.formState.local_stt_model_path;
   }
@@ -304,6 +332,8 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
     await this.loadSettingsFromBackend();
     await this.loadTauriSttInputDevices();
     await this.loadVoskModelStatus();
+    await this.loadAvailableSttModels();
+    await this.loadAvailableTtsModels();
     await this.startSettingsSubscription();
   }
 
@@ -372,6 +402,12 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async onSettingChange(): Promise<void> {
+    console.log(
+      "[SETTINGS_VIEW] onSettingChange called. debug_window_enabled=",
+      this.debug_window_enabled,
+      "character_window_enabled=",
+      this.character_window_enabled
+    );
     await this.sendSettingsToBackend();
   }
 
@@ -429,6 +465,38 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
       }
     } catch (error) {
       console.error("Error opening TTS file dialog:", error);
+    }
+  }
+
+  async loadAvailableSttModels(): Promise<void> {
+    await this.backendSync.loadAvailableSttModels(this.formState);
+  }
+
+  async loadAvailableTtsModels(): Promise<void> {
+    await this.backendSync.loadAvailableTtsModels(this.formState);
+  }
+
+  async refreshSttModels(): Promise<void> {
+    await this.backendSync.loadDefaultSttModelPath(this.formState);
+    await this.backendSync.loadAvailableSttModels(this.formState);
+  }
+
+  async refreshTtsModels(): Promise<void> {
+    await this.backendSync.loadDefaultTtsModelPath(this.formState);
+    await this.backendSync.loadAvailableTtsModels(this.formState);
+  }
+
+  async onSttModelSelect(modelName: string): Promise<void> {
+    if (this.formState.default_stt_path && modelName) {
+      this.formState.current_model_path = `${this.formState.default_stt_path}/${modelName}`;
+      await this.onModelPathChange();
+    }
+  }
+
+  async onTtsModelSelect(modelName: string): Promise<void> {
+    if (this.formState.default_tts_path && modelName) {
+      this.formState.local_tts_address = `${this.formState.default_tts_path}/${modelName}`;
+      await this.onSettingChange();
     }
   }
 }

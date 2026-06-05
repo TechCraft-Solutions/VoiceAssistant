@@ -11,6 +11,12 @@ export class BackendSyncService {
 
   async loadSettings(state: SettingsFormState): Promise<void> {
     const settings = await this.settingsService.loadSettings();
+    console.log(
+      "[BACKEND_SYNC] loadSettings from backend. debug_window_enabled=",
+      settings.debug_window_enabled,
+      "character_window_enabled=",
+      settings.character_window_enabled
+    );
     state.current_theme = settings.current_theme as "light" | "dark";
     state.selected_ai = settings.selected_ai;
     state.selected_vlm = settings.selected_vlm || state.available_vlms[0];
@@ -38,6 +44,12 @@ export class BackendSyncService {
     state.debug_window_enabled = settings.debug_window_enabled || false;
     state.tauri_stt_use_device = settings.tauri_stt_use_device || "";
 
+    console.log(
+      "[BACKEND_SYNC] loadSettings state updated. debug_window_enabled=",
+      state.debug_window_enabled,
+      "character_window_enabled=",
+      state.character_window_enabled
+    );
     this.themeService.initializeTheme(settings.current_theme as "light" | "dark");
   }
 
@@ -95,18 +107,35 @@ export class BackendSyncService {
       tauri_stt_use_device: state.tauri_stt_use_device,
     };
 
+    console.log(
+      "[BACKEND_SYNC] sendSettings called. debug_window_enabled=",
+      state.debug_window_enabled,
+      "character_window_enabled=",
+      state.character_window_enabled
+    );
+
     await this.settingsService.saveSettings(settingsData as any);
 
     let settingsResponse: Response;
+    console.log("[BACKEND_SYNC] window.__TAURI__ =", (window as any).__TAURI__);
     if ((window as any).__TAURI__) {
       const { invoke } = await import("@tauri-apps/api/core");
       try {
+        console.log(
+          "[BACKEND_SYNC] Invoking save_settings on backend with data:",
+          JSON.stringify(settingsData, null, 2)
+        );
         settingsResponse = await invoke("save_settings", { settings: settingsData });
+        console.log(
+          "[BACKEND_SYNC] save_settings returned:",
+          JSON.stringify(settingsResponse, null, 2)
+        );
       } catch (error) {
         console.error("Error saving settings to backend:", error);
         settingsResponse = { status: "error", message: String(error), data: undefined };
       }
     } else {
+      console.log("[BACKEND_SYNC] Not running in Tauri, saving locally");
       settingsResponse = { status: "success", message: "Settings saved locally", data: undefined };
     }
 
@@ -177,6 +206,50 @@ export class BackendSyncService {
     } catch (error) {
       console.error("Failed to validate model path:", error);
       return false;
+    }
+  }
+
+  async loadDefaultSttModelPath(state: SettingsFormState): Promise<void> {
+    try {
+      state.default_stt_path = await this.settingsService.getDefaultSttModelPath();
+    } catch (error) {
+      console.error("Failed to load default STT model path:", error);
+      state.default_stt_path = "";
+    }
+  }
+
+  async loadDefaultTtsModelPath(state: SettingsFormState): Promise<void> {
+    try {
+      state.default_tts_path = await this.settingsService.getDefaultTtsModelPath();
+    } catch (error) {
+      console.error("Failed to load default TTS model path:", error);
+      state.default_tts_path = "";
+    }
+  }
+
+  async loadAvailableSttModels(state: SettingsFormState): Promise<void> {
+    if (!state.default_stt_path) {
+      await this.loadDefaultSttModelPath(state);
+    }
+    try {
+      const models = await this.settingsService.listDirectory(state.default_stt_path, "");
+      state.available_stt_models = models;
+    } catch (error) {
+      console.error("Failed to load available STT models:", error);
+      state.available_stt_models = [];
+    }
+  }
+
+  async loadAvailableTtsModels(state: SettingsFormState): Promise<void> {
+    if (!state.default_tts_path) {
+      await this.loadDefaultTtsModelPath(state);
+    }
+    try {
+      const models = await this.settingsService.listDirectory(state.default_tts_path, ".onnx");
+      state.available_tts_models = models;
+    } catch (error) {
+      console.error("Failed to load available TTS models:", error);
+      state.available_tts_models = [];
     }
   }
 }

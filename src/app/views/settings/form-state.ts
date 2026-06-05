@@ -62,6 +62,11 @@ export interface SettingsFormState {
   debug_window_enabled: boolean;
   tauri_stt_use_device: string;
   available_tauri_stt_input_devices: string[];
+
+  available_stt_models: string[];
+  available_tts_models: string[];
+  default_stt_path: string;
+  default_tts_path: string;
 }
 
 export function createInitialFormState(): SettingsFormState {
@@ -127,5 +132,10 @@ export function createInitialFormState(): SettingsFormState {
     debug_window_enabled: false,
     tauri_stt_use_device: "",
     available_tauri_stt_input_devices: [],
+
+    available_stt_models: [],
+    available_tts_models: [],
+    default_stt_path: "",
+    default_tts_path: "",
   };
 }
