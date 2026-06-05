@@ -95,12 +95,19 @@ export class BackendSyncService {
       tauri_stt_use_device: state.tauri_stt_use_device,
     };
 
-    const settingsResponse = await this.settingsService.saveSettings(settingsData as any);
+    await this.settingsService.saveSettings(settingsData as any);
 
+    let settingsResponse: Response;
     if ((window as any).__TAURI__) {
-      const { emit } = await import("@tauri-apps/api/event");
-      const settings = await this.settingsService.loadSettings();
-      await emit("settings-changed", settings);
+      const { invoke } = await import("@tauri-apps/api/core");
+      try {
+        settingsResponse = await invoke("save_settings", { settings: settingsData });
+      } catch (error) {
+        console.error("Error saving settings to backend:", error);
+        settingsResponse = { status: "error", message: String(error), data: undefined };
+      }
+    } else {
+      settingsResponse = { status: "success", message: "Settings saved locally", data: undefined };
     }
 
     return settingsResponse;

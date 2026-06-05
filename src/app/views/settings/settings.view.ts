@@ -341,6 +341,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   async toggleTheme(): Promise<void> {
     this.themeService.toggleTheme();
     this.currentTheme = this.themeService.getCurrentTheme();
+    this.formState.current_theme = this.currentTheme;
     await this.sendSettingsToBackend();
   }
 

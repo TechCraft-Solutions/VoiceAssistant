@@ -1,9 +1,8 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, HostListener } from "@angular/core";
+import { Component, OnInit, OnDestroy, HostListener, effect } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
-import { Subscription } from "rxjs";
 import { invoke } from "@tauri-apps/api/core";
 
 /* materials */
@@ -56,12 +55,19 @@ export class CommandView implements OnInit, OnDestroy {
   templates: CommandTemplateExtended[] = [];
   platform: PlatformInfo = { os: "linux", is_mobile: false };
 
-  private commandsSubscription: Subscription = new Subscription();
+  private commandsEffect: ReturnType<typeof effect> | null = null;
 
   constructor(
     private commandService: CommandService,
     private settingsService: SettingsService
-  ) {}
+  ) {
+    this.commandsEffect = effect(() => {
+      const commands = this.commandService.getCommandsSignal()();
+      this.commands = commands;
+      this.filteredCommands = commands;
+      this.isLoading = false;
+    });
+  }
 
   async ngOnInit(): Promise<void> {
     try {
@@ -78,24 +84,11 @@ export class CommandView implements OnInit, OnDestroy {
       console.error("Failed to load templates or platform", e);
     }
 
-    this.commandsSubscription = this.commandService.getCommandsObservable().subscribe({
-      next: (commands) => {
-        this.commands = commands;
-        this.filteredCommands = commands;
-        this.isLoading = false;
-      },
-      error: (error) => {
-        console.error("Error in commands subscription:", error);
-        this.errorMessage = "Failed to load commands";
-        this.isLoading = false;
-      },
-    });
-
     await this.loadCommands();
   }
 
   ngOnDestroy(): void {
-    this.commandsSubscription.unsubscribe();
+    this.commandsEffect?.destroy();
   }
 
   async loadCommands(): Promise<void> {
