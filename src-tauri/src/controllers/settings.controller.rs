@@ -58,9 +58,9 @@ impl SettingsController {
   }
 
   pub async fn save_settings(&self, settings: SettingsModel) -> Response<()> {
-    self.logger.debug(&format!(
-      "Controller: Starting to save settings with theme: {}",
-      settings.current_theme
+    self.logger.info(&format!(
+      "Controller: Starting to save settings with theme: {}, debug_window_enabled: {}, character_window_enabled: {}",
+      settings.current_theme, settings.debug_window_enabled, settings.character_window_enabled
     ));
 
     let result = self.settings_service.save_settings(settings).await;

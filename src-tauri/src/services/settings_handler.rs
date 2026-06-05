@@ -515,23 +515,37 @@ pub fn build_settings_registry(
         let app_handle_clone = app_handle.clone();
         let should_enable = settings.character_window_enabled;
 
+        l.info(&format!("[CHAR_HANDLER] character_window_enabled changed handler triggered. value={}", should_enable));
+
         if settings.character_window_enabled {
           l.info("Service: Character window enabled by user setting");
         } else {
           l.info("Service: Character window disabled by user setting");
         }
 
+        l.info("[CHAR_HANDLER] About to spawn async task...");
         async_runtime::spawn(async move {
           logger_clone.info(&format!(
-            "Service: Character window state should be: {}",
+            "[CHAR_HANDLER] Async task started. character_window_enabled should be: {}",
             should_enable
           ));
 
+          logger_clone.info("[CHAR_HANDLER] Attempting to get AppState...");
           if let Some(state) = app_handle_clone.try_state::<AppState>() {
+            logger_clone.info("[CHAR_HANDLER] AppState acquired successfully");
             if should_enable {
               logger_clone.info("Service: Attempting to show character window as per setting");
+              logger_clone.info("[CHAR_HANDLER] Locking character_window_service...");
               let service = state.character_window_service.lock().await;
+              logger_clone.info("[CHAR_HANDLER] character_window_service locked. Calling create_character_window()...");
               let result = service.create_character_window().await;
+              let status_str = match result.status {
+                Status::Success => "Success",
+                Status::Info => "Info",
+                Status::Warning => "Warning",
+                Status::Error => "Error",
+              };
+              logger_clone.info(&format!("[CHAR_HANDLER] create_character_window returned. status={}, message={}", status_str, result.message));
               if result.status == Status::Success {
                 logger_clone
                   .success("Service: Character window created successfully based on setting");
@@ -543,6 +557,7 @@ pub fn build_settings_registry(
               }
             } else {
               logger_clone.info("Service: Attempting to hide character window as per setting");
+              logger_clone.info("[CHAR_HANDLER] Locking character_window_service for close...");
               let service = state.character_window_service.lock().await;
               let result = service.close_character_window().await;
               if result.status == Status::Success {
@@ -556,9 +571,11 @@ pub fn build_settings_registry(
               }
             }
           } else {
-            logger_clone.error("Service: Could not access app state to control character window");
+            logger_clone.error("[CHAR_HANDLER] Could not access app state to control character window");
           }
+          logger_clone.info("[CHAR_HANDLER] Async task completing");
         });
+        l.info("[CHAR_HANDLER] async_runtime::spawn called, handler returning");
       },
     ));
   }
@@ -571,23 +588,45 @@ pub fn build_settings_registry(
         let app_handle_clone = app_handle.clone();
         let should_enable = settings.debug_window_enabled;
 
+        l.info(&format!(
+          "[DEBUG_HANDLER] debug_window_enabled changed handler triggered. value={}",
+          should_enable
+        ));
+
         if settings.debug_window_enabled {
           l.info("Service: Debug window enabled by user setting");
         } else {
           l.info("Service: Debug window disabled by user setting");
         }
 
+        l.info("[DEBUG_HANDLER] About to spawn async task...");
         async_runtime::spawn(async move {
           logger_clone.info(&format!(
-            "Service: Debug window state should be: {}",
+            "[DEBUG_HANDLER] Async task started. debug_window_enabled should be: {}",
             should_enable
           ));
 
+          logger_clone.info("[DEBUG_HANDLER] Attempting to get AppState...");
           if let Some(state) = app_handle_clone.try_state::<AppState>() {
+            logger_clone.info("[DEBUG_HANDLER] AppState acquired successfully");
             if should_enable {
               logger_clone.info("Service: Attempting to create debug window as per setting");
+              logger_clone.info("[DEBUG_HANDLER] Locking debug_window_service...");
               let service = state.debug_window_service.lock().await;
+              logger_clone.info(
+                "[DEBUG_HANDLER] debug_window_service locked. Calling create_debug_window()...",
+              );
               let result = service.create_debug_window().await;
+              let status_str = match result.status {
+                Status::Success => "Success",
+                Status::Info => "Info",
+                Status::Warning => "Warning",
+                Status::Error => "Error",
+              };
+              logger_clone.info(&format!(
+                "[DEBUG_HANDLER] create_debug_window returned. status={}, message={}",
+                status_str, result.message
+              ));
               if result.status == Status::Success {
                 logger_clone.success("Service: Debug window created successfully based on setting");
               } else {
@@ -598,6 +637,7 @@ pub fn build_settings_registry(
               }
             } else {
               logger_clone.info("Service: Attempting to close debug window as per setting");
+              logger_clone.info("[DEBUG_HANDLER] Locking debug_window_service for close...");
               let service = state.debug_window_service.lock().await;
               let result = service.close_debug_window().await;
               if result.status == Status::Success {
@@ -610,9 +650,12 @@ pub fn build_settings_registry(
               }
             }
           } else {
-            logger_clone.error("Service: Could not access app state to control debug window");
+            logger_clone
+              .error("[DEBUG_HANDLER] Could not access app state to control debug window");
           }
+          logger_clone.info("[DEBUG_HANDLER] Async task completing");
         });
+        l.info("[DEBUG_HANDLER] async_runtime::spawn called, handler returning");
       },
     ));
   }

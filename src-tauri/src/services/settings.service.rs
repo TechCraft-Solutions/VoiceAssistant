@@ -104,15 +104,19 @@ impl SettingsService {
   }
 
   pub async fn save_settings(&self, settings: SettingsModel) -> Response<()> {
-    self.logger.debug(&format!(
-      "Service: Starting to save settings with theme: {}",
-      settings.current_theme
+    self.logger.info(&format!(
+      "[SETTINGS_SERVICE] save_settings called. theme={}, debug_window_enabled={}, character_window_enabled={}",
+      settings.current_theme, settings.debug_window_enabled, settings.character_window_enabled
     ));
 
     let current_settings = {
       let guard = self.shared_settings.lock().await;
       guard.clone()
     };
+    self.logger.info(&format!(
+      "[SETTINGS_SERVICE] current_settings debug_window_enabled={}, character_window_enabled={}",
+      current_settings.debug_window_enabled, current_settings.character_window_enabled
+    ));
 
     let entity: crate::entities::settings_entity::SettingsEntity = settings.clone().into();
     if let Err(e) = self.base_crud_service.save_settings(entity).await {
@@ -152,10 +156,16 @@ impl SettingsService {
     let _ = self
       .app_handle
       .emit("ResponseNotification", response.clone());
+    self
+      .logger
+      .info("[SETTINGS_SERVICE] save_settings complete");
     response
   }
 
   pub fn update_services(&self, settings: &SettingsModel, current_settings: &SettingsModel) {
+    self
+      .logger
+      .info("[SETTINGS_SERVICE] update_services called");
     let services = HandlerServices {
       voice_service: self.voice_service.clone(),
       tts_service: self.tts_service.clone(),
@@ -165,6 +175,10 @@ impl SettingsService {
     };
     let registry = build_settings_registry(services, self.logger.clone());
     let keys = settings.get_keys();
+    self.logger.info(&format!(
+      "[SETTINGS_SERVICE] Processing {} keys",
+      keys.len()
+    ));
 
     for key in &keys {
       let value_changed = self.detect_change(key, settings, current_settings);
@@ -172,9 +186,16 @@ impl SettingsService {
         self
           .logger
           .info(&format!("Service: Detected change in {} setting", key));
+        self.logger.info(&format!(
+          "[SETTINGS_SERVICE] Calling registry.handle for key: {}",
+          key
+        ));
       }
       registry.handle(key, settings, current_settings, self.logger.clone());
     }
+    self
+      .logger
+      .info("[SETTINGS_SERVICE] update_services complete");
   }
 
   fn detect_change(
@@ -183,7 +204,7 @@ impl SettingsService {
     settings: &SettingsModel,
     current_settings: &SettingsModel,
   ) -> bool {
-    match key {
+    let changed = match key {
       "current_theme" => settings.current_theme != current_settings.current_theme,
       "selected_ai" => settings.selected_ai != current_settings.selected_ai,
       "selected_vlm" => settings.selected_vlm != current_settings.selected_vlm,
@@ -216,10 +237,36 @@ impl SettingsService {
       }
       "listen_to_app_audio" => settings.listen_to_app_audio != current_settings.listen_to_app_audio,
       "debug_window_enabled" => {
-        settings.debug_window_enabled != current_settings.debug_window_enabled
+        let changed = settings.debug_window_enabled != current_settings.debug_window_enabled;
+        self.logger.info(&format!(
+          "[DETECT_CHANGE] debug_window_enabled: new={}, old={}, changed={}",
+          settings.debug_window_enabled, current_settings.debug_window_enabled, changed
+        ));
+        changed
       }
-      _ => true,
+      "character_window_enabled" => {
+        let changed =
+          settings.character_window_enabled != current_settings.character_window_enabled;
+        self.logger.info(&format!(
+          "[DETECT_CHANGE] character_window_enabled: new={}, old={}, changed={}",
+          settings.character_window_enabled, current_settings.character_window_enabled, changed
+        ));
+        changed
+      }
+      _ => {
+        self.logger.debug(&format!(
+          "[DETECT_CHANGE] key '{}' using default _ => true",
+          key
+        ));
+        true
+      }
+    };
+    if changed {
+      self
+        .logger
+        .info(&format!("[DETECT_CHANGE] key '{}' changed=true", key));
     }
+    changed
   }
 
   pub async fn get_vosk_model_status(&self) -> std::collections::HashMap<String, String> {
