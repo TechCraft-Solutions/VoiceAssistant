@@ -1,16 +1,45 @@
-export interface TriggerPhrase {
-  language: Language;
-  phrase: string;
+import { Language } from "./generated/voice_config.model";
+import { Command, CommandType, TriggerPhrase } from "./generated/command.model";
+
+export type { Language };
+
+export interface PlatformTarget {
+  windows: string;
+  linux: string;
+  macos: string;
+  android?: string;
+  ios?: string;
 }
 
-export type Language = "English" | "Russian";
+export interface TriggerPhraseTemplate {
+  language: Language;
+  phrase_template: string;
+}
 
-export interface Command {
+export interface CommandTemplate {
   id: string;
   name: string;
-  triggerPhrases: TriggerPhrase[];
-  target: string;
-  commandType: "open" | "close" | "other" | "programmatic";
-  isProgrammatic?: boolean;
-  enabled?: boolean;
+  description: string;
+  command_type: string;
+  platform_target: PlatformTarget;
+  trigger_phrases: TriggerPhraseTemplate[];
 }
+
+export interface PlaceholderDefinition {
+  name: string;
+  display_name: string;
+  description: string;
+}
+
+export interface CommandTemplateExtended {
+  template: CommandTemplate;
+  placeholders: PlaceholderDefinition[];
+  is_programmatic: boolean;
+}
+
+export interface PlatformInfo {
+  os: string;
+  is_mobile: boolean;
+}
+
+export type { Command, CommandType, TriggerPhrase };

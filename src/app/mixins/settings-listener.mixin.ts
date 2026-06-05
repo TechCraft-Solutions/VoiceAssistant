@@ -13,8 +13,8 @@ export function SettingsListenerMixin<TBase extends Constructor>(Base: TBase) {
       onSettingsChange?: (settings: any) => void
     ): void {
       this.settingsChangeListener = (settings: any) => {
-        if (settings && settings.currentTheme) {
-          themeService.setTheme(settings.currentTheme);
+        if (settings && settings.current_theme) {
+          themeService.setTheme(settings.current_theme);
         }
         onSettingsChange?.(settings);
       };

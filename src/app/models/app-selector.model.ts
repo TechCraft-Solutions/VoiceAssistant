@@ -2,13 +2,13 @@ export interface WindowInfo {
   id: number;
   pid: number | null;
   title: string;
-  appName: string;
-  isEnabled: boolean;
+  app_name: string;
+  is_enabled: boolean;
 }
 
 export interface AppInfo {
   name: string;
-  isEnabled: boolean;
+  is_enabled: boolean;
 }
 
 export interface DialogData {
