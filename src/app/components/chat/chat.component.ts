@@ -1,7 +1,6 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, effect } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { Subscription } from "rxjs";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -10,7 +9,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { ChatService } from "@services/chat.service";
 
 /* models */
-import { ChatMessage } from "@models/chat.model";
+import { UnifiedStorageService } from "@services/core/unified-storage.service";
 
 @Component({
   selector: "app-chat",
@@ -19,28 +18,24 @@ import { ChatMessage } from "@models/chat.model";
   templateUrl: "./chat.component.html",
 })
 export class ChatComponent implements OnInit, OnDestroy {
-  messages: ChatMessage[] = [];
-  private subscription: Subscription = new Subscription();
+  messages: any[] = [];
 
   constructor(
     private chatService: ChatService,
+    private unifiedStorage: UnifiedStorageService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) {
+    effect(() => {
+      this.messages = this.unifiedStorage.chatMessages();
+      this.cdr.detectChanges();
+    });
+  }
 
   ngOnInit() {
     console.log("ChatComponent ngOnInit");
-    this.subscription.add(
-      this.chatService.messages$.subscribe((messages) => {
-        console.log("ChatComponent messages updated:", messages);
-        this.messages = messages;
-        this.cdr.detectChanges();
-      })
-    );
   }
 
-  ngOnDestroy() {
-    this.subscription.unsubscribe();
-  }
+  ngOnDestroy() {}
 
   clearChat() {
     this.chatService.clearMessages();

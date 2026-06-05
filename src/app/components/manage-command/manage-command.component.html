@@ -10,6 +10,40 @@
         {{ isEditing ? "Edit Command" : "Add New Command" }}
       </h2>
       <form (ngSubmit)="onSubmit()">
+        @if (showTemplateSelector) {
+          <div class="mb-4">
+            <mat-form-field class="w-full">
+              <mat-label>Select Template</mat-label>
+              <mat-select [(value)]="selectedTemplate" (selectionChange)="onTemplateChange()">
+                <mat-option [value]="null">Custom (create your own)</mat-option>
+                @for (template of templates; track template.template.id) {
+                  <mat-option [value]="template">
+                    {{ template.template.name }}
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        }
+
+        @if (currentPlaceholderDefinitions.length > 0) {
+          <div class="mb-4">
+            @for (placeholder of currentPlaceholderDefinitions; track placeholder.name) {
+              <mat-form-field class="w-full mb-2">
+                <mat-label>{{ placeholder.display_name }}</mat-label>
+                <input
+                  matInput
+                  type="text"
+                  [name]="'placeholder_' + placeholder.name"
+                  [(ngModel)]="placeholderValues[placeholder.name]"
+                  [placeholder]="placeholder.description"
+                  required
+                />
+              </mat-form-field>
+            }
+          </div>
+        }
+
         <div class="mb-4">
           <mat-form-field class="w-full">
             <mat-label>Command Name</mat-label>
@@ -42,36 +76,39 @@
             />
           </mat-form-field>
         </div>
-        <div class="mb-4">
-          <mat-form-field class="w-full">
-            <mat-label>Command Type</mat-label>
-            <mat-select
-              id="command_type"
-              name="command_type"
-              [(ngModel)]="currentCommand!.commandType"
-              [disabled]="currentCommand!.isProgrammatic || false"
-              required
-            >
-              <mat-option value="open">Open</mat-option>
-              <mat-option value="close">Close</mat-option>
-              <mat-option value="other">Other</mat-option>
-              <mat-option value="programmatic">Programmatic</mat-option>
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="mb-4">
-          <mat-form-field class="w-full">
-            <mat-label>Target</mat-label>
-            <input
-              matInput
-              type="text"
-              id="target"
-              name="target"
-              [(ngModel)]="currentCommand!.target"
-              required
-            />
-          </mat-form-field>
-        </div>
+        @if (showTargetAndType) {
+          <div class="mb-4">
+            <mat-form-field class="w-full">
+              <mat-label>Command Type</mat-label>
+              <mat-select
+                id="command_type"
+                name="command_type"
+                [(ngModel)]="currentCommand!.command_type"
+                [disabled]="currentCommand!.is_programmatic || false"
+                required
+              >
+                <mat-option value="open">Open</mat-option>
+                <mat-option value="close">Close</mat-option>
+                <mat-option value="other">Other</mat-option>
+                <mat-option value="programmatic">Programmatic</mat-option>
+                <mat-option value="music">Music</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="mb-4">
+            <mat-form-field class="w-full">
+              <mat-label>Target</mat-label>
+              <input
+                matInput
+                type="text"
+                id="target"
+                name="target"
+                [(ngModel)]="currentCommand!.target"
+                required
+              />
+            </mat-form-field>
+          </div>
+        }
         <div class="flex justify-end space-x-2">
           <button
             class="px-4 py-2 rounded-lg bg-blue-500 hover:bg-blue-700 text-white shadow-md hover:shadow-lg transition-all duration-200"

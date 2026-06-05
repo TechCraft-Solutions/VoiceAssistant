@@ -43,12 +43,12 @@
                     {{ window.title }}
                   </p>
                   <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                    {{ window.appName }}
+                    {{ window.app_name }}
                   </p>
                 </div>
               </div>
               <mat-slide-toggle
-                [checked]="window.isEnabled"
+                [checked]="window.is_enabled"
                 (change)="toggleApp(window, $event.checked)"
                 class="ml-3"
               />

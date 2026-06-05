@@ -38,22 +38,22 @@ export class AppSelectorComponent implements OnInit {
 
   async loadWindows(): Promise<WindowInfo[]> {
     try {
-      const response: any = await invoke("listWindows");
+      const response: any = await invoke("list_windows");
       if (response.status !== "success") {
         console.error("Error loading windows:", response.message);
         return [];
       }
       const windows: any[] = response.data;
       return windows
-        .filter((window) => window.appName && window.appName !== "System")
+        .filter((window) => window.app_name && window.app_name !== "System")
         .map((window) => ({
           id: window.id,
           pid: window.pid,
           title: window.title || "Untitled",
-          appName: window.appName,
-          isEnabled: false,
+          app_name: window.app_name,
+          is_enabled: false,
         }))
-        .sort((a, b) => a.appName.localeCompare(b.appName));
+        .sort((a, b) => a.app_name.localeCompare(b.app_name));
     } catch (error) {
       console.error("Error loading windows:", error);
       return [];
@@ -62,15 +62,15 @@ export class AppSelectorComponent implements OnInit {
 
   async loadEnabledApps(): Promise<void> {
     try {
-      const response: any = await invoke("loadSettings");
+      const response: any = await invoke("load_settings");
       if (response.status !== "success") {
         console.error("Error loading settings:", response.message);
         return;
       }
       const settings: any = response.data;
-      const enabledApps: string[] = settings.appAudioWhitelist || [];
+      const enabledApps: string[] = settings.app_audio_whitelist || [];
       this.windows.forEach((window) => {
-        window.isEnabled = enabledApps.includes(window.appName);
+        window.is_enabled = enabledApps.includes(window.app_name);
       });
     } catch (error) {
       console.error("Error loading enabled apps:", error);
@@ -78,22 +78,22 @@ export class AppSelectorComponent implements OnInit {
   }
 
   toggleApp(window: WindowInfo, checked: boolean): void {
-    window.isEnabled = checked;
+    window.is_enabled = checked;
   }
 
   async saveAndClose(): Promise<void> {
     const enabledApps = this.windows
-      .filter((window) => window.isEnabled)
-      .map((window) => window.appName);
+      .filter((window) => window.is_enabled)
+      .map((window) => window.app_name);
     try {
-      const response: any = await invoke("loadSettings");
+      const response: any = await invoke("load_settings");
       if (response.status !== "success") {
         console.error("Error loading settings for save:", response.message);
         return;
       }
       const settings: any = response.data;
-      settings.appAudioWhitelist = [...new Set(enabledApps)]; // Remove duplicates
-      await invoke("saveSettings", { settings });
+      settings.app_audio_whitelist = [...new Set(enabledApps)]; // Remove duplicates
+      await invoke("save_settings", { settings });
       this.dialogRef.close();
     } catch (error) {
       console.error("Error saving app whitelist:", error);
@@ -108,7 +108,7 @@ export class AppSelectorComponent implements OnInit {
       this.filteredWindows = this.windows.filter(
         (window) =>
           window.title.toLowerCase().includes(lowerQuery) ||
-          window.appName.toLowerCase().includes(lowerQuery)
+          window.app_name.toLowerCase().includes(lowerQuery)
       );
     }
   }

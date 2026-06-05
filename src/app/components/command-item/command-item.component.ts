@@ -20,9 +20,11 @@ export class CommandItemComponent {
   @Input() command: Command = {
     id: "",
     name: "",
-    triggerPhrases: [],
+    trigger_phrases: [],
     target: "",
-    commandType: "open",
+    command_type: "open",
+    is_programmatic: false,
+    enabled: true,
   };
   @Input() selectedLanguage!: Language;
   @Input() selected: boolean = false;
@@ -33,7 +35,7 @@ export class CommandItemComponent {
 
   getPhrase(): string {
     return (
-      this.command.triggerPhrases.find((p) => p.language === this.selectedLanguage)?.phrase || ""
+      this.command.trigger_phrases.find((p) => p.language === this.selectedLanguage)?.phrase || ""
     );
   }
 }

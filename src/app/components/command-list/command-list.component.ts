@@ -58,7 +58,7 @@ export class CommandListComponent implements OnChanges {
   }
 
   onCommandClick(command: Command, event: MouseEvent): void {
-    if (command.isProgrammatic) return;
+    if (command.is_programmatic) return;
 
     const commandIndex = this.commands.findIndex((c) => c.id === command.id);
 
@@ -68,7 +68,10 @@ export class CommandListComponent implements OnChanges {
 
       let allSelected = true;
       for (let i = startIndex; i <= endIndex; i++) {
-        if (!this.commands[i].isProgrammatic && !this.selectedCommandIds.has(this.commands[i].id)) {
+        if (
+          !this.commands[i].is_programmatic &&
+          !this.selectedCommandIds.has(this.commands[i].id)
+        ) {
           allSelected = false;
           break;
         }
@@ -76,13 +79,13 @@ export class CommandListComponent implements OnChanges {
 
       if (allSelected) {
         for (let i = startIndex; i <= endIndex; i++) {
-          if (!this.commands[i].isProgrammatic) {
+          if (!this.commands[i].is_programmatic) {
             this.selectedCommandIds.delete(this.commands[i].id);
           }
         }
       } else {
         for (let i = startIndex; i <= endIndex; i++) {
-          if (!this.commands[i].isProgrammatic) {
+          if (!this.commands[i].is_programmatic) {
             this.selectedCommandIds.add(this.commands[i].id);
           }
         }

@@ -17,7 +17,7 @@ import { VoiceService } from "@services/voice.service";
 import { invoke } from "@tauri-apps/api/core";
 
 interface Settings {
-  listenToAppAudio: boolean;
+  listen_to_app_audio: boolean;
   listeningMode: "microphone" | "microphone_apps" | "apps_only";
 }
 
@@ -29,7 +29,7 @@ interface Settings {
 })
 export class ListeningButton implements OnInit {
   isListening$: Observable<boolean>;
-  listenToAppAudio: boolean = false;
+  listen_to_app_audio: boolean = false;
   listeningMode: "microphone" | "microphone_apps" | "apps_only" = "microphone";
 
   constructor(
@@ -45,10 +45,10 @@ export class ListeningButton implements OnInit {
 
   async loadSettings(): Promise<void> {
     try {
-      const response: any = await invoke("loadSettings");
+      const response: any = await invoke("load_settings");
       if (response.status === "success") {
         const settings: Settings = response.data;
-        this.listenToAppAudio = settings.listenToAppAudio || false;
+        this.listen_to_app_audio = settings.listen_to_app_audio || false;
         this.listeningMode = settings.listeningMode || "microphone";
       }
     } catch (error) {
@@ -64,15 +64,15 @@ export class ListeningButton implements OnInit {
         if (this.listeningMode === "apps_only") {
           await this.voiceService.startApplicationOnlyRecognition();
         } else {
-          const listenToAppAudio = this.listeningMode === "microphone_apps";
-          await this.voiceService.startVoiceRecognition(listenToAppAudio);
+          const listen_to_app_audio = this.listeningMode === "microphone_apps";
+          await this.voiceService.startVoiceRecognition(listen_to_app_audio);
         }
       }
     });
   }
 
   toggleAppAudio(checked: boolean): void {
-    this.listenToAppAudio = checked;
+    this.listen_to_app_audio = checked;
     this.saveSettings();
   }
 
@@ -83,12 +83,12 @@ export class ListeningButton implements OnInit {
 
   async saveSettings(): Promise<void> {
     try {
-      const response: any = await invoke("loadSettings");
+      const response: any = await invoke("load_settings");
       if (response.status === "success") {
         const settings: any = response.data;
-        settings.listenToAppAudio = this.listenToAppAudio;
+        settings.listen_to_app_audio = this.listen_to_app_audio;
         settings.listeningMode = this.listeningMode;
-        await invoke("saveSettings", { settings });
+        await invoke("save_settings", { settings });
       }
     } catch (error) {
       console.error("Error saving settings:", error);
