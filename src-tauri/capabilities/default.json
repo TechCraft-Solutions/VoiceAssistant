@@ -13,6 +13,22 @@
     "core:window:allow-hide",
     "core:window:allow-set-always-on-top",
     "core:window:allow-set-focus",
-    "core:webview:allow-create-webview-window"
+    "core:webview:allow-create-webview-window",
+    {
+      "identifier": "fs:allow-exists",
+      "allow": [{ "path": "$APPDATA/**" }]
+    },
+    {
+      "identifier": "fs:allow-mkdir",
+      "allow": [{ "path": "$APPDATA/**" }]
+    },
+    {
+      "identifier": "fs:allow-read-text-file",
+      "allow": [{ "path": "$APPDATA/**" }]
+    },
+    {
+      "identifier": "fs:allow-write-text-file",
+      "allow": [{ "path": "$APPDATA/**" }]
+    }
   ]
 }
