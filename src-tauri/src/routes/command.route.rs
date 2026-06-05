@@ -4,13 +4,15 @@ use tauri::{AppHandle, State};
 
 /* models */
 use crate::models::{
-  command::Command,
+  command::{Command, CommandTemplateExtended, PlatformInfo},
   response::{Response, Status},
 };
 
+/* services */
+use crate::services::command::{get_all_command_templates, get_platform_info};
+
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn saveCommands(
+pub async fn save_commands(
   app: AppHandle,
   state: State<'_, AppState>,
   commands: Vec<Command>,
@@ -18,9 +20,9 @@ pub async fn saveCommands(
   let logger = state.logger.clone();
   logger.debug(&format!("Route: Saving {} commands", commands.len()));
 
-  let controller = state.commandController.lock().await;
+  let controller = state.command_controller.lock().await;
   let commandsLen = commands.len();
-  let result = controller.saveCommands(app, commands).await;
+  let result = controller.save_commands(app, commands).await;
 
   if result.status == Status::Success {
     logger.success(&format!(
@@ -38,16 +40,15 @@ pub async fn saveCommands(
 }
 
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn loadCommands(
+pub async fn load_commands(
   app: AppHandle,
   state: State<'_, AppState>,
 ) -> Result<Response<Vec<Command>>, String> {
   let logger = state.logger.clone();
   logger.debug("Route: Loading commands");
 
-  let controller = state.commandController.lock().await;
-  let result = controller.loadCommands(app).await;
+  let controller = state.command_controller.lock().await;
+  let result = controller.load_commands(app).await;
 
   if result.status == Status::Success {
     logger.success(&format!(
@@ -63,4 +64,14 @@ pub async fn loadCommands(
   }
 
   Ok(result)
+}
+
+#[tauri::command]
+pub async fn get_current_platform() -> Result<PlatformInfo, String> {
+  Ok(get_platform_info())
+}
+
+#[tauri::command]
+pub async fn get_command_templates() -> Result<Vec<CommandTemplateExtended>, String> {
+  Ok(get_all_command_templates())
 }

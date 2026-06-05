@@ -12,12 +12,11 @@ use crate::helpers::window::{WindowHelper, WindowInfo};
 use crate::services::vlm_voice::CaptureMode;
 
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn listWindows(state: State<'_, AppState>) -> Result<Response<Vec<WindowInfo>>, String> {
+pub async fn list_windows(state: State<'_, AppState>) -> Result<Response<Vec<WindowInfo>>, String> {
   let logger = state.logger.clone();
   logger.debug("Route: Starting to list windows");
 
-  match WindowHelper::listWindows().await {
+  match WindowHelper::list_windows().await {
     Ok(windows) => {
       logger.success(&format!(
         "Route: Successfully listed {} windows",
@@ -40,11 +39,10 @@ pub async fn listWindows(state: State<'_, AppState>) -> Result<Response<Vec<Wind
 }
 
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn processVlmRequest(
+pub async fn process_vlm_request(
   state: State<'_, AppState>,
   prompt: String,
-  imageData: String,
+  image_data: String,
 ) -> Result<Response<String>, String> {
   let logger = state.logger.clone();
   logger.debug(&format!(
@@ -52,8 +50,8 @@ pub async fn processVlmRequest(
     prompt.len()
   ));
 
-  let mut vlmService = state.vlmService.lock().await;
-  let result = vlmService.generateWithImage(&prompt, &imageData).await;
+  let mut vlmService = state.vlm_service.lock().await;
+  let result = vlmService.generate_with_image(&prompt, &image_data).await;
 
   if result.status == Status::Success {
     logger.success("Route: VLM request processed successfully");
@@ -65,8 +63,7 @@ pub async fn processVlmRequest(
 }
 
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn startVlmRecognition(
+pub async fn start_vlm_recognition(
   state: State<'_, AppState>,
   windowId: Option<u32>,
   captureMode: Option<String>,
@@ -83,14 +80,14 @@ pub async fn startVlmRecognition(
   };
 
   {
-    let vlmController = state.vlmController.lock().await;
-    let _ = vlmController
-      .setVlmCaptureState(windowId, captureModeResult)
+    let vlm_controller = state.vlm_controller.lock().await;
+    let _ = vlm_controller
+      .set_vlm_capture_state(windowId, captureModeResult)
       .await;
   }
 
-  let vlmController = state.vlmController.lock().await;
-  let result = vlmController.startVlmRecognition().await;
+  let vlm_controller = state.vlm_controller.lock().await;
+  let result = vlm_controller.start_vlm_recognition().await;
 
   match result.status {
     Status::Success => {
@@ -108,15 +105,14 @@ pub async fn startVlmRecognition(
 }
 
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn stopVlmRecognition(
+pub async fn stop_vlm_recognition(
   state: State<'_, AppState>,
 ) -> Result<Response<serde_json::Value>, String> {
   let logger = state.logger.clone();
   logger.debug("Route: Stopping VLM voice recognition");
 
-  let vlmController = state.vlmController.lock().await;
-  let result = vlmController.stopVlmRecognition().await;
+  let vlm_controller = state.vlm_controller.lock().await;
+  let result = vlm_controller.stop_vlm_recognition().await;
 
   match result.status {
     Status::Success => {
