@@ -22,6 +22,10 @@ pub async fn load_settings(state: State<'_, AppState>) -> Result<Response<Settin
 
   if result.status == Status::Success {
     logger.success("Route: Settings loaded successfully");
+    logger.info(&format!(
+      "[ROUTE] load_settings returned. debug_window_enabled={}, character_window_enabled={}",
+      result.data.debug_window_enabled, result.data.character_window_enabled
+    ));
   } else {
     logger.error(&format!(
       "Route: Failed to load settings - {}",
@@ -38,10 +42,24 @@ pub async fn save_settings(
   settings: SettingsModel,
 ) -> Result<Response<()>, String> {
   let logger = state.logger.clone();
-  logger.debug("Route: Saving settings");
+  logger.info(&format!(
+    "[ROUTE] save_settings called. debug_window_enabled={}, character_window_enabled={}",
+    settings.debug_window_enabled, settings.character_window_enabled
+  ));
 
   let controller = state.settings_controller.lock().await;
+  logger.debug("[ROUTE] save_settings: calling controller.save_settings()...");
   let result = controller.save_settings(settings).await;
+  let status_str = match result.status {
+    Status::Success => "Success",
+    Status::Info => "Info",
+    Status::Warning => "Warning",
+    Status::Error => "Error",
+  };
+  logger.info(&format!(
+    "[ROUTE] save_settings: controller returned. status={}, message={}",
+    status_str, result.message
+  ));
 
   if result.status == Status::Success {
     logger.success("Route: Settings saved successfully");
@@ -254,4 +272,81 @@ pub async fn validate_model_path(
   }
 
   Ok(result)
+}
+
+#[tauri::command]
+pub async fn list_directory(
+  path: String,
+  filter_extension: Option<String>,
+) -> Result<Response<Vec<String>>, String> {
+  let expanded = crate::models::settings::expand_path(&path);
+
+  if !expanded.exists() {
+    return Ok(Response {
+      status: Status::Error,
+      message: format!("Directory does not exist: {}", expanded.display()),
+      data: vec![],
+    });
+  }
+
+  let is_dir = expanded.is_dir();
+  if !is_dir {
+    return Ok(Response {
+      status: Status::Error,
+      message: format!("Path is not a directory: {}", expanded.display()),
+      data: vec![],
+    });
+  }
+
+  let entries = std::fs::read_dir(&expanded)
+    .map_err(|e| format!("Failed to read directory: {}", e))?
+    .filter_map(|entry| entry.ok())
+    .map(|entry| entry.file_name().to_string_lossy().to_string())
+    .filter(|name| {
+      if let Some(ref ext) = filter_extension {
+        if ext.is_empty() {
+          return std::path::Path::new(&expanded.join(name)).is_dir();
+        }
+        name.ends_with(ext)
+      } else {
+        true
+      }
+    })
+    .collect();
+
+  Ok(Response {
+    status: Status::Success,
+    message: "Directory listed successfully".to_string(),
+    data: entries,
+  })
+}
+
+#[tauri::command]
+pub fn get_default_stt_model_path() -> Result<Response<String>, String> {
+  let path = crate::models::settings::DEFAULT_STT_MODEL_PATH;
+  let expanded = crate::models::settings::expand_path(path);
+  if !expanded.exists() {
+    std::fs::create_dir_all(&expanded)
+      .map_err(|e| format!("Failed to create default STT directory: {}", e))?;
+  }
+  Ok(Response {
+    status: Status::Success,
+    message: "Default STT model path retrieved".to_string(),
+    data: expanded.to_string_lossy().to_string(),
+  })
+}
+
+#[tauri::command]
+pub fn get_default_tts_model_path() -> Result<Response<String>, String> {
+  let path = crate::models::settings::DEFAULT_TTS_MODEL_PATH;
+  let expanded = crate::models::settings::expand_path(path);
+  if !expanded.exists() {
+    std::fs::create_dir_all(&expanded)
+      .map_err(|e| format!("Failed to create default TTS directory: {}", e))?;
+  }
+  Ok(Response {
+    status: Status::Success,
+    message: "Default TTS model path retrieved".to_string(),
+    data: expanded.to_string_lossy().to_string(),
+  })
 }

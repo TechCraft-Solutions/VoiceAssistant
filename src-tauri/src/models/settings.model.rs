@@ -1,6 +1,23 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 use ts_rs::TS;
+
+pub const DEFAULT_STT_MODEL_PATH: &str = "~/.vosk/models";
+pub const DEFAULT_TTS_MODEL_PATH: &str = "~/.piper/models";
+
+pub fn expand_path(path: &str) -> PathBuf {
+  let expanded = if path.starts_with("~/") {
+    if let Ok(home) = std::env::var("HOME") {
+      path.replacen("~", &home, 1)
+    } else {
+      path.to_string()
+    }
+  } else {
+    path.to_string()
+  };
+  PathBuf::from(expanded)
+}
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, TS)]
 #[ts(rename_all = "snake_case")]
