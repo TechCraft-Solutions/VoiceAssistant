@@ -18,20 +18,20 @@ use super::text_handler::handle_recognized_text;
 
 pub async fn process_audio_stream(
   listening: Arc<AtomicBool>,
-  appHandle: AppHandle,
+  app_handle: AppHandle,
   config: VoiceConfig,
-  ttsService: Arc<TokioMutex<TtsService>>,
-  sttService: Arc<TokioMutex<SttService>>,
-  vlmService: Arc<TokioMutex<VlmService>>,
-  vlmCommandService: Arc<TokioMutex<VlmCommandService>>,
-  initialState: VlmVoiceState,
+  tts_service: Arc<TokioMutex<TtsService>>,
+  stt_service: Arc<TokioMutex<SttService>>,
+  vlm_service: Arc<TokioMutex<VlmService>>,
+  vlm_command_service: Arc<TokioMutex<VlmCommandService>>,
+  initial_state: VlmVoiceState,
   vlmCaptureState: VlmCaptureState,
-  commandService: Arc<TokioMutex<CommandService>>,
+  command_service: Arc<TokioMutex<CommandService>>,
   logger: Logger,
 ) -> Result<(), String> {
-  let loggerClone = logger.clone();
+  let logger_clone = logger.clone();
 
-  let mut audioCapture = AudioCaptureHelper::new(loggerClone.clone());
+  let mut audioCapture = AudioCaptureHelper::new(logger_clone.clone());
 
   let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
 
@@ -40,9 +40,9 @@ pub async fn process_audio_stream(
     .await
     .map_err(|e| format!("Failed to start audio capture: {}", e))?;
 
-  loggerClone.debug("VLM audio recognition started");
+  logger_clone.debug("VLM audio recognition started");
 
-  let mut state = initialState;
+  let mut state = initial_state;
   let mut audioProcessor = ContinuousSpeechProcessor::newWithSource(16000, true, false);
 
   while listening.load(Ordering::SeqCst) {
@@ -53,11 +53,11 @@ pub async fn process_audio_stream(
       if let Some(microphoneData) = audioResult.microphoneData {
         match audioProcessor.processAudioChunk(&microphoneData).await {
           Ok(Some(processedAudio)) => {
-            let mut stt = sttService.lock().await;
+            let mut stt = stt_service.lock().await;
 
-            match stt.recognizeSpeech(&processedAudio).await {
+            match stt.recognize_speech(&processedAudio).await {
               Ok(recognizedText) if !recognizedText.is_empty() => {
-                loggerClone.debug(&format!(
+                logger_clone.debug(&format!(
                   "VLM recognized from microphone: {}",
                   recognizedText
                 ));
@@ -66,27 +66,27 @@ pub async fn process_audio_stream(
                   &recognizedText,
                   &config,
                   &mut state,
-                  &appHandle,
-                  &ttsService,
-                  &vlmService,
-                  &vlmCommandService,
+                  &app_handle,
+                  &tts_service,
+                  &vlm_service,
+                  &vlm_command_service,
                   vlmCaptureState.clone(),
-                  &commandService,
-                  &loggerClone,
+                  &command_service,
+                  &logger_clone,
                 )
                 .await?;
               }
               Ok(_) => {}
               Err(e) => {
                 if e != "STT service not initialized" {
-                  loggerClone.error(&format!("STT recognition error on microphone: {}", e));
+                  logger_clone.error(&format!("STT recognition error on microphone: {}", e));
                 }
               }
             }
           }
           Ok(None) => {}
           Err(e) => {
-            loggerClone.error(&format!("Audio processing error: {}", e));
+            logger_clone.error(&format!("Audio processing error: {}", e));
           }
         }
       }
@@ -96,7 +96,7 @@ pub async fn process_audio_stream(
   }
 
   audioCapture.stopCapture();
-  loggerClone.debug("VLM audio processing stopped");
+  logger_clone.debug("VLM audio processing stopped");
 
   Ok(())
 }

@@ -10,30 +10,31 @@ use crate::services::vlm::VlmService;
 use crate::services::vlm_command::VlmCommandService;
 
 use super::service::{VlmCaptureState, VlmVoiceState};
+use crate::services::voice_common::VoiceCommon;
 
 pub async fn handle_recognized_text(
   text: &str,
   config: &VoiceConfig,
   state: &mut VlmVoiceState,
-  appHandle: &AppHandle,
-  ttsService: &Arc<TokioMutex<TtsService>>,
-  vlmService: &Arc<TokioMutex<VlmService>>,
-  vlmCommandService: &Arc<TokioMutex<VlmCommandService>>,
-  vlmCaptureState: VlmCaptureState,
-  commandService: &Arc<TokioMutex<CommandService>>,
+  app_handle: &AppHandle,
+  tts_service: &Arc<TokioMutex<TtsService>>,
+  vlm_service: &Arc<TokioMutex<VlmService>>,
+  vlm_command_service: &Arc<TokioMutex<VlmCommandService>>,
+  vlm_capture_state: VlmCaptureState,
+  command_service: &Arc<TokioMutex<CommandService>>,
   logger: &Logger,
 ) -> Result<(), String> {
-  let textLower = text.to_lowercase();
+  let text_lower = VoiceCommon::normalize_text(text);
 
   match state {
     VlmVoiceState::VlmStandby => {
-      if textLower.contains(&config.wakeWord.to_lowercase()) {
+      if VoiceCommon::check_wake_word(text, config) {
         *state = VlmVoiceState::VlmChat;
-        let tts = ttsService.clone();
+        let tts = tts_service.clone();
         tokio::spawn(async move {
-          let ttsLocked = tts.lock().await;
-          let _ = ttsLocked
-            .playAudioFile("audio/switching_vlm_chat.wav")
+          let tts_locked = tts.lock().await;
+          let _ = tts_locked
+            .play_audio_file("audio/switching_vlm_chat.wav")
             .await;
         });
         return Ok(());
@@ -44,12 +45,12 @@ pub async fn handle_recognized_text(
         text,
         config,
         state,
-        appHandle,
-        ttsService,
-        vlmService,
-        vlmCommandService,
-        vlmCaptureState,
-        commandService,
+        app_handle,
+        tts_service,
+        vlm_service,
+        vlm_command_service,
+        vlm_capture_state,
+        command_service,
         logger,
       )
       .await?;
