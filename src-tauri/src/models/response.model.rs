@@ -1,9 +1,11 @@
 /* sys lib */
 use serde::Serialize;
 use serde_json::Value;
+use ts_rs::TS;
 
-#[derive(Serialize, Clone, PartialEq)]
+#[derive(Serialize, Clone, PartialEq, TS)]
 #[serde(rename_all = "lowercase")]
+#[ts(rename_all = "snake_case")]
 pub enum Status {
   Success,
   Info,
@@ -12,6 +14,7 @@ pub enum Status {
 }
 
 #[derive(Serialize, Clone)]
+#[serde(rename_all = "snake_case")]
 pub struct Response<T = Value> {
   pub status: Status,
   pub message: String,

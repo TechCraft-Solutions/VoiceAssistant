@@ -24,56 +24,54 @@ pub enum SttProvider {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[serde(rename_all = "snake_case")]
 pub struct SttConfig {
-  pub selectedProvider: SttProvider,
-  pub googleApiKey: Option<String>,
-  pub tauriSttUseDevice: Option<String>,
+  pub selected_provider: SttProvider,
+  pub google_api_key: Option<String>,
+  pub tauri_stt_use_device: Option<String>,
 }
 
 impl Default for SttConfig {
   fn default() -> Self {
     SttConfig {
-      selectedProvider: SttProvider::Local,
-      googleApiKey: None,
-      tauriSttUseDevice: None,
+      selected_provider: SttProvider::Local,
+      google_api_key: None,
+      tauri_stt_use_device: None,
     }
   }
 }
 
-#[allow(non_snake_case)]
 impl SttConfig {
-  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
-    self.selectedProvider = match settings.selectedSTT.as_str() {
+  pub fn set_from_settings(&mut self, settings: &SettingsModel) {
+    self.selected_provider = match settings.selected_stt.as_str() {
       "Google STT" => SttProvider::Google,
       "Tauri STT" => SttProvider::TauriStt,
       _ => SttProvider::Local,
     };
 
-    self.googleApiKey = if settings.googleGeminiApiKey.is_empty() {
+    self.google_api_key = if settings.google_gemini_api_key.is_empty() {
       None
     } else {
-      Some(settings.googleGeminiApiKey.clone())
+      Some(settings.google_gemini_api_key.clone())
     };
 
-    // TODO: Ensure settings.tauriSttUseDevice exists in SettingsModel
-    self.tauriSttUseDevice = if settings.tauriSttUseDevice.is_empty() {
+    self.tauri_stt_use_device = if settings.tauri_stt_use_device.is_empty() {
       None
     } else {
-      Some(settings.tauriSttUseDevice.clone())
+      Some(settings.tauri_stt_use_device.clone())
     };
   }
 
-  pub fn getGoogleSttService(&self, logger: Logger) -> Option<GoogleSTTService> {
+  pub fn get_google_stt_service(&self, logger: Logger) -> Option<GoogleSTTService> {
     self
-      .googleApiKey
+      .google_api_key
       .as_ref()
       .map(|key| GoogleSTTService::new(key.clone(), logger))
   }
 
-  pub fn getLocalSttService(
+  pub fn get_local_stt_service(
     &self,
-    voiceConfig: &VoiceConfig,
+    voice_config: &VoiceConfig,
     logger: Logger,
   ) -> Option<LocalSTTService> {
     #[cfg(not(feature = "vosk"))]
@@ -83,44 +81,44 @@ impl SttConfig {
 
     #[cfg(feature = "vosk")]
     {
-      return LocalSTTService::new(voiceConfig.clone(), logger).ok();
+      return LocalSTTService::new(voice_config.clone(), logger).ok();
     }
   }
 
-  pub fn getTauriSttService(
+  pub fn get_tauri_stt_service(
     &self,
-    appHandle: AppHandle,
+    app_handle: AppHandle,
     logger: Logger,
   ) -> Option<TauriSttService> {
     Some(TauriSttService::new(
-      appHandle,
+      app_handle,
       logger,
-      self.tauriSttUseDevice.clone(),
+      self.tauri_stt_use_device.clone(),
     ))
   }
 
-  pub fn getCurrentService(
+  pub fn get_current_service(
     &self,
-    appHandle: AppHandle,
-    voiceConfig: &VoiceConfig,
+    app_handle: AppHandle,
+    voice_config: &VoiceConfig,
     logger: Logger,
   ) -> Option<Box<dyn SttServiceTrait>> {
-    match self.selectedProvider {
+    match self.selected_provider {
       SttProvider::Google => self
-        .getGoogleSttService(logger)
+        .get_google_stt_service(logger)
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
       SttProvider::Local => self
-        .getLocalSttService(voiceConfig, logger)
+        .get_local_stt_service(voice_config, logger)
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
       SttProvider::TauriStt => self
-        .getTauriSttService(appHandle, logger)
+        .get_tauri_stt_service(app_handle, logger)
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
     }
   }
 }
 
 impl SttServiceFactory for SttConfig {
-  fn createService(&self, _logger: Logger) -> Option<Box<dyn SttServiceTrait>> {
+  fn create_service(&self, _logger: Logger) -> Option<Box<dyn SttServiceTrait>> {
     None
   }
 }

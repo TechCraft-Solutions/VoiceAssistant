@@ -16,13 +16,13 @@ use crate::services::{
 use crate::traits::vlm::{VlmServiceFactory, VlmServiceTrait};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[serde(rename_all = "snake_case")]
 pub struct VlmGoogleGeminiConfig {
-  pub apiKey: String,
+  pub api_key: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[serde(rename_all = "snake_case")]
 pub struct VlmLmStudioConfig {
   pub address: String,
 }
@@ -34,94 +34,93 @@ pub enum VlmProvider {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[serde(rename_all = "snake_case")]
 pub struct VlmConfig {
-  pub selectedProvider: VlmProvider,
-  pub googleGeminiConfig: Option<VlmGoogleGeminiConfig>,
-  pub lmStudioConfig: Option<VlmLmStudioConfig>,
+  pub selected_provider: VlmProvider,
+  pub google_gemini_config: Option<VlmGoogleGeminiConfig>,
+  pub lm_studio_config: Option<VlmLmStudioConfig>,
 }
 
 impl Default for VlmConfig {
   fn default() -> Self {
     VlmConfig {
-      selectedProvider: VlmProvider::GoogleGemini,
-      googleGeminiConfig: Some(VlmGoogleGeminiConfig {
-        apiKey: String::new(),
+      selected_provider: VlmProvider::GoogleGemini,
+      google_gemini_config: Some(VlmGoogleGeminiConfig {
+        api_key: String::new(),
       }),
-      lmStudioConfig: Some(VlmLmStudioConfig {
+      lm_studio_config: Some(VlmLmStudioConfig {
         address: "http://127.0.0.1:1234".to_string(),
       }),
     }
   }
 }
 
-#[allow(non_snake_case)]
 impl VlmConfig {
-  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
-    let (selectedProvider, googleGeminiConfig, lmStudioConfig) = match settings.selectedVlm.as_str()
-    {
-      "Google Gemini" => (
-        VlmProvider::GoogleGemini,
-        if settings.googleGeminiApiKey.is_empty() {
-          None
-        } else {
-          Some(VlmGoogleGeminiConfig {
-            apiKey: settings.googleGeminiApiKey.clone(),
-          })
-        },
-        self.lmStudioConfig.clone(),
-      ),
-      "LM Studio" => (
-        VlmProvider::LmStudio,
-        self.googleGeminiConfig.clone(),
-        if settings.vlmLmStudioAddress.is_empty() {
-          None
-        } else {
-          Some(VlmLmStudioConfig {
-            address: settings.vlmLmStudioAddress.clone(),
-          })
-        },
-      ),
-      _ => (
-        VlmProvider::GoogleGemini,
-        if settings.googleGeminiApiKey.is_empty() {
-          None
-        } else {
-          Some(VlmGoogleGeminiConfig {
-            apiKey: settings.googleGeminiApiKey.clone(),
-          })
-        },
-        self.lmStudioConfig.clone(),
-      ),
-    };
+  pub fn set_from_settings(&mut self, settings: &SettingsModel) {
+    let (selected_provider, google_gemini_config, lm_studio_config) =
+      match settings.selected_vlm.as_str() {
+        "Google Gemini" => (
+          VlmProvider::GoogleGemini,
+          if settings.google_gemini_api_key.is_empty() {
+            None
+          } else {
+            Some(VlmGoogleGeminiConfig {
+              api_key: settings.google_gemini_api_key.clone(),
+            })
+          },
+          self.lm_studio_config.clone(),
+        ),
+        "LM Studio" => (
+          VlmProvider::LmStudio,
+          self.google_gemini_config.clone(),
+          if settings.vlm_lm_studio_address.is_empty() {
+            None
+          } else {
+            Some(VlmLmStudioConfig {
+              address: settings.vlm_lm_studio_address.clone(),
+            })
+          },
+        ),
+        _ => (
+          VlmProvider::GoogleGemini,
+          if settings.google_gemini_api_key.is_empty() {
+            None
+          } else {
+            Some(VlmGoogleGeminiConfig {
+              api_key: settings.google_gemini_api_key.clone(),
+            })
+          },
+          self.lm_studio_config.clone(),
+        ),
+      };
 
-    self.selectedProvider = selectedProvider;
-    self.googleGeminiConfig = googleGeminiConfig;
-    self.lmStudioConfig = lmStudioConfig;
+    self.selected_provider = selected_provider;
+    self.google_gemini_config = google_gemini_config;
+    self.lm_studio_config = lm_studio_config;
   }
 
-  pub fn getGoogleGeminiService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
-    self.googleGeminiConfig.as_ref().map(|config| {
+  pub fn get_google_gemini_service(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
+    self.google_gemini_config.as_ref().map(|config| {
       Box::new(VlmGoogleGeminiService::new(config.clone(), logger)) as Box<dyn VlmServiceTrait>
     })
   }
 
-  pub fn getLmStudioService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
-    self.lmStudioConfig.as_ref().map(|config| {
+  pub fn get_lm_studio_service(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
+    self.lm_studio_config.as_ref().map(|config| {
       Box::new(VlmLmStudioService::new(config.clone(), logger)) as Box<dyn VlmServiceTrait>
     })
   }
 
-  pub fn getCurrentService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
-    match self.selectedProvider {
-      VlmProvider::GoogleGemini => self.getGoogleGeminiService(logger),
-      VlmProvider::LmStudio => self.getLmStudioService(logger),
+  pub fn get_current_service(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
+    match self.selected_provider {
+      VlmProvider::GoogleGemini => self.get_google_gemini_service(logger),
+      VlmProvider::LmStudio => self.get_lm_studio_service(logger),
     }
   }
 }
 
 impl VlmServiceFactory for VlmConfig {
-  fn createService(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
-    self.getCurrentService(logger)
+  fn create_service(&self, logger: Logger) -> Option<Box<dyn VlmServiceTrait>> {
+    self.get_current_service(logger)
   }
 }

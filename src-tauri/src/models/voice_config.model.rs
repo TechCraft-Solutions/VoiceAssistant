@@ -3,14 +3,15 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::{Arc, Mutex};
+use ts_rs::TS;
 
 #[cfg(feature = "vosk")]
 use vosk::Model;
 
 #[cfg(feature = "vosk")]
-static ModelCache: OnceLock<Mutex<HashMap<(Language, String), Arc<Model>>>> = OnceLock::new();
+static MODEL_CACHE: OnceLock<Mutex<HashMap<(Language, String), Arc<Model>>>> = OnceLock::new();
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash, TS)]
 pub enum Language {
   English,
   Russian,
@@ -22,68 +23,68 @@ impl Default for Language {
   }
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(rename_all = "snake_case")]
 pub enum STTType {
   Local,
   Gemini,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[derive(Debug, Serialize, Deserialize, Clone, TS)]
+#[ts(rename_all = "snake_case")]
 pub struct LocalModel {
   pub language: Language,
   pub path: String,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[derive(Serialize, Deserialize, Clone, TS)]
+#[ts(rename_all = "snake_case")]
 pub struct VoiceConfig {
-  pub selectedSTT: STTType,
-  pub selectedLanguage: Language,
-  pub localModels: Vec<LocalModel>,
-  pub wakeWord: String,
-  pub listeningTimeoutSeconds: u64,
-  pub appAudioWhitelist: Vec<String>,
-  pub tauriSttUseDevice: Option<String>,
+  pub selected_stt: STTType,
+  pub selected_language: Language,
+  pub local_models: Vec<LocalModel>,
+  pub wake_word: String,
+  pub listening_timeout_seconds: u64,
+  pub app_audio_whitelist: Vec<String>,
+  pub tauri_stt_use_device: Option<String>,
 }
 
 impl Default for VoiceConfig {
   fn default() -> Self {
     VoiceConfig {
-      selectedSTT: STTType::Local,
-      selectedLanguage: Language::English,
-      localModels: vec![],
-      wakeWord: "ella".to_string(),
-      listeningTimeoutSeconds: 30,
-      appAudioWhitelist: vec![],
-      tauriSttUseDevice: None,
+      selected_stt: STTType::Local,
+      selected_language: Language::English,
+      local_models: vec![],
+      wake_word: "ella".to_string(),
+      listening_timeout_seconds: 30,
+      app_audio_whitelist: vec![],
+      tauri_stt_use_device: None,
     }
   }
 }
 
-#[allow(non_snake_case)]
 impl VoiceConfig {
-  pub fn setFromSettings(&mut self, settings: &crate::models::settings::SettingsModel) {
-    self.selectedSTT = match settings.selectedSTT.as_str() {
+  pub fn set_from_settings(&mut self, settings: &crate::models::settings::SettingsModel) {
+    self.selected_stt = match settings.selected_stt.as_str() {
       "Local STT" => STTType::Local,
       "Google STT" => STTType::Gemini,
       _ => STTType::Local,
     };
 
-    if matches!(self.selectedSTT, STTType::Gemini) && settings.googleGeminiApiKey.trim().is_empty()
+    if matches!(self.selected_stt, STTType::Gemini)
+      && settings.google_gemini_api_key.trim().is_empty()
     {
-      self.selectedSTT = STTType::Local;
+      self.selected_stt = STTType::Local;
     }
 
-    self.selectedLanguage = match settings.selectedVoiceLanguage.as_str() {
+    self.selected_language = match settings.selected_voice_language.as_str() {
       "English" => Language::English,
       "Russian" => Language::Russian,
       _ => Language::English,
     };
 
-    self.localModels = settings
-      .localSttModels
+    self.local_models = settings
+      .local_stt_models
       .iter()
       .map(|lm| LocalModel {
         language: match lm.language.as_str() {
@@ -95,18 +96,18 @@ impl VoiceConfig {
       })
       .collect();
 
-    self.wakeWord = settings.wakeWord.clone();
-    self.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
-    self.appAudioWhitelist = settings.appAudioWhitelist.clone();
-    self.tauriSttUseDevice = if settings.tauriSttUseDevice.is_empty() {
+    self.wake_word = settings.wake_word.clone();
+    self.listening_timeout_seconds = settings.listening_timeout_seconds;
+    self.app_audio_whitelist = settings.app_audio_whitelist.clone();
+    self.tauri_stt_use_device = if settings.tauri_stt_use_device.is_empty() {
       None
     } else {
-      Some(settings.tauriSttUseDevice.clone())
+      Some(settings.tauri_stt_use_device.clone())
     };
   }
 
-  pub fn getModelPath(&self, language: &Language) -> Option<String> {
-    for model in &self.localModels {
+  pub fn get_model_path(&self, language: &Language) -> Option<String> {
+    for model in &self.local_models {
       if &model.language == language {
         return Some(model.path.clone());
       }
@@ -115,15 +116,15 @@ impl VoiceConfig {
   }
 
   #[cfg(feature = "vosk")]
-  pub fn loadVoskModel(&self, language: &Language) -> Result<Arc<Model>, String> {
+  pub fn load_vosk_model(&self, language: &Language) -> Result<Arc<Model>, String> {
     let path = self
-      .getModelPath(language)
+      .get_model_path(language)
       .ok_or_else(|| format!("No model path for language {:?}", language))?;
 
     let key = (language.clone(), path.clone());
 
     {
-      let cache = ModelCache
+      let cache = MODEL_CACHE
         .get_or_init(|| Mutex::new(HashMap::new()))
         .lock()
         .unwrap();
@@ -135,7 +136,7 @@ impl VoiceConfig {
     Model::new(&path)
       .map(|model| {
         let modelArc = Arc::new(model);
-        let mut cache = ModelCache
+        let mut cache = MODEL_CACHE
           .get_or_init(|| Mutex::new(HashMap::new()))
           .lock()
           .unwrap();
@@ -146,7 +147,7 @@ impl VoiceConfig {
   }
 
   #[cfg(not(feature = "vosk"))]
-  pub fn loadVoskModel(&self, language: &Language) -> Result<String, String> {
+  pub fn load_vosk_model(&self, language: &Language) -> Result<String, String> {
     println!("Vosk feature not available");
     Err("Vosk feature not available in this build".to_string())
   }

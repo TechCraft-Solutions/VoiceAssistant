@@ -14,15 +14,15 @@ use crate::services::{google_tts::GoogleTtsService, local_tts::LocalTtsService};
 use crate::traits::tts::{TtsServiceFactory, TtsServiceTrait};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[serde(rename_all = "snake_case")]
 pub struct GoogleTtsConfig {
-  pub apiKey: String,
+  pub api_key: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[serde(rename_all = "snake_case")]
 pub struct LocalTtsConfig {
-  pub modelPath: String,
+  pub model_path: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -32,22 +32,22 @@ pub enum TtsProvider {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-#[allow(non_snake_case)]
+#[serde(rename_all = "snake_case")]
 pub struct TtsConfig {
-  pub selectedProvider: TtsProvider,
-  pub googleConfig: Option<GoogleTtsConfig>,
-  pub localConfig: Option<LocalTtsConfig>,
+  pub selected_provider: TtsProvider,
+  pub google_config: Option<GoogleTtsConfig>,
+  pub local_config: Option<LocalTtsConfig>,
 }
 
 impl Default for TtsConfig {
   fn default() -> Self {
     TtsConfig {
-      selectedProvider: TtsProvider::Google,
-      googleConfig: Some(GoogleTtsConfig {
-        apiKey: String::new(),
+      selected_provider: TtsProvider::Google,
+      google_config: Some(GoogleTtsConfig {
+        api_key: String::new(),
       }),
-      localConfig: Some(LocalTtsConfig {
-        modelPath:
+      local_config: Some(LocalTtsConfig {
+        model_path:
           "/usr/share/piper-voices/en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx"
             .to_string(),
       }),
@@ -55,72 +55,71 @@ impl Default for TtsConfig {
   }
 }
 
-#[allow(non_snake_case)]
 impl TtsConfig {
-  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
-    let (selectedProvider, googleConfig, localConfig) = match settings.selectedTTS.as_str() {
+  pub fn set_from_settings(&mut self, settings: &SettingsModel) {
+    let (selected_provider, google_config, local_config) = match settings.selected_tts.as_str() {
       "Google TTS" => (
         TtsProvider::Google,
-        if settings.googleGeminiApiKey.is_empty() {
+        if settings.google_gemini_api_key.is_empty() {
           None
         } else {
           Some(GoogleTtsConfig {
-            apiKey: settings.googleGeminiApiKey.clone(),
+            api_key: settings.google_gemini_api_key.clone(),
           })
         },
-        self.localConfig.clone(),
+        self.local_config.clone(),
       ),
       "Local TTS" => (
         TtsProvider::Local,
-        self.googleConfig.clone(),
-        if settings.localTtsAddress.is_empty() {
+        self.google_config.clone(),
+        if settings.local_tts_address.is_empty() {
           None
         } else {
           Some(LocalTtsConfig {
-            modelPath: settings.localTtsAddress.clone(),
+            model_path: settings.local_tts_address.clone(),
           })
         },
       ),
       _ => (
         TtsProvider::Google,
-        if settings.googleGeminiApiKey.is_empty() {
+        if settings.google_gemini_api_key.is_empty() {
           None
         } else {
           Some(GoogleTtsConfig {
-            apiKey: settings.googleGeminiApiKey.clone(),
+            api_key: settings.google_gemini_api_key.clone(),
           })
         },
-        self.localConfig.clone(),
+        self.local_config.clone(),
       ),
     };
 
-    self.selectedProvider = selectedProvider;
-    self.googleConfig = googleConfig;
-    self.localConfig = localConfig;
+    self.selected_provider = selected_provider;
+    self.google_config = google_config;
+    self.local_config = local_config;
   }
 
-  pub fn getGoogleTtsServiceBox(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
-    self.googleConfig.as_ref().map(|config| {
+  pub fn get_google_tts_service_box(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
+    self.google_config.as_ref().map(|config| {
       Box::new(GoogleTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
     })
   }
 
-  pub fn getLocalTtsServiceBox(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
-    self.localConfig.as_ref().map(|config| {
+  pub fn get_local_tts_service_box(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
+    self.local_config.as_ref().map(|config| {
       Box::new(LocalTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
     })
   }
 
-  pub fn getCurrentService(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
-    match self.selectedProvider {
-      TtsProvider::Google => self.getGoogleTtsServiceBox(logger),
-      TtsProvider::Local => self.getLocalTtsServiceBox(logger),
+  pub fn get_current_service(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
+    match self.selected_provider {
+      TtsProvider::Google => self.get_google_tts_service_box(logger),
+      TtsProvider::Local => self.get_local_tts_service_box(logger),
     }
   }
 }
 
 impl TtsServiceFactory for TtsConfig {
-  fn createService(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
-    self.getCurrentService(logger)
+  fn create_service(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
+    self.get_current_service(logger)
   }
 }
