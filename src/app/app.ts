@@ -76,7 +76,7 @@ export class App implements OnInit, OnDestroy {
       }
 
       const settings = await this.settingsService.loadSettings();
-      this.themeService.initializeTheme(settings.currentTheme);
+      this.themeService.initializeTheme(settings.current_theme as "light" | "dark");
 
       await this.settingsService.listenersWindows();
 
