@@ -1,7 +1,7 @@
-import { Response } from "@models/response.model";
+import { Response } from "@models/generated/response.model";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
-import { SettingsFormState } from "./form-state";
+import { SettingsFormState, VoskModelStatus } from "./form-state";
 
 export class BackendSyncService {
   constructor(
@@ -11,87 +11,91 @@ export class BackendSyncService {
 
   async loadSettings(state: SettingsFormState): Promise<void> {
     const settings = await this.settingsService.loadSettings();
-    state.currentTheme = settings.currentTheme;
-    state.selectedAI = settings.selectedAI;
-    state.selectedVlm = settings.selectedVlm || state.availableVlms[0];
-    state.selectedTTS = settings.selectedTTS;
-    state.selectedSTT = settings.selectedSTT || state.availableSTTs[0];
-    state.selectedVoiceLanguage = settings.selectedVoiceLanguage;
-    state.openAiApiKey = settings.openAiApiKey;
-    state.googleGeminiApiKey = settings.googleGeminiApiKey;
-    state.anthropicApiKey = settings.anthropicApiKey;
-    state.grokApiKey = settings.grokApiKey;
-    state.deepseekApiKey = settings.deepseekApiKey;
-    state.qwenApiKey = settings.qwenApiKey;
-    state.lmStudioAddress = settings.lmStudioAddress;
-    state.vlmLmStudioAddress = settings.vlmLmStudioAddress;
-    state.ollamaAddress = settings.ollamaAddress;
-    state.selectedOllamaModel = settings.selectedOllamaModel || "";
-    state.localTtsAddress = settings.localTtsAddress;
-    state.localSttModels = settings.localSttModels || [];
-    state.wakeWord = settings.wakeWord;
-    state.listeningTimeoutSeconds = settings.listeningTimeoutSeconds;
-    state.listenToAppAudio = settings.listenToAppAudio;
-    state.listeningMode = settings.listeningMode || "microphone";
-    state.characterWindowEnabled = settings.characterWindowEnabled;
-    state.debugWindowEnabled = settings.debugWindowEnabled || false;
-    state.tauriSttUseDevice = settings.tauriSttUseDevice || "";
+    state.current_theme = settings.current_theme as "light" | "dark";
+    state.selected_ai = settings.selected_ai;
+    state.selected_vlm = settings.selected_vlm || state.available_vlms[0];
+    state.selected_tts = settings.selected_tts;
+    state.selected_stt = settings.selected_stt || state.available_stts[0];
+    state.selected_voice_language = settings.selected_voice_language;
+    state.open_ai_api_key = settings.open_ai_api_key;
+    state.google_gemini_api_key = settings.google_gemini_api_key;
+    state.anthropic_api_key = settings.anthropic_api_key;
+    state.grok_api_key = settings.grok_api_key;
+    state.deepseek_api_key = settings.deepseek_api_key;
+    state.qwen_api_key = settings.qwen_api_key;
+    state.lm_studio_address = settings.lm_studio_address;
+    state.vlm_lm_studio_address = settings.vlm_lm_studio_address;
+    state.ollama_address = settings.ollama_address;
+    state.selected_ollama_model = settings.selected_ollama_model || "";
+    state.local_tts_address = settings.local_tts_address;
+    state.local_stt_models = settings.local_stt_models || [];
+    state.wake_word = settings.wake_word;
+    state.listening_timeout_seconds = settings.listening_timeout_seconds;
+    state.listen_to_app_audio = settings.listen_to_app_audio;
+    state.listening_mode =
+      (settings.listening_mode as "microphone" | "microphone_apps" | "apps_only") || "microphone";
+    state.character_window_enabled = settings.character_window_enabled;
+    state.debug_window_enabled = settings.debug_window_enabled || false;
+    state.tauri_stt_use_device = settings.tauri_stt_use_device || "";
 
-    this.themeService.initializeTheme(settings.currentTheme);
+    this.themeService.initializeTheme(settings.current_theme as "light" | "dark");
   }
 
   updateIndices(state: SettingsFormState): void {
-    state.selectedAIIndex = state.availableAIs.indexOf(state.selectedAI);
-    if (state.selectedAIIndex === -1) {
-      state.selectedAIIndex = 0;
-      state.selectedAI = state.availableAIs[0];
+    state.selected_ai_index = state.available_ais.indexOf(state.selected_ai);
+    if (state.selected_ai_index === -1) {
+      state.selected_ai_index = 0;
+      state.selected_ai = state.available_ais[0];
     }
-    state.selectedVlmIndex = state.availableVlms.indexOf(state.selectedVlm);
-    if (state.selectedVlmIndex === -1) {
-      state.selectedVlmIndex = 0;
-      state.selectedVlm = state.availableVlms[0];
+    state.selected_vlm_index = state.available_vlms.indexOf(state.selected_vlm);
+    if (state.selected_vlm_index === -1) {
+      state.selected_vlm_index = 0;
+      state.selected_vlm = state.available_vlms[0];
     }
-    state.selectedTTSIndex = state.availableTTSs.indexOf(state.selectedTTS);
-    if (state.selectedTTSIndex === -1) {
-      state.selectedTTSIndex = 0;
-      state.selectedTTS = state.availableTTSs[0];
+    state.selected_tts_index = state.available_ttss.indexOf(state.selected_tts);
+    if (state.selected_tts_index === -1) {
+      state.selected_tts_index = 0;
+      state.selected_tts = state.available_ttss[0];
     }
-    state.selectedSTTIndex = state.availableSTTs.indexOf(state.selectedSTT);
-    if (state.selectedSTTIndex === -1) {
-      state.selectedSTTIndex = 0;
-      state.selectedSTT = state.availableSTTs[0];
+    state.selected_stt_index = state.available_stts.indexOf(state.selected_stt);
+    if (state.selected_stt_index === -1) {
+      state.selected_stt_index = 0;
+      state.selected_stt = state.available_stts[0];
     }
   }
 
   async sendSettings(state: SettingsFormState): Promise<Response> {
-    const settingsResponse = this.settingsService.saveSettings({
-      currentTheme: state.currentTheme,
-      selectedAI: state.selectedAI,
-      selectedVlm: state.selectedVlm,
-      selectedTTS: state.selectedTTS,
-      selectedSTT: state.selectedSTT,
-      selectedVoiceLanguage: state.selectedVoiceLanguage,
-      openAiApiKey: state.openAiApiKey,
-      googleGeminiApiKey: state.googleGeminiApiKey,
-      anthropicApiKey: state.anthropicApiKey,
-      grokApiKey: state.grokApiKey,
-      deepseekApiKey: state.deepseekApiKey,
-      qwenApiKey: state.qwenApiKey,
-      lmStudioAddress: state.lmStudioAddress,
-      vlmLmStudioAddress: state.vlmLmStudioAddress,
-      ollamaAddress: state.ollamaAddress,
-      selectedOllamaModel: state.selectedOllamaModel,
-      localTtsAddress: state.localTtsAddress,
-      localSttModels: state.localSttModels,
-      wakeWord: state.wakeWord,
-      listeningTimeoutSeconds: state.listeningTimeoutSeconds,
-      listenToAppAudio: state.listenToAppAudio,
-      listeningMode: state.listeningMode,
-      appAudioWhitelist: [],
-      characterWindowEnabled: state.characterWindowEnabled,
-      debugWindowEnabled: state.debugWindowEnabled,
-      tauriSttUseDevice: state.tauriSttUseDevice,
-    });
+    const settingsData = {
+      current_theme: state.current_theme,
+      selected_ai: state.selected_ai,
+      selected_vlm: state.selected_vlm,
+      selected_tts: state.selected_tts,
+      selected_stt: state.selected_stt,
+      selected_voice_language: state.selected_voice_language,
+      open_ai_api_key: state.open_ai_api_key,
+      google_gemini_api_key: state.google_gemini_api_key,
+      anthropic_api_key: state.anthropic_api_key,
+      grok_api_key: state.grok_api_key,
+      deepseek_api_key: state.deepseek_api_key,
+      qwen_api_key: state.qwen_api_key,
+      lm_studio_address: state.lm_studio_address,
+      vlm_lm_studio_address: state.vlm_lm_studio_address,
+      ollama_address: state.ollama_address,
+      selected_ollama_model: state.selected_ollama_model,
+      local_tts_address: state.local_tts_address,
+      local_stt_models: state.local_stt_models,
+      local_stt_model_path: state.local_stt_model_path,
+      wake_word: state.wake_word,
+      listening_timeout_seconds: state.listening_timeout_seconds,
+      listen_to_app_audio: state.listen_to_app_audio,
+      listening_mode: state.listening_mode,
+      app_audio_whitelist: [],
+      character_window_enabled: state.character_window_enabled,
+      debug_window_enabled: state.debug_window_enabled,
+      tauri_stt_use_device: state.tauri_stt_use_device,
+    };
+
+    const settingsResponse = await this.settingsService.saveSettings(settingsData as any);
 
     if ((window as any).__TAURI__) {
       const { emit } = await import("@tauri-apps/api/event");
@@ -104,24 +108,68 @@ export class BackendSyncService {
 
   async loadOllamaModels(state: SettingsFormState): Promise<void> {
     try {
-      state.availableOllamaModels = await this.settingsService.getOllamaAvailableModels();
+      state.available_ollama_models = await this.settingsService.getOllamaAvailableModels();
     } catch (error) {
       console.error("Failed to load Ollama models:", error);
-      state.availableOllamaModels = [];
+      state.available_ollama_models = [];
     }
   }
 
   async loadTauriSttInputDevices(state: SettingsFormState): Promise<void> {
     try {
-      state.availableTauriSttInputDevices = await this.settingsService.getTauriSttInputDevices();
+      state.available_tauri_stt_input_devices =
+        await this.settingsService.getTauriSttInputDevices();
     } catch (error) {
       console.error("Failed to load Tauri STT input devices:", error);
-      state.availableTauriSttInputDevices = [];
+      state.available_tauri_stt_input_devices = [];
     }
   }
 
   getCurrentLocalModelPath(state: SettingsFormState): string | null {
-    const model = state.localSttModels.find((m) => m.language === state.selectedVoiceLanguage);
+    const model = state.local_stt_models.find((m) => m.language === state.selected_voice_language);
     return model ? model.path : null;
+  }
+
+  async loadVoskModelStatus(state: SettingsFormState): Promise<void> {
+    try {
+      const status = await this.settingsService.getVoskModelStatus();
+      state.vosk_model_status = {
+        english: status.english as VoskModelStatus,
+        russian: status.russian as VoskModelStatus,
+      };
+    } catch (error) {
+      console.error("Failed to load Vosk model status:", error);
+      state.vosk_model_status = { english: "not_found", russian: "not_found" };
+    }
+  }
+
+  async downloadVoskModel(
+    state: SettingsFormState,
+    language: string,
+    targetPath: string
+  ): Promise<void> {
+    state.vosk_model_download_progress = 0;
+    const langKey = language.toLowerCase() as "english" | "russian";
+    state.vosk_model_status[langKey] = "downloading";
+
+    try {
+      await this.settingsService.downloadVoskModel(language, targetPath, (progress) => {
+        state.vosk_model_download_progress = progress;
+      });
+      state.vosk_model_status[langKey] = "ready";
+      state.vosk_model_download_progress = 0;
+    } catch (error) {
+      console.error("Failed to download Vosk model:", error);
+      state.vosk_model_status[langKey] = "error";
+    }
+  }
+
+  async validateModelPath(language: string, path: string): Promise<boolean> {
+    try {
+      return await this.settingsService.validateModelPath(language, path);
+    } catch (error) {
+      console.error("Failed to validate model path:", error);
+      return false;
+    }
   }
 }

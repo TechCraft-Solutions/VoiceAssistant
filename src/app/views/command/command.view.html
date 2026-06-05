@@ -210,7 +210,10 @@
   <app-manage-command
     [showModal]="showCommandModal"
     [isEditing]="isEditing"
+    [editingProgrammatic]="editingProgrammatic"
     [currentCommand]="currentCommand"
+    [templates]="templates"
+    [platform]="platform"
     (closeModal)="closeCommandModal()"
     (save)="onSaveCommand($event)"
   />

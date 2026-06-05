@@ -93,7 +93,9 @@
                         <p class="font-medium text-gray-900 dark:text-white">
                           {{ window.title || "Untitled Window" }}
                         </p>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">{{ window.appName }}</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                          {{ window.app_name }}
+                        </p>
                       </div>
                       @if (selectedWindowId === window.id) {
                         <mat-icon fontIcon="check_circle" class="text-blue-500 ml-auto" />
@@ -144,7 +146,7 @@
           >
             <div class="flex items-center justify-center text-green-700 dark:text-green-300">
               <mat-icon fontIcon="mic" class="mr-2" />
-              <span class="font-medium">Listening for "{{ wakeWord }}"</span>
+              <span class="font-medium">Listening for "{{ wake_word }}"</span>
             </div>
           </div>
         }
@@ -213,7 +215,7 @@
               Voice Command Active
             </h2>
             <p class="text-gray-600 dark:text-gray-300">
-              Listening for wake word: "{{ wakeWord }}"
+              Listening for wake word: "{{ wake_word }}"
             </p>
           </div>
         </div>

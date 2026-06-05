@@ -7,10 +7,10 @@ import { FormsModule } from "@angular/forms";
 import { MatIconModule } from "@angular/material/icon";
 
 /* models */
-import { WindowInfo } from "@models/window.model";
+import { WindowInfo } from "@models/app-selector.model";
 
 /* services */
-import { VlmService } from "@services/vlm.service";
+import { VlmService } from "@services/vlm/vlm.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
 
@@ -25,7 +25,7 @@ export class VlmView implements OnInit, OnDestroy {
   isListening: boolean = false;
   isProcessing: boolean = false;
   vlmResponse: string | null = null;
-  wakeWord: string = "Ella";
+  wake_word: string = "Ella";
   windows: WindowInfo[] = [];
   selectedCaptureMode: "screen" | "window" = "screen";
   selectedWindowId: number | null = null;
@@ -71,7 +71,7 @@ export class VlmView implements OnInit, OnDestroy {
   async loadSettings(): Promise<void> {
     try {
       const settings = await this.settingsService.loadSettings();
-      this.wakeWord = settings.wakeWord || "Ella";
+      this.wake_word = settings.wake_word || "Ella";
     } catch (error) {
       console.error("Error loading settings:", error);
     }
@@ -104,7 +104,7 @@ export class VlmView implements OnInit, OnDestroy {
         this.selectedCaptureMode
       );
       this.isListening = true;
-      this.vlmResponse = `VLM mode started. Say the wake word "${this.wakeWord}" to begin.`;
+      this.vlmResponse = `VLM mode started. Say the wake word "${this.wake_word}" to begin.`;
     } catch (error) {
       console.error("Error starting VLM mode:", error);
       this.vlmResponse = `Error starting VLM mode: ${error}`;

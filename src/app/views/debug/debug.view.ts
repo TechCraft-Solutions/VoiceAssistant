@@ -13,6 +13,7 @@ import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
+
 import { LogFilterService } from "@services/log-filter.service";
 
 /* mixins */
@@ -173,7 +174,7 @@ export class DebugView
 
   private async checkDeviceType(): Promise<void> {
     try {
-      const deviceType = await invoke("getDeviceType");
+      const deviceType = await invoke("get_device_type");
       this.isMobile = deviceType === "mobile";
     } catch (error) {
       console.error("Failed to get device type:", error);

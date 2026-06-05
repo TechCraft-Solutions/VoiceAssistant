@@ -16,6 +16,7 @@ import * as THREE from "three";
 import { DebugService } from "@services/debug.service";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
+
 import { ThreeSetupService } from "./three-setup.service";
 import { ModelLoaderService } from "./model-loader.service";
 
@@ -130,7 +131,7 @@ export class CharacterView
   async setCharacterEmotion(emotion: string): Promise<void> {
     if ((window as any).__TAURI__) {
       try {
-        await invoke("setCharacterEmotion", { emotion });
+        await invoke("set_character_emotion", { emotion });
       } catch (error) {
         console.error("Error setting character emotion via Tauri:", error);
 
@@ -206,7 +207,7 @@ export class CharacterView
 
   private async checkDeviceType(): Promise<void> {
     try {
-      const deviceType = await invoke("getDeviceType");
+      const deviceType = await invoke("get_device_type");
       this.isMobile = deviceType === "mobile";
     } catch (error) {
       console.error("Failed to get device type:", error);

@@ -14,8 +14,9 @@ import { MatExpansionModule } from "@angular/material/expansion";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 /* models */
-import { Response } from "@models/response.model";
-import { LocalModel } from "@models/setting.model";
+import { Response } from "@models/generated/response.model";
+import { SettingsLocalModel } from "@models/generated/settings.model";
+import { VoskModelInfo, VoskModelStatus } from "./form-state";
 
 /* services */
 import { ThemeService } from "@services/theme.service";
@@ -61,222 +62,256 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
     this.backendSync = new BackendSyncService(this.settingsService, this.themeService);
   }
 
-  get availableAIs(): string[] {
-    return this.formState.availableAIs;
+  get available_ais(): string[] {
+    return this.formState.available_ais;
   }
-  get availableVlms(): string[] {
-    return this.formState.availableVlms;
+  get available_vlms(): string[] {
+    return this.formState.available_vlms;
   }
-  get availableTTSs(): string[] {
-    return this.formState.availableTTSs;
+  get available_ttss(): string[] {
+    return this.formState.available_ttss;
   }
-  get availableSTTs(): string[] {
-    return this.formState.availableSTTs;
-  }
-
-  get selectedAIIndex(): number {
-    return this.formState.selectedAIIndex;
-  }
-  set selectedAIIndex(v: number) {
-    this.formState.selectedAIIndex = v;
-  }
-  get selectedVlmIndex(): number {
-    return this.formState.selectedVlmIndex;
-  }
-  set selectedVlmIndex(v: number) {
-    this.formState.selectedVlmIndex = v;
-  }
-  get selectedTTSIndex(): number {
-    return this.formState.selectedTTSIndex;
-  }
-  set selectedTTSIndex(v: number) {
-    this.formState.selectedTTSIndex = v;
-  }
-  get selectedSTTIndex(): number {
-    return this.formState.selectedSTTIndex;
-  }
-  set selectedSTTIndex(v: number) {
-    this.formState.selectedSTTIndex = v;
+  get available_stts(): string[] {
+    return this.formState.available_stts;
   }
 
-  get selectedAI(): string {
-    return this.formState.selectedAI;
+  get selected_ai_index(): number {
+    return this.formState.selected_ai_index;
   }
-  set selectedAI(v: string) {
-    this.formState.selectedAI = v;
+  set selected_ai_index(v: number) {
+    this.formState.selected_ai_index = v;
   }
-  get selectedVlm(): string {
-    return this.formState.selectedVlm;
+  get selected_vlm_index(): number {
+    return this.formState.selected_vlm_index;
   }
-  set selectedVlm(v: string) {
-    this.formState.selectedVlm = v;
+  set selected_vlm_index(v: number) {
+    this.formState.selected_vlm_index = v;
   }
-  get selectedTTS(): string {
-    return this.formState.selectedTTS;
+  get selected_tts_index(): number {
+    return this.formState.selected_tts_index;
   }
-  set selectedTTS(v: string) {
-    this.formState.selectedTTS = v;
+  set selected_tts_index(v: number) {
+    this.formState.selected_tts_index = v;
   }
-  get selectedSTT(): string {
-    return this.formState.selectedSTT;
+  get selected_stt_index(): number {
+    return this.formState.selected_stt_index;
   }
-  set selectedSTT(v: string) {
-    this.formState.selectedSTT = v;
-  }
-
-  get openAiApiKey(): string {
-    return this.formState.openAiApiKey;
-  }
-  set openAiApiKey(v: string) {
-    this.formState.openAiApiKey = v;
-  }
-  get googleGeminiApiKey(): string {
-    return this.formState.googleGeminiApiKey;
-  }
-  set googleGeminiApiKey(v: string) {
-    this.formState.googleGeminiApiKey = v;
-  }
-  get anthropicApiKey(): string {
-    return this.formState.anthropicApiKey;
-  }
-  set anthropicApiKey(v: string) {
-    this.formState.anthropicApiKey = v;
-  }
-  get grokApiKey(): string {
-    return this.formState.grokApiKey;
-  }
-  set grokApiKey(v: string) {
-    this.formState.grokApiKey = v;
-  }
-  get deepseekApiKey(): string {
-    return this.formState.deepseekApiKey;
-  }
-  set deepseekApiKey(v: string) {
-    this.formState.deepseekApiKey = v;
-  }
-  get qwenApiKey(): string {
-    return this.formState.qwenApiKey;
-  }
-  set qwenApiKey(v: string) {
-    this.formState.qwenApiKey = v;
-  }
-  get lmStudioAddress(): string {
-    return this.formState.lmStudioAddress;
-  }
-  set lmStudioAddress(v: string) {
-    this.formState.lmStudioAddress = v;
-  }
-  get vlmLmStudioAddress(): string {
-    return this.formState.vlmLmStudioAddress;
-  }
-  set vlmLmStudioAddress(v: string) {
-    this.formState.vlmLmStudioAddress = v;
-  }
-  get ollamaAddress(): string {
-    return this.formState.ollamaAddress;
-  }
-  set ollamaAddress(v: string) {
-    this.formState.ollamaAddress = v;
-  }
-  get selectedOllamaModel(): string {
-    return this.formState.selectedOllamaModel;
-  }
-  set selectedOllamaModel(v: string) {
-    this.formState.selectedOllamaModel = v;
-  }
-  get availableOllamaModels(): string[] {
-    return this.formState.availableOllamaModels;
-  }
-  set availableOllamaModels(v: string[]) {
-    this.formState.availableOllamaModels = v;
+  set selected_stt_index(v: number) {
+    this.formState.selected_stt_index = v;
   }
 
-  get localTtsAddress(): string {
-    return this.formState.localTtsAddress;
+  get selected_ai(): string {
+    return this.formState.selected_ai;
   }
-  set localTtsAddress(v: string) {
-    this.formState.localTtsAddress = v;
+  set selected_ai(v: string) {
+    this.formState.selected_ai = v;
+  }
+  get selected_vlm(): string {
+    return this.formState.selected_vlm;
+  }
+  set selected_vlm(v: string) {
+    this.formState.selected_vlm = v;
+  }
+  get selected_tts(): string {
+    return this.formState.selected_tts;
+  }
+  set selected_tts(v: string) {
+    this.formState.selected_tts = v;
+  }
+  get selected_stt(): string {
+    return this.formState.selected_stt;
+  }
+  set selected_stt(v: string) {
+    this.formState.selected_stt = v;
   }
 
-  get localSttModels(): LocalModel[] {
-    return this.formState.localSttModels;
+  get open_ai_api_key(): string {
+    return this.formState.open_ai_api_key;
   }
-  set localSttModels(v: LocalModel[]) {
-    this.formState.localSttModels = v;
+  set open_ai_api_key(v: string) {
+    this.formState.open_ai_api_key = v;
   }
-  get selectedVoiceLanguage(): string {
-    return this.formState.selectedVoiceLanguage;
+  get google_gemini_api_key(): string {
+    return this.formState.google_gemini_api_key;
   }
-  set selectedVoiceLanguage(v: string) {
-    this.formState.selectedVoiceLanguage = v;
+  set google_gemini_api_key(v: string) {
+    this.formState.google_gemini_api_key = v;
   }
-  get currentModelPath(): string {
-    return this.formState.currentModelPath;
+  get anthropic_api_key(): string {
+    return this.formState.anthropic_api_key;
   }
-  set currentModelPath(v: string) {
-    this.formState.currentModelPath = v;
+  set anthropic_api_key(v: string) {
+    this.formState.anthropic_api_key = v;
   }
-  get wakeWord(): string {
-    return this.formState.wakeWord;
+  get grok_api_key(): string {
+    return this.formState.grok_api_key;
   }
-  set wakeWord(v: string) {
-    this.formState.wakeWord = v;
+  set grok_api_key(v: string) {
+    this.formState.grok_api_key = v;
   }
-  get listeningTimeoutSeconds(): number {
-    return this.formState.listeningTimeoutSeconds;
+  get deepseek_api_key(): string {
+    return this.formState.deepseek_api_key;
   }
-  set listeningTimeoutSeconds(v: number) {
-    this.formState.listeningTimeoutSeconds = v;
+  set deepseek_api_key(v: string) {
+    this.formState.deepseek_api_key = v;
   }
-  get listenToAppAudio(): boolean {
-    return this.formState.listenToAppAudio;
+  get qwen_api_key(): string {
+    return this.formState.qwen_api_key;
   }
-  set listenToAppAudio(v: boolean) {
-    this.formState.listenToAppAudio = v;
+  set qwen_api_key(v: string) {
+    this.formState.qwen_api_key = v;
   }
-  get listeningMode(): "microphone" | "microphone_apps" | "apps_only" {
-    return this.formState.listeningMode;
+  get lm_studio_address(): string {
+    return this.formState.lm_studio_address;
   }
-  set listeningMode(v: "microphone" | "microphone_apps" | "apps_only") {
-    this.formState.listeningMode = v;
+  set lm_studio_address(v: string) {
+    this.formState.lm_studio_address = v;
   }
-  get characterWindowEnabled(): boolean {
-    return this.formState.characterWindowEnabled;
+  get vlm_lm_studio_address(): string {
+    return this.formState.vlm_lm_studio_address;
   }
-  set characterWindowEnabled(v: boolean) {
-    this.formState.characterWindowEnabled = v;
+  set vlm_lm_studio_address(v: string) {
+    this.formState.vlm_lm_studio_address = v;
   }
-  get debugWindowEnabled(): boolean {
-    return this.formState.debugWindowEnabled;
+  get ollama_address(): string {
+    return this.formState.ollama_address;
   }
-  set debugWindowEnabled(v: boolean) {
-    this.formState.debugWindowEnabled = v;
+  set ollama_address(v: string) {
+    this.formState.ollama_address = v;
   }
-  get tauriSttUseDevice(): string {
-    return this.formState.tauriSttUseDevice;
+  get selected_ollama_model(): string {
+    return this.formState.selected_ollama_model;
   }
-  set tauriSttUseDevice(v: string) {
-    this.formState.tauriSttUseDevice = v;
+  set selected_ollama_model(v: string) {
+    this.formState.selected_ollama_model = v;
   }
-  get availableTauriSttInputDevices(): string[] {
-    return this.formState.availableTauriSttInputDevices;
+  get available_ollama_models(): string[] {
+    return this.formState.available_ollama_models;
   }
-  set availableTauriSttInputDevices(v: string[]) {
-    this.formState.availableTauriSttInputDevices = v;
+  set available_ollama_models(v: string[]) {
+    this.formState.available_ollama_models = v;
+  }
+
+  get local_tts_address(): string {
+    return this.formState.local_tts_address;
+  }
+  set local_tts_address(v: string) {
+    this.formState.local_tts_address = v;
+  }
+
+  get local_stt_models(): SettingsLocalModel[] {
+    return this.formState.local_stt_models;
+  }
+  set local_stt_models(v: SettingsLocalModel[]) {
+    this.formState.local_stt_models = v;
+  }
+  get selected_voice_language(): string {
+    return this.formState.selected_voice_language;
+  }
+  set selected_voice_language(v: string) {
+    this.formState.selected_voice_language = v;
+  }
+  get current_model_path(): string {
+    return this.formState.current_model_path;
+  }
+  set current_model_path(v: string) {
+    this.formState.current_model_path = v;
+  }
+  get wake_word(): string {
+    return this.formState.wake_word;
+  }
+  set wake_word(v: string) {
+    this.formState.wake_word = v;
+  }
+  get listening_timeout_seconds(): number {
+    return this.formState.listening_timeout_seconds;
+  }
+  set listening_timeout_seconds(v: number) {
+    this.formState.listening_timeout_seconds = v;
+  }
+  get listen_to_app_audio(): boolean {
+    return this.formState.listen_to_app_audio;
+  }
+  set listen_to_app_audio(v: boolean) {
+    this.formState.listen_to_app_audio = v;
+  }
+  get listening_mode(): "microphone" | "microphone_apps" | "apps_only" {
+    return this.formState.listening_mode;
+  }
+  set listening_mode(v: "microphone" | "microphone_apps" | "apps_only") {
+    this.formState.listening_mode = v;
+  }
+  get character_window_enabled(): boolean {
+    return this.formState.character_window_enabled;
+  }
+  set character_window_enabled(v: boolean) {
+    this.formState.character_window_enabled = v;
+  }
+  get debug_window_enabled(): boolean {
+    return this.formState.debug_window_enabled;
+  }
+  set debug_window_enabled(v: boolean) {
+    this.formState.debug_window_enabled = v;
+  }
+  get tauri_stt_use_device(): string {
+    return this.formState.tauri_stt_use_device;
+  }
+  set tauri_stt_use_device(v: string) {
+    this.formState.tauri_stt_use_device = v;
+  }
+  get available_tauri_stt_input_devices(): string[] {
+    return this.formState.available_tauri_stt_input_devices;
+  }
+  set available_tauri_stt_input_devices(v: string[]) {
+    this.formState.available_tauri_stt_input_devices = v;
+  }
+
+  get local_stt_model_path(): string {
+    return this.formState.local_stt_model_path;
+  }
+  set local_stt_model_path(v: string) {
+    this.formState.local_stt_model_path = v;
+  }
+
+  get vosk_model_status(): { english: VoskModelStatus; russian: VoskModelStatus } {
+    return this.formState.vosk_model_status;
+  }
+  set vosk_model_status(v: { english: VoskModelStatus; russian: VoskModelStatus }) {
+    this.formState.vosk_model_status = v;
+  }
+
+  get vosk_model_download_progress(): number {
+    return this.formState.vosk_model_download_progress;
+  }
+  set vosk_model_download_progress(v: number) {
+    this.formState.vosk_model_download_progress = v;
+  }
+
+  async loadVoskModelStatus(): Promise<void> {
+    await this.backendSync.loadVoskModelStatus(this.formState);
+  }
+
+  async downloadVoskModel(language: string, targetPath: string): Promise<void> {
+    await this.backendSync.downloadVoskModel(this.formState, language, targetPath);
+  }
+
+  async validateModelPath(language: string, path: string): Promise<boolean> {
+    return this.backendSync.validateModelPath(language, path);
   }
 
   async ngOnInit(): Promise<void> {
     this.currentTheme = this.themeService.getCurrentTheme();
     await this.loadSettingsFromBackend();
     await this.loadTauriSttInputDevices();
+    await this.loadVoskModelStatus();
     await this.startSettingsSubscription();
   }
 
   async startSettingsSubscription(): Promise<void> {
     this.setupSettingsListener(this.settingsService, this.themeService, (settings) => {
       if (settings && typeof settings === "object") {
-        this.formState.debugWindowEnabled = settings.debugWindowEnabled || false;
-        this.formState.characterWindowEnabled = settings.characterWindowEnabled || false;
+        this.formState.debug_window_enabled = settings.debug_window_enabled || false;
+        this.formState.character_window_enabled = settings.character_window_enabled || false;
         this.cdr.detectChanges();
       }
     });
@@ -290,7 +325,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
 
   async loadSettingsFromBackend(): Promise<void> {
     await this.backendSync.loadSettings(this.formState);
-    this.currentTheme = this.formState.currentTheme;
+    this.currentTheme = this.formState.current_theme;
     this.backendSync.updateIndices(this.formState);
     await this.loadOllamaModels();
   }
@@ -310,27 +345,27 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async onAIChange(): Promise<void> {
-    this.formState.selectedAI = this.formState.availableAIs[this.formState.selectedAIIndex];
+    this.formState.selected_ai = this.formState.available_ais[this.formState.selected_ai_index];
     await this.sendSettingsToBackend();
   }
 
   async onVlmChange(): Promise<void> {
-    this.formState.selectedVlm = this.formState.availableVlms[this.formState.selectedVlmIndex];
+    this.formState.selected_vlm = this.formState.available_vlms[this.formState.selected_vlm_index];
     await this.sendSettingsToBackend();
   }
 
   async onTTSChange(): Promise<void> {
-    this.formState.selectedTTS = this.formState.availableTTSs[this.formState.selectedTTSIndex];
+    this.formState.selected_tts = this.formState.available_ttss[this.formState.selected_tts_index];
     await this.sendSettingsToBackend();
   }
 
   async onSTTChange(): Promise<void> {
-    this.formState.selectedSTT = this.formState.availableSTTs[this.formState.selectedSTTIndex];
+    this.formState.selected_stt = this.formState.available_stts[this.formState.selected_stt_index];
     await this.sendSettingsToBackend();
   }
 
   async onVoiceLanguageChange(): Promise<void> {
-    this.formState.currentModelPath =
+    this.formState.current_model_path =
       this.backendSync.getCurrentLocalModelPath(this.formState) || "";
     await this.sendSettingsToBackend();
   }
@@ -348,16 +383,16 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async onModelPathChange(): Promise<void> {
-    if (this.formState.selectedVoiceLanguage && this.formState.currentModelPath) {
-      const existingIndex = this.formState.localSttModels.findIndex(
-        (m) => m.language === this.formState.selectedVoiceLanguage
+    if (this.formState.selected_voice_language && this.formState.current_model_path) {
+      const existingIndex = this.formState.local_stt_models.findIndex(
+        (m) => m.language === this.formState.selected_voice_language
       );
       if (existingIndex >= 0) {
-        this.formState.localSttModels[existingIndex].path = this.formState.currentModelPath;
+        this.formState.local_stt_models[existingIndex].path = this.formState.current_model_path;
       } else {
-        this.formState.localSttModels.push({
-          language: this.formState.selectedVoiceLanguage,
-          path: this.formState.currentModelPath,
+        this.formState.local_stt_models.push({
+          language: this.formState.selected_voice_language,
+          path: this.formState.current_model_path,
         });
       }
       await this.onSettingChange();
@@ -371,10 +406,10 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   async openFolderDialog(): Promise<void> {
     try {
       const selected = await this.settingsService.openFolderDialog(
-        this.formState.currentModelPath || undefined
+        this.formState.current_model_path || undefined
       );
       if (selected) {
-        this.formState.currentModelPath = selected;
+        this.formState.current_model_path = selected;
         this.onModelPathChange();
       }
     } catch (error) {
@@ -385,10 +420,10 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   async openTtsFileDialog(): Promise<void> {
     try {
       const selected = await this.settingsService.openFileDialog(
-        this.formState.localTtsAddress || undefined
+        this.formState.local_tts_address || undefined
       );
       if (selected) {
-        this.formState.localTtsAddress = selected;
+        this.formState.local_tts_address = selected;
         await this.onSettingChange();
       }
     } catch (error) {

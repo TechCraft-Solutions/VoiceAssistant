@@ -18,8 +18,8 @@ import { CommandService, CommandError } from "@services/command.service";
 import { SettingsService } from "@services/settings.service";
 
 /* models */
-import { Command, Language } from "@models/command.model";
-import { Response } from "@models/response.model";
+import { Command, CommandTemplateExtended, Language, PlatformInfo } from "@models/command.model";
+import { Response } from "@models/generated/response.model";
 
 @Component({
   selector: "app-command-view",
@@ -40,17 +40,21 @@ export class CommandView implements OnInit, OnDestroy {
   filteredCommands: Command[] = [];
   currentCommand: Command | Omit<Command, "id"> = {
     name: "",
-    triggerPhrases: [],
+    trigger_phrases: [],
     target: "",
-    commandType: "open",
-    isProgrammatic: false,
+    command_type: "open",
+    is_programmatic: false,
+    enabled: true,
   };
   isEditing: boolean = false;
+  editingProgrammatic: boolean = false;
   showCommandModal: boolean = false;
   selectedLanguage: Language = "English";
   isLoading: boolean = false;
   errorMessage: string = "";
   selectedCommandIds: string[] = [];
+  templates: CommandTemplateExtended[] = [];
+  platform: PlatformInfo = { os: "linux", is_mobile: false };
 
   private commandsSubscription: Subscription = new Subscription();
 
@@ -62,9 +66,16 @@ export class CommandView implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     try {
       const settings = await this.settingsService.loadSettings();
-      this.selectedLanguage = settings.selectedVoiceLanguage as Language;
+      this.selectedLanguage = settings.selected_voice_language as Language;
     } catch (e) {
       console.error("Failed to load settings", e);
+    }
+
+    try {
+      this.templates = await this.commandService.getCommandTemplates();
+      this.platform = await this.commandService.getPlatform();
+    } catch (e) {
+      console.error("Failed to load templates or platform", e);
     }
 
     this.commandsSubscription = this.commandService.getCommandsObservable().subscribe({
@@ -118,6 +129,7 @@ export class CommandView implements OnInit, OnDestroy {
   editCommand(command: Command): void {
     this.currentCommand = { ...command };
     this.isEditing = true;
+    this.editingProgrammatic = command.is_programmatic || false;
     this.showCommandModal = true;
   }
 
@@ -184,7 +196,7 @@ export class CommandView implements OnInit, OnDestroy {
 
   private async updateCommandOrder(): Promise<void> {
     try {
-      const response: Response<void> = await invoke("saveCommands", { commands: this.commands });
+      const response: Response<void> = await invoke("save_commands", { commands: this.commands });
       if (response.status !== "success") {
         throw new Error(response.message);
       }
@@ -199,10 +211,11 @@ export class CommandView implements OnInit, OnDestroy {
     this.isEditing = false;
     this.currentCommand = {
       name: "",
-      triggerPhrases: [],
+      trigger_phrases: [],
       target: "",
-      commandType: "open",
-      isProgrammatic: false,
+      command_type: "open",
+      is_programmatic: false,
+      enabled: true,
     };
     this.showCommandModal = true;
   }
@@ -215,12 +228,14 @@ export class CommandView implements OnInit, OnDestroy {
   resetForm(): void {
     this.currentCommand = {
       name: "",
-      triggerPhrases: [],
+      trigger_phrases: [],
       target: "",
-      commandType: "open",
-      isProgrammatic: false,
+      command_type: "open",
+      is_programmatic: false,
+      enabled: true,
     };
     this.isEditing = false;
+    this.editingProgrammatic = false;
   }
 
   resetFormAndCloseModal(): void {
@@ -233,15 +248,15 @@ export class CommandView implements OnInit, OnDestroy {
   }
 
   getProgrammaticCount(): number {
-    return this.commands.filter((c) => c.isProgrammatic).length;
+    return this.commands.filter((c) => c.is_programmatic).length;
   }
 
   getTotalTriggerPhrases(): number {
-    return this.commands.reduce((sum, cmd) => sum + cmd.triggerPhrases.length, 0);
+    return this.commands.reduce((sum, cmd) => sum + cmd.trigger_phrases.length, 0);
   }
 
   getFilteredProgrammaticCount(): number {
-    return this.filteredCommands.filter((c) => c.isProgrammatic).length;
+    return this.filteredCommands.filter((c) => c.is_programmatic).length;
   }
 
   onSelectionChanged(selectedIds: string[]): void {
@@ -300,7 +315,7 @@ export class CommandView implements OnInit, OnDestroy {
     this.filteredCommands = this.commands.filter(
       (command) =>
         command.name.toLowerCase().includes(lowerQuery) ||
-        command.triggerPhrases.some((phrase) => phrase.phrase.toLowerCase().includes(lowerQuery))
+        command.trigger_phrases.some((phrase) => phrase.phrase.toLowerCase().includes(lowerQuery))
     );
   }
 }

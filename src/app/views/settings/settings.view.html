@@ -31,7 +31,7 @@
           <mat-icon fontIcon="smart_toy" class="text-blue-500" />
           <h2 class="text-xl font-semibold text-gray-900 dark:text-white">3D Character Window</h2>
         </div>
-        <mat-slide-toggle [(ngModel)]="characterWindowEnabled" (change)="onSettingChange()" />
+        <mat-slide-toggle [(ngModel)]="character_window_enabled" (change)="onSettingChange()" />
       </div>
       <p class="text-sm text-gray-600 dark:text-gray-400">
         Toggle to show or hide the 3D character window
@@ -46,7 +46,7 @@
           <mat-icon fontIcon="bug_report" class="text-red-500" />
           <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Debug Window</h2>
         </div>
-        <mat-slide-toggle [(ngModel)]="debugWindowEnabled" (change)="onSettingChange()" />
+        <mat-slide-toggle [(ngModel)]="debug_window_enabled" (change)="onSettingChange()" />
       </div>
       <p class="text-sm text-gray-600 dark:text-gray-400">
         Toggle the debug window to view application logs
@@ -73,7 +73,7 @@
               <app-api-key-input
                 label="OpenAI GPT API Key"
                 hint="Securely store your OpenAI GPT API key for text generation"
-                [(value)]="openAiApiKey"
+                [(value)]="open_ai_api_key"
                 (valueChange)="onSettingChange()"
               >
               </app-api-key-input>
@@ -83,7 +83,7 @@
               <app-api-key-input
                 label="Google Gemini API Key"
                 hint="Securely store your Google Gemini API key for text generation and vision"
-                [(value)]="googleGeminiApiKey"
+                [(value)]="google_gemini_api_key"
                 (valueChange)="onSettingChange()"
               >
               </app-api-key-input>
@@ -93,7 +93,7 @@
               <app-api-key-input
                 label="Anthropic Claude API Key"
                 hint="Securely store your Anthropic Claude API key for text generation"
-                [(value)]="anthropicApiKey"
+                [(value)]="anthropic_api_key"
                 (valueChange)="onSettingChange()"
               >
               </app-api-key-input>
@@ -103,7 +103,7 @@
               <app-api-key-input
                 label="Grok API Key"
                 hint="Securely store your Grok API key for text generation"
-                [(value)]="grokApiKey"
+                [(value)]="grok_api_key"
                 (valueChange)="onSettingChange()"
               >
               </app-api-key-input>
@@ -113,7 +113,7 @@
               <app-api-key-input
                 label="Deepseek API Key"
                 hint="Securely store your Deepseek API key for text generation"
-                [(value)]="deepseekApiKey"
+                [(value)]="deepseek_api_key"
                 (valueChange)="onSettingChange()"
               >
               </app-api-key-input>
@@ -123,7 +123,7 @@
               <app-api-key-input
                 label="Qwen API Key"
                 hint="Securely store your Qwen API key for text generation"
-                [(value)]="qwenApiKey"
+                [(value)]="qwen_api_key"
                 (valueChange)="onSettingChange()"
               >
               </app-api-key-input>
@@ -153,7 +153,7 @@
           <div class="p-2 space-y-6">
             <mat-tab-group
               animationDuration="0ms"
-              [(selectedIndex)]="selectedAIIndex"
+              [(selectedIndex)]="selected_ai_index"
               (selectedTabChange)="onAIChange()"
               class="bg-gray-50 dark:bg-gray-800 rounded-lg"
             >
@@ -205,7 +205,7 @@
                     <mat-label>Server Address</mat-label>
                     <input
                       matInput
-                      [(ngModel)]="lmStudioAddress"
+                      [(ngModel)]="lm_studio_address"
                       (ngModelChange)="onSettingChange()"
                       placeholder="http://localhost:1234"
                     />
@@ -222,7 +222,7 @@
                     <mat-label>Server Address</mat-label>
                     <input
                       matInput
-                      [(ngModel)]="ollamaAddress"
+                      [(ngModel)]="ollama_address"
                       (ngModelChange)="onSettingChange()"
                       placeholder="http://localhost:11434"
                     />
@@ -235,11 +235,11 @@
                   <mat-form-field class="w-full">
                     <mat-label>Model</mat-label>
                     <mat-select
-                      [(ngModel)]="selectedOllamaModel"
+                      [(ngModel)]="selected_ollama_model"
                       (ngModelChange)="onSettingChange()"
                       placeholder="Select a model"
                     >
-                      @for (model of availableOllamaModels; track $index) {
+                      @for (model of available_ollama_models; track $index) {
                         <mat-option [value]="model">
                           {{ model }}
                         </mat-option>
@@ -278,7 +278,7 @@
           <div class="p-2 space-y-6">
             <mat-tab-group
               animationDuration="0ms"
-              [(selectedIndex)]="selectedVlmIndex"
+              [(selectedIndex)]="selected_vlm_index"
               (selectedTabChange)="onVlmChange()"
               class="bg-gray-50 dark:bg-gray-800 rounded-lg"
             >
@@ -295,7 +295,7 @@
                     <mat-label>Server Address</mat-label>
                     <input
                       matInput
-                      [(ngModel)]="vlmLmStudioAddress"
+                      [(ngModel)]="vlm_lm_studio_address"
                       (ngModelChange)="onSettingChange()"
                       placeholder="http://localhost:1234"
                     />
@@ -330,7 +330,7 @@
           <div class="p-2 space-y-6">
             <mat-tab-group
               animationDuration="0ms"
-              [(selectedIndex)]="selectedSTTIndex"
+              [(selectedIndex)]="selected_stt_index"
               (selectedTabChange)="onSTTChange()"
               class="bg-gray-50 dark:bg-gray-800 rounded-lg"
             >
@@ -339,7 +339,7 @@
                   <mat-form-field class="w-full">
                     <mat-label>Language</mat-label>
                     <mat-select
-                      [(ngModel)]="selectedVoiceLanguage"
+                      [(ngModel)]="selected_voice_language"
                       (ngModelChange)="onVoiceLanguageChange()"
                     >
                       <mat-option value="English">English</mat-option>
@@ -358,7 +358,7 @@
                   <mat-form-field class="w-full">
                     <mat-label>Language</mat-label>
                     <mat-select
-                      [(ngModel)]="selectedVoiceLanguage"
+                      [(ngModel)]="selected_voice_language"
                       (ngModelChange)="onVoiceLanguageChange()"
                     >
                       <mat-option value="English">English</mat-option>
@@ -370,7 +370,7 @@
                     <mat-label>Model Path</mat-label>
                     <input
                       matInput
-                      [(ngModel)]="currentModelPath"
+                      [(ngModel)]="current_model_path"
                       (ngModelChange)="onModelPathChange()"
                       placeholder="/path/to/model"
                     />
@@ -381,6 +381,117 @@
                       (click)="$event.stopPropagation(); openFolderDialog()"
                     />
                   </mat-form-field>
+
+                  <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                    <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-2">
+                      Vosk Model Status
+                    </h4>
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-600 dark:text-gray-300">English Model:</span>
+                        <span
+                          class="text-xs font-medium"
+                          [ngClass]="{
+                            'text-green-600': vosk_model_status.english === 'ready',
+                            'text-yellow-600': vosk_model_status.english === 'downloading',
+                            'text-red-600': vosk_model_status.english === 'error',
+                            'text-gray-500': vosk_model_status.english === 'not_found',
+                          }"
+                        >
+                          {{
+                            vosk_model_status.english === "ready"
+                              ? "Ready"
+                              : vosk_model_status.english === "downloading"
+                                ? "Downloading..."
+                                : vosk_model_status.english === "error"
+                                  ? "Error"
+                                  : "Not Found"
+                          }}
+                        </span>
+                      </div>
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-600 dark:text-gray-300">Russian Model:</span>
+                        <span
+                          class="text-xs font-medium"
+                          [ngClass]="{
+                            'text-green-600': vosk_model_status.russian === 'ready',
+                            'text-yellow-600': vosk_model_status.russian === 'downloading',
+                            'text-red-600': vosk_model_status.russian === 'error',
+                            'text-gray-500': vosk_model_status.russian === 'not_found',
+                          }"
+                        >
+                          {{
+                            vosk_model_status.russian === "ready"
+                              ? "Ready"
+                              : vosk_model_status.russian === "downloading"
+                                ? "Downloading..."
+                                : vosk_model_status.russian === "error"
+                                  ? "Error"
+                                  : "Not Found"
+                          }}
+                        </span>
+                      </div>
+                    </div>
+
+                    @if (vosk_model_download_progress > 0 && vosk_model_download_progress < 100) {
+                      <div class="mt-3">
+                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                          <div
+                            class="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                            [style.width.%]="vosk_model_download_progress"
+                          ></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">
+                          Downloading... {{ vosk_model_download_progress }}%
+                        </p>
+                      </div>
+                    }
+
+                    <div class="flex gap-2 mt-3">
+                      @if (
+                        selected_voice_language === "English" &&
+                        vosk_model_status.english !== "ready"
+                      ) {
+                        <button
+                          mat-raised-button
+                          color="primary"
+                          class="w-full"
+                          [disabled]="vosk_model_status.english === 'downloading'"
+                          (click)="downloadVoskModel('English', current_model_path)"
+                        >
+                          <mat-icon fontIcon="download"></mat-icon>
+                          {{
+                            vosk_model_status.english === "downloading"
+                              ? "Downloading..."
+                              : "Download English Model"
+                          }}
+                        </button>
+                      }
+                      @if (
+                        selected_voice_language === "Russian" &&
+                        vosk_model_status.russian !== "ready"
+                      ) {
+                        <button
+                          mat-raised-button
+                          color="primary"
+                          class="w-full"
+                          [disabled]="vosk_model_status.russian === 'downloading'"
+                          (click)="downloadVoskModel('Russian', current_model_path)"
+                        >
+                          <mat-icon fontIcon="download"></mat-icon>
+                          {{
+                            vosk_model_status.russian === "downloading"
+                              ? "Downloading..."
+                              : "Download Russian Model"
+                          }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <p class="text-xs text-gray-500 dark:text-gray-400">
+                    Download Vosk model files from alphacephei.com. Models are ~50MB each.
+                  </p>
                 </div>
               </mat-tab>
               <mat-tab label="Tauri STT">
@@ -388,7 +499,7 @@
                   <mat-form-field class="w-full">
                     <mat-label>Language</mat-label>
                     <mat-select
-                      [(ngModel)]="selectedVoiceLanguage"
+                      [(ngModel)]="selected_voice_language"
                       (ngModelChange)="onVoiceLanguageChange()"
                     >
                       <mat-option value="English">English</mat-option>
@@ -399,12 +510,12 @@
                   <mat-form-field class="w-full">
                     <mat-label>Microphone Device</mat-label>
                     <mat-select
-                      [(ngModel)]="tauriSttUseDevice"
+                      [(ngModel)]="tauri_stt_use_device"
                       (ngModelChange)="onSettingChange()"
                       placeholder="Default"
                     >
                       <mat-option value="">Default</mat-option>
-                      @for (device of availableTauriSttInputDevices; track $index) {
+                      @for (device of available_tauri_stt_input_devices; track $index) {
                         <mat-option [value]="device">
                           {{ device }}
                         </mat-option>
@@ -425,7 +536,7 @@
               <mat-label>Wake Word</mat-label>
               <input
                 matInput
-                [(ngModel)]="wakeWord"
+                [(ngModel)]="wake_word"
                 (ngModelChange)="onSettingChange()"
                 placeholder="ella"
               />
@@ -440,7 +551,7 @@
               <mat-label>Listening Timeout (seconds)</mat-label>
               <input
                 matInput
-                [(ngModel)]="listeningTimeoutSeconds"
+                [(ngModel)]="listening_timeout_seconds"
                 (ngModelChange)="onSettingChange()"
                 type="number"
                 min="1"
@@ -477,7 +588,7 @@
           <div class="p-2 space-y-6">
             <mat-tab-group
               animationDuration="0ms"
-              [(selectedIndex)]="selectedTTSIndex"
+              [(selectedIndex)]="selected_tts_index"
               (selectedTabChange)="onTTSChange()"
               class="bg-gray-50 dark:bg-gray-800 rounded-lg"
             >
@@ -494,7 +605,7 @@
                     <mat-label>Model File Path</mat-label>
                     <input
                       matInput
-                      [(ngModel)]="localTtsAddress"
+                      [(ngModel)]="local_tts_address"
                       (ngModelChange)="onSettingChange()"
                       placeholder="/path/to/model.onnx"
                     />
