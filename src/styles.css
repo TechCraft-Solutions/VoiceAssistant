@@ -88,8 +88,8 @@
   .bottom-nav-pill {
     @apply flex justify-around bg-white dark:bg-gray-900 rounded-full px-2 py-1.5 shadow-xl border border-gray-200 dark:border-gray-700;
     @apply dark:shadow-black/30;
-    max-width: 600px;
-    width: 100%;
+    width: auto;
+    max-width: 400px;
   }
 
   .notification-item {
