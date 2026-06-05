@@ -1,12 +1,14 @@
+pub mod db_repository;
 pub mod executors;
 pub mod presets;
-pub mod repository;
 pub mod service;
+pub mod templates;
 pub mod types;
 pub mod validator;
 
+pub use db_repository::*;
 pub use executors::*;
-pub use repository::*;
+pub use templates::{get_all_command_templates, get_platform_info};
 pub use types::*;
 pub use validator::*;
 

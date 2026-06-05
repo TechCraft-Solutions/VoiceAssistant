@@ -8,43 +8,38 @@ use crate::models::{
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[allow(non_snake_case)]
 pub struct CommandExecutionResult {
   pub success: bool,
   pub message: String,
-  pub commandId: String,
-  pub executionTimeMs: u64,
+  pub command_id: String,
+  pub execution_time_ms: u64,
 }
 
 #[async_trait]
-#[allow(non_snake_case)]
 pub trait CommandExecutor: Send + Sync {
   async fn execute(
     &self,
     command: &Command,
-    appHandle: &AppHandle,
+    app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String>;
-  fn canExecute(&self, commandType: &str) -> bool;
+  fn can_execute(&self, command_type: &str) -> bool;
   fn supportedPlatforms(&self) -> Vec<&'static str>;
 }
 
 #[async_trait]
-#[allow(non_snake_case)]
 pub trait CommandRepository: Send + Sync {
-  async fn loadCommands(&self) -> Result<Vec<Command>, String>;
+  async fn load_commands(&self) -> Result<Vec<Command>, String>;
   async fn saveCommands(&self, commands: &[Command]) -> Result<(), String>;
 }
 
 #[async_trait]
-#[allow(non_snake_case)]
 pub trait CommandValidator: Send + Sync {
-  async fn validateCommand(&self, command: &Command) -> Result<(), Vec<String>>;
+  async fn validate_command(&self, command: &Command) -> Result<(), Vec<String>>;
   async fn validateTriggerPhrase(&self, phrase: &TriggerPhrase) -> Result<(), String>;
 }
 
-#[allow(non_snake_case)]
 pub struct CommandExecutionContext {
-  pub appHandle: AppHandle,
+  pub app_handle: AppHandle,
   pub language: Language,
-  pub voiceInput: String,
+  pub voice_input: String,
 }

@@ -8,14 +8,14 @@ pub struct CommandValidatorImpl;
 
 #[async_trait]
 impl CommandValidator for CommandValidatorImpl {
-  async fn validateCommand(&self, command: &Command) -> Result<(), Vec<String>> {
+  async fn validate_command(&self, command: &Command) -> Result<(), Vec<String>> {
     let mut errors = Vec::new();
 
     if command.name.trim().is_empty() {
       errors.push("Command name cannot be empty".to_string());
     }
 
-    if command.triggerPhrases.is_empty() {
+    if command.trigger_phrases.is_empty() {
       errors.push("Command must have at least one trigger phrase".to_string());
     }
 
@@ -23,11 +23,11 @@ impl CommandValidator for CommandValidatorImpl {
       errors.push("Command target cannot be empty".to_string());
     }
 
-    if command.commandType.trim().is_empty() {
+    if command.command_type.trim().is_empty() {
       errors.push("Command type cannot be empty".to_string());
     }
 
-    for phrase in &command.triggerPhrases {
+    for phrase in &command.trigger_phrases {
       if let Err(phraseErrors) = self.validateTriggerPhrase(phrase).await {
         errors.push(format!(
           "Trigger phrase validation failed: {}",

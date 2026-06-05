@@ -13,7 +13,7 @@ fn createProgrammaticCommand(
   Command {
     id: id.to_string(),
     name: name.to_string(),
-    triggerPhrases: vec![
+    trigger_phrases: vec![
       TriggerPhrase {
         language: Language::English,
         phrase: englishPhrase.to_string(),
@@ -24,9 +24,9 @@ fn createProgrammaticCommand(
       },
     ],
     target: target.to_string(),
-    commandType: "programmatic".to_string(),
+    command_type: "programmatic".to_string(),
     enabled: true,
-    isProgrammatic: true,
+    is_programmatic: true,
   }
 }
 
@@ -37,7 +37,7 @@ fn createEmotionCommand(
   russianPhrase: &str,
   target: &str,
 ) -> Command {
-  let mut triggerPhrases = englishPhrases
+  let mut trigger_phrases = englishPhrases
     .into_iter()
     .map(|phrase| TriggerPhrase {
       language: Language::English,
@@ -45,7 +45,7 @@ fn createEmotionCommand(
     })
     .collect::<Vec<_>>();
 
-  triggerPhrases.push(TriggerPhrase {
+  trigger_phrases.push(TriggerPhrase {
     language: Language::Russian,
     phrase: russianPhrase.to_string(),
   });
@@ -53,11 +53,11 @@ fn createEmotionCommand(
   Command {
     id: id.to_string(),
     name: name.to_string(),
-    triggerPhrases,
+    trigger_phrases,
     target: target.to_string(),
-    commandType: "programmatic".to_string(),
+    command_type: "programmatic".to_string(),
     enabled: true,
-    isProgrammatic: true,
+    is_programmatic: true,
   }
 }
 
@@ -71,7 +71,7 @@ fn createMusicCommand(
   Command {
     id: id.to_string(),
     name: name.to_string(),
-    triggerPhrases: vec![
+    trigger_phrases: vec![
       TriggerPhrase {
         language: Language::English,
         phrase: englishPhrase.to_string(),
@@ -82,9 +82,9 @@ fn createMusicCommand(
       },
     ],
     target: target.to_string(),
-    commandType: "music".to_string(),
+    command_type: "music".to_string(),
     enabled: true,
-    isProgrammatic: true,
+    is_programmatic: true,
   }
 }
 

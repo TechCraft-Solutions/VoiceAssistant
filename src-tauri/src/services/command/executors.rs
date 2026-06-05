@@ -12,12 +12,11 @@ use super::types::{CommandExecutionResult, CommandExecutor};
 pub struct OpenCommandExecutor;
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl CommandExecutor for OpenCommandExecutor {
   async fn execute(
     &self,
     command: &Command,
-    _appHandle: &AppHandle,
+    _app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
@@ -41,8 +40,8 @@ impl CommandExecutor for OpenCommandExecutor {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Successfully opened {}: {}", command.name, command.target),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
@@ -50,14 +49,14 @@ impl CommandExecutor for OpenCommandExecutor {
           "Error opening {}: {}. Details: {}",
           command.name, command.target, e
         ),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
     }
   }
 
-  fn canExecute(&self, commandType: &str) -> bool {
-    commandType == "open"
+  fn can_execute(&self, command_type: &str) -> bool {
+    command_type == "open"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
@@ -68,12 +67,11 @@ impl CommandExecutor for OpenCommandExecutor {
 pub struct CloseCommandExecutor;
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl CommandExecutor for CloseCommandExecutor {
   async fn execute(
     &self,
     command: &Command,
-    _appHandle: &AppHandle,
+    _app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
@@ -101,8 +99,8 @@ impl CommandExecutor for CloseCommandExecutor {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Successfully closed {}: {}", command.name, command.target),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
@@ -110,14 +108,14 @@ impl CommandExecutor for CloseCommandExecutor {
           "Error closing {}: {}. Details: {}",
           command.name, command.target, e
         ),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
     }
   }
 
-  fn canExecute(&self, commandType: &str) -> bool {
-    commandType == "close"
+  fn can_execute(&self, command_type: &str) -> bool {
+    command_type == "close"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
@@ -128,12 +126,11 @@ impl CommandExecutor for CloseCommandExecutor {
 pub struct OtherCommandExecutor;
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl CommandExecutor for OtherCommandExecutor {
   async fn execute(
     &self,
     command: &Command,
-    _appHandle: &AppHandle,
+    _app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
@@ -152,8 +149,8 @@ impl CommandExecutor for OtherCommandExecutor {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Successfully executed {}: {}", command.name, command.target),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
@@ -161,14 +158,14 @@ impl CommandExecutor for OtherCommandExecutor {
           "Error executing {}: {}. Details: {}",
           command.name, command.target, e
         ),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
     }
   }
 
-  fn canExecute(&self, commandType: &str) -> bool {
-    commandType == "other"
+  fn can_execute(&self, command_type: &str) -> bool {
+    command_type == "other"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
@@ -179,12 +176,11 @@ impl CommandExecutor for OtherCommandExecutor {
 pub struct ProgrammaticCommandExecutor;
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl CommandExecutor for ProgrammaticCommandExecutor {
   async fn execute(
     &self,
     command: &Command,
-    appHandle: &AppHandle,
+    app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
@@ -199,36 +195,36 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
       | "switch_to_normal_mode"
       | "switch_to_standby" => Ok(()),
       "emotion_happy" => {
-        let state = appHandle.state::<AppState>();
-        let service = state.characterWindowService.lock().await;
-        let result = service.setCharacterEmotion("happy".to_string()).await;
+        let state = app_handle.state::<AppState>();
+        let service = state.character_window_service.lock().await;
+        let result = service.set_character_emotion("happy".to_string()).await;
         if result.status != Status::Success {
           eprintln!("Error setting happy emotion: {}", result.message);
         }
         Ok(())
       }
       "emotion_sad" => {
-        let state = appHandle.state::<AppState>();
-        let service = state.characterWindowService.lock().await;
-        let result = service.setCharacterEmotion("sad".to_string()).await;
+        let state = app_handle.state::<AppState>();
+        let service = state.character_window_service.lock().await;
+        let result = service.set_character_emotion("sad".to_string()).await;
         if result.status != Status::Success {
           eprintln!("Error setting sad emotion: {}", result.message);
         }
         Ok(())
       }
       "emotion_surprised" => {
-        let state = appHandle.state::<AppState>();
-        let service = state.characterWindowService.lock().await;
-        let result = service.setCharacterEmotion("surprised".to_string()).await;
+        let state = app_handle.state::<AppState>();
+        let service = state.character_window_service.lock().await;
+        let result = service.set_character_emotion("surprised".to_string()).await;
         if result.status != Status::Success {
           eprintln!("Error setting surprised emotion: {}", result.message);
         }
         Ok(())
       }
       "emotion_thinking" => {
-        let state = appHandle.state::<AppState>();
-        let service = state.characterWindowService.lock().await;
-        let result = service.setCharacterEmotion("thinking".to_string()).await;
+        let state = app_handle.state::<AppState>();
+        let service = state.character_window_service.lock().await;
+        let result = service.set_character_emotion("thinking".to_string()).await;
         if result.status != Status::Success {
           eprintln!("Error setting thinking emotion: {}", result.message);
         }
@@ -243,20 +239,20 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Programmatic command executed: {}", command.name),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
         message: format!("Programmatic command failed: {}", e),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
     }
   }
 
-  fn canExecute(&self, commandType: &str) -> bool {
-    commandType == "programmatic"
+  fn can_execute(&self, command_type: &str) -> bool {
+    command_type == "programmatic"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
@@ -267,23 +263,22 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
 pub struct MusicCommandExecutor;
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl CommandExecutor for MusicCommandExecutor {
   async fn execute(
     &self,
     command: &Command,
-    appHandle: &AppHandle,
+    app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
     let startTime = std::time::Instant::now();
 
-    let state = appHandle.state::<AppState>();
-    let musicService = state.musicService.lock().await;
-    let searchService = state.searchService.lock().await;
+    let state = app_handle.state::<AppState>();
+    let music_service = state.music_service.lock().await;
+    let search_service = state.search_service.lock().await;
 
     let result = if command.target.starts_with("music_play|") {
       let query = &command.target[11..];
       let _language = if command
-        .triggerPhrases
+        .trigger_phrases
         .iter()
         .any(|p| p.language == Language::Russian)
       {
@@ -292,7 +287,7 @@ impl CommandExecutor for MusicCommandExecutor {
         Language::English
       };
 
-      if let Some(app) = musicService.getPreferredApp() {
+      if let Some(app) = music_service.get_preferred_app() {
         let mut musicQuery = MusicSearchQuery {
           query: query.to_string(),
           songTitle: Some(query.to_string()),
@@ -301,11 +296,11 @@ impl CommandExecutor for MusicCommandExecutor {
         };
 
         if matches!(app.app, crate::services::music::MusicApp::YouTubeMusic) {
-          if let Some(direct_link) = searchService.findYoutubeLink(query).await {
+          if let Some(direct_link) = search_service.find_youtube_link(query).await {
             musicQuery.query = direct_link;
           }
         }
-        musicService.playMusic(&musicQuery, &app)
+        music_service.play_music(&musicQuery, &app)
       } else {
         Err("No music application installed".to_string())
       }
@@ -319,20 +314,20 @@ impl CommandExecutor for MusicCommandExecutor {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Music command executed: {}", command.name),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
         message: format!("Music command failed: {}", e),
-        commandId: command.id.clone(),
-        executionTimeMs: executionTime,
+        command_id: command.id.clone(),
+        execution_time_ms: executionTime,
       }),
     }
   }
 
-  fn canExecute(&self, commandType: &str) -> bool {
-    commandType == "music"
+  fn can_execute(&self, command_type: &str) -> bool {
+    command_type == "music"
   }
 
   fn supportedPlatforms(&self) -> Vec<&'static str> {
