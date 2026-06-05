@@ -27,31 +27,29 @@ struct SpeechResult {
 }
 
 #[derive(Clone)]
-#[allow(non_snake_case)]
 pub struct GoogleSTTService {
   client: Client,
-  apiKey: String,
+  api_key: String,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl GoogleSTTService {
-  pub fn new(apiKey: String, logger: Logger) -> Self {
+  pub fn new(api_key: String, logger: Logger) -> Self {
     GoogleSTTService {
       client: Client::new(),
-      apiKey,
+      api_key,
       logger,
     }
   }
 
-  pub async fn recognizeSpeech(
+  pub async fn recognize_speech(
     &self,
-    audioBytes: &[i16],
+    audio_bytes: &[i16],
     language: &str,
   ) -> Result<String, String> {
     self.logger.debug(&format!(
       "Google STT Service: Starting speech recognition with audio length: {} samples, language: {}",
-      audioBytes.len(),
+      audio_bytes.len(),
       language
     ));
 
@@ -61,7 +59,7 @@ impl GoogleSTTService {
     let bitsPerSample = 16u16;
     let byteRate = (sampleRate * channels as u32 * (bitsPerSample / 8) as u32) as u32;
     let blockAlign = (channels * (bitsPerSample / 8)) as u16;
-    let dataSize = (audioBytes.len() * 2) as u32;
+    let dataSize = (audio_bytes.len() * 2) as u32;
 
     wavData.extend_from_slice(b"RIFF");
     wavData.extend_from_slice(&(36 + dataSize).to_le_bytes());
@@ -77,7 +75,7 @@ impl GoogleSTTService {
     wavData.extend_from_slice(b"data");
     wavData.extend_from_slice(&dataSize.to_le_bytes());
 
-    for &sample in audioBytes {
+    for &sample in audio_bytes {
       wavData.extend_from_slice(&sample.to_le_bytes());
     }
 
@@ -110,7 +108,7 @@ impl GoogleSTTService {
 
     let url = format!(
       "https://speech.googleapis.com/v1/speech:recognize?key={}",
-      self.apiKey
+      self.api_key
     );
 
     self
@@ -180,13 +178,12 @@ impl GoogleSTTService {
 }
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl SttServiceTrait for GoogleSTTService {
-  async fn recognizeSpeech(&self, audioBytes: &[i16], language: &str) -> Result<String, String> {
-    self.recognizeSpeech(audioBytes, language).await
+  async fn recognize_speech(&self, audio_bytes: &[i16], language: &str) -> Result<String, String> {
+    self.recognize_speech(audio_bytes, language).await
   }
 
-  fn getProviderName(&self) -> &'static str {
+  fn get_provider_name(&self) -> &'static str {
     "Google STT"
   }
 }

@@ -41,7 +41,6 @@ pub struct SearchService {
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl SearchService {
   pub fn new(logger: Logger) -> Self {
     SearchService { logger }
@@ -90,7 +89,7 @@ impl SearchService {
     }
   }
 
-  pub async fn findYoutubeLink(&self, query: &str) -> Option<String> {
+  pub async fn find_youtube_link(&self, query: &str) -> Option<String> {
     self.logger.debug(&format!(
       "Search Service: Looking for YouTube link for '{}'",
       query

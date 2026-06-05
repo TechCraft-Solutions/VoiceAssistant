@@ -14,27 +14,25 @@ use crate::traits::stt::SttServiceTrait;
 use vosk::{CompleteResult, Recognizer};
 
 #[cfg(feature = "vosk")]
-#[allow(non_snake_case)]
 pub struct LocalSTTService {
-  voiceConfig: VoiceConfig,
+  voice_config: VoiceConfig,
   logger: Logger,
 }
 
 #[cfg(feature = "vosk")]
-#[allow(non_snake_case)]
 impl LocalSTTService {
   pub fn new(config: VoiceConfig, logger: Logger) -> Result<Self, String> {
-    let _ = config.loadVoskModel(&config.selectedLanguage);
+    let _ = config.load_vosk_model(&config.selected_language);
 
     Ok(LocalSTTService {
-      voiceConfig: config,
+      voice_config: config,
       logger,
     })
   }
 
-  pub async fn recognizeSpeech(
+  pub async fn recognize_speech(
     &self,
-    audioBytes: &[i16],
+    audio_bytes: &[i16],
     language: &str,
   ) -> Result<String, String> {
     let lang = match language {
@@ -43,12 +41,12 @@ impl LocalSTTService {
       _ => Language::English,
     };
 
-    let model = self.voiceConfig.loadVoskModel(&lang)?;
+    let model = self.voice_config.load_vosk_model(&lang)?;
 
     let mut recognizer = Recognizer::new(&model, 16000.0).ok_or("Failed to create recognizer")?;
 
     recognizer
-      .accept_waveform(audioBytes)
+      .accept_waveform(audio_bytes)
       .map_err(|e| format!("Vosk error: {}", e))?;
     let result = recognizer.final_result();
 
@@ -82,13 +80,12 @@ impl LocalSTTService {
 }
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl SttServiceTrait for LocalSTTService {
-  async fn recognizeSpeech(&self, audioBytes: &[i16], language: &str) -> Result<String, String> {
-    self.recognizeSpeech(audioBytes, language).await
+  async fn recognize_speech(&self, audio_bytes: &[i16], language: &str) -> Result<String, String> {
+    self.recognize_speech(audio_bytes, language).await
   }
 
-  fn getProviderName(&self) -> &'static str {
+  fn get_provider_name(&self) -> &'static str {
     "Local (Vosk)"
   }
 }

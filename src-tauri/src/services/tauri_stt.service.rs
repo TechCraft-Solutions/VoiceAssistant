@@ -13,21 +13,19 @@ use crate::helpers::debug_logger::Logger;
 /* traits */
 use crate::traits::stt::SttServiceTrait;
 
-#[allow(non_snake_case)]
 pub struct TauriSttService {
-  pub appHandle: AppHandle,
+  pub app_handle: AppHandle,
   logger: Logger,
   resultTx: mpsc::UnboundedSender<String>,
   resultRx: Arc<Mutex<mpsc::UnboundedReceiver<String>>>,
   deviceName: Option<String>,
 }
 
-#[allow(non_snake_case)]
 impl TauriSttService {
-  pub fn new(appHandle: AppHandle, logger: Logger, deviceName: Option<String>) -> Self {
+  pub fn new(app_handle: AppHandle, logger: Logger, deviceName: Option<String>) -> Self {
     let (tx, rx) = mpsc::unbounded_channel();
     let service = TauriSttService {
-      appHandle: appHandle.clone(),
+      app_handle: app_handle.clone(),
       logger,
       resultTx: tx,
       resultRx: Arc::new(Mutex::new(rx)),
@@ -35,7 +33,7 @@ impl TauriSttService {
     };
 
     let resultTxClone = service.resultTx.clone();
-    appHandle.listen("stt://result", move |event| {
+    app_handle.listen("stt://result", move |event| {
       if let Ok(result) = serde_json::from_str::<RecognitionResult>(event.payload()) {
         if result.is_final && !result.transcript.is_empty() {
           let _ = resultTxClone.send(result.transcript);
@@ -46,8 +44,8 @@ impl TauriSttService {
     service
   }
 
-  pub async fn startRecognitionInternal(
-    appHandle: AppHandle,
+  pub async fn start_recognitionInternal(
+    app_handle: AppHandle,
     _deviceName: Option<String>,
     logger: Logger,
     language: Option<String>,
@@ -60,22 +58,28 @@ impl TauriSttService {
     };
 
     logger.debug("Tauri STT: Starting listening via plugin");
-    appHandle
+    app_handle
       .stt()
       .start_listening(config)
       .map_err(|e| e.to_string())
   }
 
-  pub async fn stopRecognitionInternal(appHandle: AppHandle, logger: Logger) -> Result<(), String> {
+  pub async fn stop_recognitionInternal(
+    app_handle: AppHandle,
+    logger: Logger,
+  ) -> Result<(), String> {
     logger.debug("Tauri STT: Stopping listening via plugin");
-    appHandle.stt().stop_listening().map_err(|e| e.to_string())
+    app_handle.stt().stop_listening().map_err(|e| e.to_string())
   }
 }
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl SttServiceTrait for TauriSttService {
-  async fn recognizeSpeech(&self, _audioBytes: &[i16], _language: &str) -> Result<String, String> {
+  async fn recognize_speech(
+    &self,
+    _audio_bytes: &[i16],
+    _language: &str,
+  ) -> Result<String, String> {
     let mut rx = self.resultRx.lock().unwrap();
     match rx.try_recv() {
       Ok(text) => Ok(text),
@@ -89,8 +93,8 @@ impl SttServiceTrait for TauriSttService {
       "Russian" => "ru-RU",
       _ => "en-US",
     };
-    Self::startRecognitionInternal(
-      self.appHandle.clone(),
+    Self::start_recognitionInternal(
+      self.app_handle.clone(),
       self.deviceName.clone(),
       self.logger.clone(),
       Some(langCode.to_string()),
@@ -99,35 +103,32 @@ impl SttServiceTrait for TauriSttService {
   }
 
   async fn stop(&self) -> Result<(), String> {
-    Self::stopRecognitionInternal(self.appHandle.clone(), self.logger.clone()).await
+    Self::stop_recognitionInternal(self.app_handle.clone(), self.logger.clone()).await
   }
 
-  fn getProviderName(&self) -> &'static str {
+  fn get_provider_name(&self) -> &'static str {
     "Tauri STT"
   }
 }
 
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn startTauriSttRecognition(
-  appHandle: AppHandle,
+pub async fn start_tauri_stt_recognition(
+  app_handle: AppHandle,
   deviceName: Option<String>,
   language: Option<String>,
 ) -> Result<(), String> {
-  let logger = Logger::new(appHandle.clone());
-  TauriSttService::startRecognitionInternal(appHandle, deviceName, logger, language).await
+  let logger = Logger::new(app_handle.clone());
+  TauriSttService::start_recognitionInternal(app_handle, deviceName, logger, language).await
 }
 
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn stopTauriSttRecognition(appHandle: AppHandle) -> Result<(), String> {
-  let logger = Logger::new(appHandle.clone());
-  TauriSttService::stopRecognitionInternal(appHandle, logger).await
+pub async fn stop_tauri_stt_recognition(app_handle: AppHandle) -> Result<(), String> {
+  let logger = Logger::new(app_handle.clone());
+  TauriSttService::stop_recognitionInternal(app_handle, logger).await
 }
 
 #[tauri::command]
-#[allow(non_snake_case)]
-pub async fn getInputDevices() -> Result<Vec<String>, String> {
+pub async fn get_input_devices() -> Result<Vec<String>, String> {
   let mut deviceNames = Vec::new();
 
   for host_id in cpal::available_hosts() {

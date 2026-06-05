@@ -17,16 +17,15 @@ pub struct LocalTtsService {
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl LocalTtsService {
   pub fn new(config: LocalTtsConfig, logger: Logger) -> Self {
     LocalTtsService { config, logger }
   }
 
-  pub async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
-    self.logger.debug(&format!("Local TTS Service: Starting text-to-speech with text length: {} characters, model: {}, output: {}", text.len(), self.config.modelPath, outputPath));
+  pub async fn text_to_speech_file(&mut self, text: &str, output_path: &str) -> Result<(), String> {
+    self.logger.debug(&format!("Local TTS Service: Starting text-to-speech with text length: {} characters, model: {}, output: {}", text.len(), self.config.model_path, output_path));
 
-    if let Some(parent) = std::path::Path::new(outputPath).parent() {
+    if let Some(parent) = std::path::Path::new(output_path).parent() {
       fs::create_dir_all(parent).map_err(|e| {
         self.logger.error(&format!(
           "Local TTS Service: Failed to create output directory: {}",
@@ -39,8 +38,8 @@ impl LocalTtsService {
     let piperCmd = format!(
       "echo '{}' | piper-tts --model '{}' --output_file '{}' 2>&1",
       text.replace("'", "''"),
-      self.config.modelPath.replace("'", "''"),
-      outputPath.replace("'", "''")
+      self.config.model_path.replace("'", "''"),
+      output_path.replace("'", "''")
     );
 
     self.logger.debug(&format!(
@@ -54,7 +53,7 @@ impl LocalTtsService {
       if output.status.success() {
         self.logger.success(&format!(
           "Local TTS Service: Successfully generated speech file with Piper at: {}",
-          outputPath
+          output_path
         ));
         return Ok(());
       } else {
@@ -72,7 +71,7 @@ impl LocalTtsService {
 
     let espeakCmd = format!(
       "espeak-ng -v en-us -s 120 -w '{}' '{}'",
-      outputPath.replace("'", "''"),
+      output_path.replace("'", "''"),
       text.replace("'", "''")
     );
 
@@ -97,7 +96,7 @@ impl LocalTtsService {
     if espeakOutput.status.success() {
       self.logger.success(&format!(
         "Local TTS Service: Successfully generated speech file with espeak-ng at: {}",
-        outputPath
+        output_path
       ));
       Ok(())
     } else {
@@ -111,13 +110,12 @@ impl LocalTtsService {
 }
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl TtsServiceTrait for LocalTtsService {
-  async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
-    self.textToSpeechFile(text, outputPath).await
+  async fn text_to_speech_file(&mut self, text: &str, output_path: &str) -> Result<(), String> {
+    self.text_to_speech_file(text, output_path).await
   }
 
-  fn getProviderName(&self) -> &'static str {
+  fn get_provider_name(&self) -> &'static str {
     "Local TTS"
   }
 }

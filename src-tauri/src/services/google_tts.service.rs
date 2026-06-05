@@ -19,7 +19,6 @@ pub struct GoogleTtsService {
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl GoogleTtsService {
   pub fn new(config: GoogleTtsConfig, logger: Logger) -> Self {
     GoogleTtsService {
@@ -49,14 +48,14 @@ impl GoogleTtsService {
     header
   }
 
-  pub async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
+  pub async fn text_to_speech_file(&mut self, text: &str, output_path: &str) -> Result<(), String> {
     self.logger.debug(&format!(
       "Google TTS Service: Starting text-to-speech with text length: {} characters, output: {}",
       text.len(),
-      outputPath
+      output_path
     ));
 
-    if let Some(parent) = std::path::Path::new(outputPath).parent() {
+    if let Some(parent) = std::path::Path::new(output_path).parent() {
       fs::create_dir_all(parent).map_err(|e| {
         self.logger.error(&format!(
           "Google TTS Service: Failed to create output directory: {}",
@@ -86,8 +85,8 @@ impl GoogleTtsService {
         "generationConfig": {
           "responseModalities": ["audio"],
           "speechConfig": {
-            "voiceConfig": {
-              "prebuilt_voiceConfig": {
+            "voice_config": {
+              "prebuilt_voice_config": {
                 "voiceName": "Kore"
               }
             }
@@ -105,7 +104,7 @@ impl GoogleTtsService {
       let resp = self
         .client
         .post(&apiUrl)
-        .query(&[("key", &self.config.apiKey)])
+        .query(&[("key", &self.config.api_key)])
         .json(&requestBody)
         .send()
         .await
@@ -194,7 +193,7 @@ impl GoogleTtsService {
     let mut wavData = Self::createWavHeader(pcmData.len() as u32);
     wavData.extend_from_slice(&pcmData);
 
-    fs::write(outputPath, wavData).map_err(|e| {
+    fs::write(output_path, wavData).map_err(|e| {
       self.logger.error(&format!(
         "Google TTS Service: Failed to write WAV file: {}",
         e
@@ -204,20 +203,19 @@ impl GoogleTtsService {
 
     self.logger.success(&format!(
       "Google TTS Service: Successfully generated speech file at: {}",
-      outputPath
+      output_path
     ));
     Ok(())
   }
 }
 
 #[async_trait]
-#[allow(non_snake_case)]
 impl TtsServiceTrait for GoogleTtsService {
-  async fn textToSpeechFile(&mut self, text: &str, outputPath: &str) -> Result<(), String> {
-    self.textToSpeechFile(text, outputPath).await
+  async fn text_to_speech_file(&mut self, text: &str, output_path: &str) -> Result<(), String> {
+    self.text_to_speech_file(text, output_path).await
   }
 
-  fn getProviderName(&self) -> &'static str {
+  fn get_provider_name(&self) -> &'static str {
     "Google TTS"
   }
 }

@@ -12,30 +12,28 @@ use crate::helpers::debug_logger::Logger;
 /* models */
 use crate::models::response::{Response, Status};
 
-#[allow(non_snake_case)]
 pub struct CharacterWindowService {
-  appHandle: AppHandle,
+  app_handle: AppHandle,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl CharacterWindowService {
-  pub fn new(appHandle: AppHandle, logger: Logger) -> Self {
-    Self { appHandle, logger }
+  pub fn new(app_handle: AppHandle, logger: Logger) -> Self {
+    Self { app_handle, logger }
   }
 
   #[cfg(desktop)]
-  pub async fn createCharacterWindow(&self) -> Response {
+  pub async fn create_character_window(&self) -> Response {
     self
       .logger
       .debug("Service: Attempting to create character window");
 
-    if self.appHandle.get_webview_window("character").is_some() {
+    if self.app_handle.get_webview_window("character").is_some() {
       self.logger.warn("Service: Character window already exists");
       return Response::error("Character window already exists".to_string());
     }
 
-    match self.buildCharacterWindow().await {
+    match self.build_character_window().await {
       Ok(_) => {
         self
           .logger
@@ -56,12 +54,12 @@ impl CharacterWindowService {
   }
 
   #[cfg(mobile)]
-  pub async fn createCharacterWindow(&self) -> Response {
+  pub async fn create_character_window(&self) -> Response {
     self
       .logger
       .debug("Service: Character window enabled on mobile - emitting state change");
 
-    let _ = self.appHandle.emit("character-window-state-changed", true);
+    let _ = self.app_handle.emit("character-window-state-changed", true);
 
     Response::success(
       "Character window state updated on mobile".to_string(),
@@ -70,28 +68,28 @@ impl CharacterWindowService {
   }
 
   #[cfg(desktop)]
-  async fn buildCharacterWindow(&self) -> Result<(), Box<dyn std::error::Error>> {
-    let characterWindow = WebviewWindowBuilder::new(
-      &self.appHandle,
+  async fn build_character_window(&self) -> Result<(), Box<dyn std::error::Error>> {
+    let character_window = WebviewWindowBuilder::new(
+      &self.app_handle,
       "character",
       tauri::WebviewUrl::App("/character".into()),
     )
     .build()?;
 
-    characterWindow.set_title("Character Window")?;
+    character_window.set_title("Character Window")?;
 
-    let appState: tauri::State<'_, AppState> = self.appHandle.state();
-    let mut subwindows = appState.characterWindow.lock().await;
+    let app_state: tauri::State<'_, AppState> = self.app_handle.state();
+    let mut subwindows = app_state.character_window.lock().await;
     subwindows.insert("character".to_string());
 
-    self.setupCharacterWindowCloseHandler(characterWindow.clone());
+    self.setup_character_window_close_handler(character_window.clone());
 
-    let settingsController = appState.settingsController.lock().await;
-    let settingsResponse = settingsController.loadSettings().await;
-    if settingsResponse.status == Status::Success {
+    let settings_controller = app_state.settings_controller.lock().await;
+    let settings_response = settings_controller.load_settings().await;
+    if settings_response.status == Status::Success {
       self.logger.debug(&format!(
         "Character window created with theme: {}",
-        settingsResponse.data.currentTheme
+        settings_response.data.current_theme
       ));
     }
 
@@ -99,34 +97,34 @@ impl CharacterWindowService {
   }
 
   #[cfg(desktop)]
-  fn setupCharacterWindowCloseHandler(&self, characterWindow: WebviewWindow) {
-    let appHandleClone = self.appHandle.clone();
-    let loggerClone = self.logger.clone();
+  fn setup_character_window_close_handler(&self, character_window: WebviewWindow) {
+    let app_handle_clone = self.app_handle.clone();
+    let logger_clone = self.logger.clone();
 
-    characterWindow.on_window_event(move |event| {
+    character_window.on_window_event(move |event| {
       if let tauri::WindowEvent::CloseRequested { .. } = event {
-        let appHandleClone = appHandleClone.clone();
-        let loggerClone = loggerClone.clone();
+        let app_handle_clone = app_handle_clone.clone();
+        let logger_clone = logger_clone.clone();
 
         tauri::async_runtime::spawn(async move {
-          let appState: tauri::State<'_, AppState> = appHandleClone.state();
-          let mut characterWindow = appState.characterWindow.lock().await;
-          characterWindow.remove("character");
+          let app_state: tauri::State<'_, AppState> = app_handle_clone.state();
+          let mut character_window = app_state.character_window.lock().await;
+          character_window.remove("character");
 
-          let settingsController = appState.settingsController.lock().await;
-          let settingsResponse = settingsController.loadSettings().await;
+          let settings_controller = app_state.settings_controller.lock().await;
+          let settings_response = settings_controller.load_settings().await;
 
-          if settingsResponse.status == Status::Success {
-            let mut settings = settingsResponse.data;
-            settings.characterWindowEnabled = false;
+          if settings_response.status == Status::Success {
+            let mut settings = settings_response.data;
+            settings.character_window_enabled = false;
 
-            let saveResult = settingsController.saveSettings(settings.clone()).await;
+            let save_result = settings_controller.save_settings(settings.clone()).await;
 
-            if saveResult.status == Status::Success {
-              loggerClone.info("Service: Character window closed - settings updated");
-              let _ = appHandleClone.emit("character-window-state-changed", false);
+            if save_result.status == Status::Success {
+              logger_clone.info("Service: Character window closed - settings updated");
+              let _ = app_handle_clone.emit("character-window-state-changed", false);
             } else {
-              loggerClone.error("Service: Character window closed - failed to update settings");
+              logger_clone.error("Service: Character window closed - failed to update settings");
             }
           }
         });
@@ -135,13 +133,13 @@ impl CharacterWindowService {
   }
 
   #[cfg(desktop)]
-  pub async fn closeCharacterWindow(&self) -> Response {
+  pub async fn close_character_window(&self) -> Response {
     self
       .logger
       .debug("Service: Attempting to close character window");
 
-    if let Some(characterWindow) = self.appHandle.get_webview_window("character") {
-      match characterWindow.destroy() {
+    if let Some(character_window) = self.app_handle.get_webview_window("character") {
+      match character_window.destroy() {
         Ok(_) => {
           self
             .logger
@@ -167,12 +165,14 @@ impl CharacterWindowService {
   }
 
   #[cfg(mobile)]
-  pub async fn closeCharacterWindow(&self) -> Response {
+  pub async fn close_character_window(&self) -> Response {
     self
       .logger
       .debug("Service: Character window disabled on mobile - emitting state change");
 
-    let _ = self.appHandle.emit("character-window-state-changed", false);
+    let _ = self
+      .app_handle
+      .emit("character-window-state-changed", false);
 
     Response::success(
       "Character window state updated on mobile".to_string(),
@@ -180,7 +180,7 @@ impl CharacterWindowService {
     )
   }
 
-  pub async fn setCharacterEmotion(&self, emotion: String) -> Response {
+  pub async fn set_character_emotion(&self, emotion: String) -> Response {
     #[cfg(desktop)]
     {
       self.logger.debug(&format!(
@@ -188,7 +188,7 @@ impl CharacterWindowService {
         emotion
       ));
 
-      if let Some(characterWindow) = self.appHandle.get_webview_window("character") {
+      if let Some(character_window) = self.app_handle.get_webview_window("character") {
         let script = format!(
           r#"
           if (window.setCharacterEmotion) {{
@@ -197,7 +197,7 @@ impl CharacterWindowService {
           emotion
         );
 
-        match characterWindow.eval(&script) {
+        match character_window.eval(&script) {
           Ok(_) => {
             self
               .logger

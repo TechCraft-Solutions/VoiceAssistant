@@ -9,14 +9,12 @@ use crate::models::voice_config::VoiceConfig;
 use crate::services::voice::VoiceState;
 
 #[async_trait::async_trait]
-#[allow(non_snake_case)]
 pub trait AudioProcessor: Send + Sync {
   async fn processAudioChunk(&mut self, audioData: &[i16]) -> Result<Option<Vec<i16>>, String>;
   fn reset(&mut self);
 }
 
 #[derive(Clone)]
-#[allow(non_snake_case)]
 pub struct ContinuousSpeechProcessor {
   audioBuffer: Vec<i16>,
   minAudioLength: usize,
@@ -26,7 +24,6 @@ pub struct ContinuousSpeechProcessor {
   isApplicationOnly: bool,
 }
 
-#[allow(non_snake_case)]
 impl ContinuousSpeechProcessor {
   pub fn new(sampleRate: u32, isCommandMode: bool) -> Self {
     Self::newWithSource(sampleRate, isCommandMode, false)
@@ -107,7 +104,6 @@ impl ContinuousSpeechProcessor {
 }
 
 #[async_trait::async_trait]
-#[allow(non_snake_case)]
 impl AudioProcessor for ContinuousSpeechProcessor {
   async fn processAudioChunk(&mut self, audioData: &[i16]) -> Result<Option<Vec<i16>>, String> {
     if let Some(processedAudio) = self.addAudioChunk(audioData) {
@@ -126,7 +122,6 @@ impl AudioProcessor for ContinuousSpeechProcessor {
   }
 }
 
-#[allow(non_snake_case)]
 pub fn normalizeAudioChunk(audioData: &[i16]) -> Vec<i16> {
   if audioData.is_empty() {
     return Vec::new();
@@ -154,7 +149,6 @@ pub fn normalizeAudioChunk(audioData: &[i16]) -> Vec<i16> {
   normalized
 }
 
-#[allow(non_snake_case)]
 pub fn resampleAudioChunk(audioData: &[i16], inputSampleRate: u32) -> Vec<i16> {
   if inputSampleRate == 16000 {
     return audioData.to_vec();
@@ -178,17 +172,16 @@ pub fn resampleAudioChunk(audioData: &[i16], inputSampleRate: u32) -> Vec<i16> {
   resampled
 }
 
-#[allow(non_snake_case)]
 pub fn updateStateTimeout(
   state: &mut VoiceState,
   config: &VoiceConfig,
-  appHandle: &tauri::AppHandle,
+  app_handle: &tauri::AppHandle,
 ) -> Result<(), String> {
   match state {
     VoiceState::WaitingCommand(start) => {
-      if start.elapsed() > Duration::from_secs(config.listeningTimeoutSeconds) {
+      if start.elapsed() > Duration::from_secs(config.listening_timeout_seconds) {
         *state = VoiceState::Standby;
-        let _ = appHandle.emit("CommandTimeout", serde_json::json!({}));
+        let _ = app_handle.emit("CommandTimeout", serde_json::json!({}));
       }
     }
     _ => {}

@@ -7,40 +7,38 @@ use crate::helpers::debug_logger::Logger;
 /* traits */
 use crate::traits::ai::AiServiceFactory;
 
-#[allow(non_snake_case)]
 pub struct AiService {
   config: AiConfig,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl AiService {
   pub fn new(config: AiConfig, logger: Logger) -> Self {
     AiService { config, logger }
   }
 
-  pub async fn generateText(&mut self, prompt: &str) -> Response {
+  pub async fn generate_text(&mut self, prompt: &str) -> Response {
     self.logger.debug(&format!(
       "AI Service: Starting text generation with prompt length: {} characters",
       prompt.len()
     ));
 
-    if let Some(service) = self.config.createService(self.logger.clone()) {
-      let providerName = service.getProviderName();
+    if let Some(service) = self.config.create_service(self.logger.clone()) {
+      let provider_name = service.get_provider_name();
 
-      match service.generateText(prompt).await {
+      match service.generate_text(prompt).await {
         Ok(text) => {
           self.logger.success(&format!(
             "AI Service: Successfully generated {} characters of text using {}",
             text.len(),
-            providerName
+            provider_name
           ));
 
           Response::success(
             format!(
               "Successfully generated {} characters of text using {}.",
               text.len(),
-              providerName
+              provider_name
             ),
             serde_json::to_value(text).unwrap(),
           )
@@ -48,12 +46,12 @@ impl AiService {
         Err(e) => {
           self.logger.error(&format!(
             "AI Service: Failed to generate text with {}: {}",
-            providerName, e
+            provider_name, e
           ));
 
           Response::error(format!(
             "Failed to generate text with {}: {}",
-            providerName, e
+            provider_name, e
           ))
         }
       }
@@ -63,21 +61,21 @@ impl AiService {
     }
   }
 
-  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+  pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "AI Service: Updating configuration from settings, selected AI: {}",
-      settings.selectedAI
+      settings.selected_ai
     ));
 
-    self.config.setFromSettings(settings);
+    self.config.set_from_settings(settings);
 
     self.logger.success(&format!(
       "AI Service: Configuration updated successfully, new provider: {}",
-      settings.selectedAI
+      settings.selected_ai
     ));
   }
 
-  pub fn getAiConfig(&self) -> &AiConfig {
+  pub fn get_ai_config(&self) -> &AiConfig {
     &self.config
   }
 }

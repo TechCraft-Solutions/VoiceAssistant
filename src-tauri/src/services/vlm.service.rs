@@ -11,37 +11,35 @@ use crate::traits::vlm::VlmServiceFactory;
 /* helpers */
 use crate::helpers::debug_logger::Logger;
 
-#[allow(non_snake_case)]
 pub struct VlmService {
   config: VlmConfig,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl VlmService {
   pub fn new(config: VlmConfig, logger: Logger) -> Self {
     VlmService { config, logger }
   }
 
-  pub async fn generateWithImage(&mut self, prompt: &str, imageData: &str) -> Response<String> {
+  pub async fn generate_with_image(&mut self, prompt: &str, image_data: &str) -> Response<String> {
     self.logger.debug(&format!("VLM Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
-      prompt.len(), imageData.len()));
+      prompt.len(), image_data.len()));
 
-    if let Some(service) = self.config.createService(self.logger.clone()) {
-      let providerName = service.getProviderName();
+    if let Some(service) = self.config.create_service(self.logger.clone()) {
+      let provider_name = service.get_provider_name();
 
-      match service.generateWithImage(prompt, imageData).await {
+      match service.generate_with_image(prompt, image_data).await {
         Ok(text) => {
           self.logger.success(&format!(
             "VLM Service: Successfully generated {} characters of text using {}.",
             text.len(),
-            providerName
+            provider_name
           ));
           Response::success(
             format!(
               "Successfully generated {} characters of text using {}.",
               text.len(),
-              providerName
+              provider_name
             ),
             text,
           )
@@ -49,12 +47,12 @@ impl VlmService {
         Err(e) => {
           self.logger.error(&format!(
             "VLM Service: Failed to generate text with {}: {}",
-            providerName, e
+            provider_name, e
           ));
           Response::new(
             Status::Error,
-            format!("Failed to generate text with {}: {}", providerName, e),
-            format!("Failed to generate text with {}: {}", providerName, e),
+            format!("Failed to generate text with {}: {}", provider_name, e),
+            format!("Failed to generate text with {}: {}", provider_name, e),
           )
         }
       }
@@ -68,17 +66,17 @@ impl VlmService {
     }
   }
 
-  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
+  pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "VLM Service: Updating configuration from settings, selected VLM: {}",
-      settings.selectedVlm
+      settings.selected_vlm
     ));
 
-    self.config.setFromSettings(settings);
+    self.config.set_from_settings(settings);
 
     self.logger.success(&format!(
       "VLM Service: Configuration updated successfully, new provider: {}",
-      settings.selectedVlm
+      settings.selected_vlm
     ));
   }
 

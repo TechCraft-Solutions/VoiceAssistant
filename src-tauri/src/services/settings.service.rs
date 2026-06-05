@@ -1,6 +1,8 @@
 /* sys lib */
+use futures::StreamExt;
 use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
+use tokio::io::AsyncWriteExt;
 use tokio::sync::Mutex as TokioMutex;
 
 /* models */
@@ -10,147 +12,168 @@ use crate::models::{
 };
 
 /* services */
-use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
+use crate::services::{
+  ai::AiService, base_crud_service::BaseCrudService, tts::TtsService, vlm::VlmService,
+  voice::VoiceService,
+};
 
 /* handlers */
 use crate::services::settings_handler::{build_settings_registry, HandlerServices};
 
 /* helpers */
-use crate::helpers::{debug_logger::Logger, file::FileHelper};
+use crate::helpers::debug_logger::Logger;
 
-#[allow(non_snake_case)]
 pub struct SettingsService {
-  appHandle: AppHandle,
-  voiceService: Arc<tokio::sync::Mutex<VoiceService>>,
-  ttsService: Arc<TokioMutex<TtsService>>,
-  aiService: Arc<TokioMutex<AiService>>,
-  vlmService: Arc<TokioMutex<VlmService>>,
-  sharedSettings: Arc<TokioMutex<SettingsModel>>,
+  app_handle: AppHandle,
+  voice_service: Arc<tokio::sync::Mutex<VoiceService>>,
+  tts_service: Arc<TokioMutex<TtsService>>,
+  ai_service: Arc<TokioMutex<AiService>>,
+  vlm_service: Arc<TokioMutex<VlmService>>,
+  shared_settings: Arc<TokioMutex<SettingsModel>>,
+  base_crud_service: Arc<BaseCrudService>,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl SettingsService {
   pub fn new(
-    appHandle: AppHandle,
-    voiceService: Arc<tokio::sync::Mutex<VoiceService>>,
-    ttsService: Arc<TokioMutex<TtsService>>,
-    aiService: Arc<TokioMutex<AiService>>,
-    vlmService: Arc<TokioMutex<VlmService>>,
-    sharedSettings: Arc<TokioMutex<SettingsModel>>,
+    app_handle: AppHandle,
+    voice_service: Arc<tokio::sync::Mutex<VoiceService>>,
+    tts_service: Arc<TokioMutex<TtsService>>,
+    ai_service: Arc<TokioMutex<AiService>>,
+    vlm_service: Arc<TokioMutex<VlmService>>,
+    shared_settings: Arc<TokioMutex<SettingsModel>>,
+    base_crud_service: Arc<BaseCrudService>,
     logger: Logger,
   ) -> Self {
     Self {
-      appHandle,
-      voiceService,
-      ttsService,
-      aiService,
-      vlmService,
-      sharedSettings,
+      app_handle,
+      voice_service,
+      tts_service,
+      ai_service,
+      vlm_service,
+      shared_settings,
+      base_crud_service,
       logger: logger,
     }
   }
 
-  pub async fn loadSettings(&self) -> Response<SettingsModel> {
+  pub async fn load_settings(&self) -> Response<SettingsModel> {
     self
       .logger
-      .debug("Service: Starting to load settings from file system");
+      .debug("Service: Starting to load settings from database");
 
-    let settings = FileHelper::loadSettingsFromFile(&self.appHandle).unwrap_or_default();
+    let settings = self
+      .base_crud_service
+      .get_settings()
+      .await
+      .unwrap_or_else(|e| {
+        self.logger.error(&format!(
+          "Service: Failed to load settings from database: {}",
+          e
+        ));
+        None
+      })
+      .map(|entity| {
+        let model: SettingsModel = entity.into();
+        self.logger.debug(&format!(
+          "Service: Loaded settings from database with theme: {}",
+          model.current_theme
+        ));
+        model
+      })
+      .unwrap_or_else(|| {
+        self
+          .logger
+          .debug("Service: No settings found in database, using defaults");
+        SettingsModel::default()
+      });
 
-    self.logger.debug(&format!(
-      "Service: Loaded settings from file with theme: {}",
-      settings.currentTheme
-    ));
-
-    let mut sharedSettingsLock = self.sharedSettings.lock().await;
-    *sharedSettingsLock = settings.clone();
+    let mut shared_settingsLock = self.shared_settings.lock().await;
+    *shared_settingsLock = settings.clone();
 
     self.logger.success(&format!(
       "Service: Settings loaded successfully and stored in shared memory with theme: {}",
-      settings.currentTheme
+      settings.current_theme
     ));
 
     let response = Response::success("Settings loaded successfully".to_string(), settings);
     let _ = self
-      .appHandle
+      .app_handle
       .emit("ResponseNotification", response.clone());
     response
   }
 
-  pub async fn saveSettings(&self, settings: SettingsModel) -> Response<()> {
+  pub async fn save_settings(&self, settings: SettingsModel) -> Response<()> {
     self.logger.debug(&format!(
       "Service: Starting to save settings with theme: {}",
-      settings.currentTheme
+      settings.current_theme
     ));
 
-    let currentSettings = {
-      let guard = self.sharedSettings.lock().await;
+    let current_settings = {
+      let guard = self.shared_settings.lock().await;
       guard.clone()
     };
 
-    match FileHelper::saveSettingsToFile(&self.appHandle, &settings) {
-      Ok(()) => {
-        self
-          .logger
-          .debug("Service: Settings saved to file system successfully");
-
-        let mut sharedSettingsLock = self.sharedSettings.lock().await;
-        *sharedSettingsLock = settings.clone();
-        drop(sharedSettingsLock);
-
-        self
-          .logger
-          .debug("Service: Updating services with new settings");
-
-        self.updateServices(&settings, &currentSettings);
-
-        self.logger.success(&format!(
-          "Service: Settings saved successfully with theme: {} and all services updated",
-          settings.currentTheme
-        ));
-
-        let _ = self.appHandle.emit("settings-changed", settings.clone());
-
-        let response = Response::success("Settings saved successfully".to_string(), ());
-        let _ = self
-          .appHandle
-          .emit("ResponseNotification", response.clone());
-        response
-      }
-      Err(e) => {
-        self.logger.error(&format!(
-          "Service: Failed to save settings to file system: {}",
-          e
-        ));
-        let response = Response::new(Status::Error, format!("Failed to save settings: {}", e), ());
-        let _ = self
-          .appHandle
-          .emit("ResponseNotification", response.clone());
-        response
-      }
+    let entity: crate::entities::settings_entity::SettingsEntity = settings.clone().into();
+    if let Err(e) = self.base_crud_service.save_settings(entity).await {
+      self.logger.error(&format!(
+        "Service: Failed to save settings to database: {}",
+        e
+      ));
+      let response = Response::new(Status::Error, format!("Failed to save settings: {}", e), ());
+      let _ = self
+        .app_handle
+        .emit("ResponseNotification", response.clone());
+      return response;
     }
+
+    self
+      .logger
+      .debug("Service: Settings saved to database successfully");
+
+    let mut shared_settingsLock = self.shared_settings.lock().await;
+    *shared_settingsLock = settings.clone();
+    drop(shared_settingsLock);
+
+    self
+      .logger
+      .debug("Service: Updating services with new settings");
+
+    self.update_services(&settings, &current_settings);
+
+    self.logger.success(&format!(
+      "Service: Settings saved successfully with theme: {} and all services updated",
+      settings.current_theme
+    ));
+
+    let _ = self.app_handle.emit("settings-changed", settings.clone());
+
+    let response = Response::success("Settings saved successfully".to_string(), ());
+    let _ = self
+      .app_handle
+      .emit("ResponseNotification", response.clone());
+    response
   }
 
-  pub fn updateServices(&self, settings: &SettingsModel, currentSettings: &SettingsModel) {
+  pub fn update_services(&self, settings: &SettingsModel, current_settings: &SettingsModel) {
     let services = HandlerServices {
-      voice_service: self.voiceService.clone(),
-      tts_service: self.ttsService.clone(),
-      ai_service: self.aiService.clone(),
-      vlm_service: self.vlmService.clone(),
-      app_handle: self.appHandle.clone(),
+      voice_service: self.voice_service.clone(),
+      tts_service: self.tts_service.clone(),
+      ai_service: self.ai_service.clone(),
+      vlm_service: self.vlm_service.clone(),
+      app_handle: self.app_handle.clone(),
     };
     let registry = build_settings_registry(services, self.logger.clone());
-    let keys = settings.getKeys();
+    let keys = settings.get_keys();
 
     for key in &keys {
-      let valueChanged = self.detect_change(key, settings, currentSettings);
-      if valueChanged {
+      let value_changed = self.detect_change(key, settings, current_settings);
+      if value_changed {
         self
           .logger
           .info(&format!("Service: Detected change in {} setting", key));
       }
-      registry.handle(key, settings, currentSettings, self.logger.clone());
+      registry.handle(key, settings, current_settings, self.logger.clone());
     }
   }
 
@@ -158,36 +181,187 @@ impl SettingsService {
     &self,
     key: &str,
     settings: &SettingsModel,
-    currentSettings: &SettingsModel,
+    current_settings: &SettingsModel,
   ) -> bool {
     match key {
-      "currentTheme" => settings.currentTheme != currentSettings.currentTheme,
-      "selectedAI" => settings.selectedAI != currentSettings.selectedAI,
-      "selectedVlm" => settings.selectedVlm != currentSettings.selectedVlm,
-      "selectedTTS" => settings.selectedTTS != currentSettings.selectedTTS,
-      "selectedSTT" => settings.selectedSTT != currentSettings.selectedSTT,
-      "selectedVoiceLanguage" => {
-        settings.selectedVoiceLanguage != currentSettings.selectedVoiceLanguage
+      "current_theme" => settings.current_theme != current_settings.current_theme,
+      "selected_ai" => settings.selected_ai != current_settings.selected_ai,
+      "selected_vlm" => settings.selected_vlm != current_settings.selected_vlm,
+      "selected_tts" => settings.selected_tts != current_settings.selected_tts,
+      "selected_stt" => settings.selected_stt != current_settings.selected_stt,
+      "selected_voice_language" => {
+        settings.selected_voice_language != current_settings.selected_voice_language
       }
-      "openAiApiKey" => settings.openAiApiKey != currentSettings.openAiApiKey,
-      "googleGeminiApiKey" => settings.googleGeminiApiKey != currentSettings.googleGeminiApiKey,
-      "anthropicApiKey" => settings.anthropicApiKey != currentSettings.anthropicApiKey,
-      "grokApiKey" => settings.grokApiKey != currentSettings.grokApiKey,
-      "deepseekApiKey" => settings.deepseekApiKey != currentSettings.deepseekApiKey,
-      "qwenApiKey" => settings.qwenApiKey != currentSettings.qwenApiKey,
-      "lmStudioAddress" => settings.lmStudioAddress != currentSettings.lmStudioAddress,
-      "vlmLmStudioAddress" => settings.vlmLmStudioAddress != currentSettings.vlmLmStudioAddress,
-      "ollamaAddress" => settings.ollamaAddress != currentSettings.ollamaAddress,
-      "selectedOllamaModel" => settings.selectedOllamaModel != currentSettings.selectedOllamaModel,
-      "localTtsAddress" => settings.localTtsAddress != currentSettings.localTtsAddress,
-      "localSttModels" => settings.localSttModels != currentSettings.localSttModels,
-      "wakeWord" => settings.wakeWord != currentSettings.wakeWord,
-      "listeningTimeoutSeconds" => {
-        settings.listeningTimeoutSeconds != currentSettings.listeningTimeoutSeconds
+      "open_ai_api_key" => settings.open_ai_api_key != current_settings.open_ai_api_key,
+      "google_gemini_api_key" => {
+        settings.google_gemini_api_key != current_settings.google_gemini_api_key
       }
-      "listenToAppAudio" => settings.listenToAppAudio != currentSettings.listenToAppAudio,
-      "debugWindowEnabled" => settings.debugWindowEnabled != currentSettings.debugWindowEnabled,
+      "anthropic_api_key" => settings.anthropic_api_key != current_settings.anthropic_api_key,
+      "grok_api_key" => settings.grok_api_key != current_settings.grok_api_key,
+      "deepseek_api_key" => settings.deepseek_api_key != current_settings.deepseek_api_key,
+      "qwen_api_key" => settings.qwen_api_key != current_settings.qwen_api_key,
+      "lm_studio_address" => settings.lm_studio_address != current_settings.lm_studio_address,
+      "vlm_lm_studio_address" => {
+        settings.vlm_lm_studio_address != current_settings.vlm_lm_studio_address
+      }
+      "ollama_address" => settings.ollama_address != current_settings.ollama_address,
+      "selected_ollama_model" => {
+        settings.selected_ollama_model != current_settings.selected_ollama_model
+      }
+      "local_tts_address" => settings.local_tts_address != current_settings.local_tts_address,
+      "local_stt_models" => settings.local_stt_models != current_settings.local_stt_models,
+      "wake_word" => settings.wake_word != current_settings.wake_word,
+      "listening_timeout_seconds" => {
+        settings.listening_timeout_seconds != current_settings.listening_timeout_seconds
+      }
+      "listen_to_app_audio" => settings.listen_to_app_audio != current_settings.listen_to_app_audio,
+      "debug_window_enabled" => {
+        settings.debug_window_enabled != current_settings.debug_window_enabled
+      }
       _ => true,
     }
+  }
+
+  pub async fn get_vosk_model_status(&self) -> std::collections::HashMap<String, String> {
+    let mut status = std::collections::HashMap::new();
+
+    let settings = self.shared_settings.lock().await;
+
+    let check_model_exists = |path: &str| -> bool {
+      if path.is_empty() {
+        return false;
+      }
+      let model_path = std::path::Path::new(path);
+      model_path.exists() && model_path.is_dir()
+    };
+
+    for model in &settings.local_stt_models {
+      let model_status = if check_model_exists(&model.path) {
+        "ready"
+      } else {
+        "not_found"
+      };
+      status.insert(model.language.to_lowercase(), model_status.to_string());
+    }
+
+    if !status.contains_key("english") {
+      status.insert("english".to_string(), "not_found".to_string());
+    }
+    if !status.contains_key("russian") {
+      status.insert("russian".to_string(), "not_found".to_string());
+    }
+
+    status
+  }
+
+  pub async fn download_vosk_model(
+    &self,
+    language: String,
+    target_path: String,
+  ) -> Result<(), String> {
+    let model_url = match language.to_lowercase().as_str() {
+      "english" => "https://alphacephei.com/vosk/models/vosk-model-en-us-0.5.zip",
+      "russian" => "https://alphacephei.com/vosk/models/vosk-model-ru-0.5.zip",
+      _ => return Err(format!("Unsupported language: {}", language)),
+    };
+
+    let target_dir = std::path::Path::new(&target_path);
+    if !target_dir.exists() {
+      std::fs::create_dir_all(target_dir)
+        .map_err(|e| format!("Failed to create target directory: {}", e))?;
+    }
+
+    let zip_path = target_dir.join(format!("vosk-model-{}.zip", language.to_lowercase()));
+
+    self.logger.debug(&format!(
+      "Downloading Vosk model from {} to {:?}",
+      model_url, zip_path
+    ));
+
+    let response = reqwest::get(model_url)
+      .await
+      .map_err(|e| format!("Failed to download model: {}", e))?;
+
+    let mut stream = response.bytes_stream();
+
+    let mut file = tokio::fs::File::create(&zip_path)
+      .await
+      .map_err(|e| format!("Failed to create zip file: {}", e))?;
+
+    while let Some(chunk) = stream.next().await {
+      let chunk = chunk.map_err(|e| format!("Download error: {}", e))?;
+      file
+        .write_all(&chunk)
+        .await
+        .map_err(|e| format!("Failed to write to zip file: {}", e))?;
+    }
+
+    self.logger.debug("Download complete, extracting model...");
+
+    let zip_file =
+      std::fs::File::open(&zip_path).map_err(|e| format!("Failed to open zip file: {}", e))?;
+    let mut archive =
+      zip::ZipArchive::new(zip_file).map_err(|e| format!("Failed to read zip archive: {}", e))?;
+
+    archive
+      .extract(target_dir)
+      .map_err(|e| format!("Failed to extract model: {}", e))?;
+
+    std::fs::remove_file(&zip_path).map_err(|e| format!("Failed to remove zip file: {}", e))?;
+
+    self.logger.success(&format!(
+      "Vosk model for {} downloaded and extracted to {}",
+      language, target_path
+    ));
+
+    let model_folder_name = match language.to_lowercase().as_str() {
+      "english" => "vosk-model-en-us-0.5",
+      "russian" => "vosk-model-ru-0.5",
+      _ => return Err(format!("Unsupported language: {}", language)),
+    };
+
+    let new_model_path = target_dir.join(model_folder_name);
+    if new_model_path.exists() {
+      let mut settings = self.shared_settings.lock().await;
+      let existing_idx = settings
+        .local_stt_models
+        .iter()
+        .position(|m| m.language.to_lowercase() == language.to_lowercase());
+
+      if let Some(idx) = existing_idx {
+        settings.local_stt_models[idx].path = new_model_path.to_string_lossy().to_string();
+      } else {
+        settings
+          .local_stt_models
+          .push(crate::models::settings::SettingsLocalModel {
+            language: language.clone(),
+            path: new_model_path.to_string_lossy().to_string(),
+          });
+      }
+    }
+
+    Ok(())
+  }
+
+  pub async fn validate_model_path(&self, language: String, path: String) -> bool {
+    let model_path = std::path::Path::new(&path);
+
+    if !model_path.exists() || !model_path.is_dir() {
+      return false;
+    }
+
+    let required_files = match language.to_lowercase().as_str() {
+      "english" | "russian" => vec!["am", "conf", "graph"],
+      _ => return false,
+    };
+
+    for required in required_files {
+      let required_path = model_path.join(required);
+      if !required_path.exists() {
+        return false;
+      }
+    }
+
+    true
   }
 }

@@ -17,26 +17,25 @@ use tauri::AppHandle;
 /* services */
 pub struct SttService {
   config: SttConfig,
-  voiceConfig: VoiceConfig,
-  currentService: Option<Box<dyn SttServiceTrait>>,
+  voice_config: VoiceConfig,
+  current_service: Option<Box<dyn SttServiceTrait>>,
   logger: Logger,
-  appHandle: AppHandle,
+  app_handle: AppHandle,
 }
 
-#[allow(non_snake_case)]
 impl SttService {
   pub fn new(
-    appHandle: AppHandle,
+    app_handle: AppHandle,
     config: SttConfig,
-    voiceConfig: VoiceConfig,
+    voice_config: VoiceConfig,
     logger: Logger,
   ) -> Self {
     let mut service = SttService {
       config,
-      voiceConfig,
-      currentService: None,
+      voice_config,
+      current_service: None,
       logger,
-      appHandle,
+      app_handle,
     };
 
     let _ = service.initializeService();
@@ -47,37 +46,37 @@ impl SttService {
   fn initializeService(&mut self) -> Result<(), String> {
     self.logger.debug(&format!(
       "STT Service: Initializing service for provider: {:?}, language: {:?}",
-      self.config.selectedProvider, self.voiceConfig.selectedLanguage
+      self.config.selected_provider, self.voice_config.selected_language
     ));
 
-    let mut newService = self.config.getCurrentService(
-      self.appHandle.clone(),
-      &self.voiceConfig,
+    let mut newService = self.config.get_current_service(
+      self.app_handle.clone(),
+      &self.voice_config,
       self.logger.clone(),
     );
 
-    if newService.is_none() && matches!(self.config.selectedProvider, SttProvider::Google) {
+    if newService.is_none() && matches!(self.config.selected_provider, SttProvider::Google) {
       self
         .logger
         .info("STT Service: Attempting fallback to Local STT");
       if let Some(service) = self
         .config
-        .getLocalSttService(&self.voiceConfig, self.logger.clone())
+        .get_local_stt_service(&self.voice_config, self.logger.clone())
       {
         self
           .logger
           .success("STT Service: Successfully fell back to Local STT");
         newService = Some(Box::new(service) as Box<dyn SttServiceTrait>);
 
-        self.config.selectedProvider = SttProvider::Local;
+        self.config.selected_provider = SttProvider::Local;
       }
     }
 
     if let Some(service) = newService {
-      self.currentService = Some(service);
+      self.current_service = Some(service);
       self.logger.success(&format!(
         "STT Service: Successfully initialized for provider: {:?}, language: {:?}",
-        self.config.selectedProvider, self.voiceConfig.selectedLanguage
+        self.config.selected_provider, self.voice_config.selected_language
       ));
       Ok(())
     } else {
@@ -88,19 +87,19 @@ impl SttService {
     }
   }
 
-  pub async fn recognizeSpeech(&mut self, audioBytes: &[i16]) -> Result<String, String> {
+  pub async fn recognize_speech(&mut self, audio_bytes: &[i16]) -> Result<String, String> {
     self.logger.debug(&format!(
       "STT Service: Starting speech recognition with {} audio samples",
-      audioBytes.len()
+      audio_bytes.len()
     ));
 
-    if let Some(ref service) = self.currentService {
-      let language = match self.voiceConfig.selectedLanguage {
+    if let Some(ref service) = self.current_service {
+      let language = match self.voice_config.selected_language {
         Language::English => "English",
         Language::Russian => "Russian",
       };
 
-      let result = service.recognizeSpeech(audioBytes, language).await;
+      let result = service.recognize_speech(audio_bytes, language).await;
 
       match &result {
         Ok(text) => {
@@ -128,8 +127,8 @@ impl SttService {
   }
 
   pub async fn start(&mut self) -> Result<(), String> {
-    if let Some(ref service) = self.currentService {
-      let language = match self.voiceConfig.selectedLanguage {
+    if let Some(ref service) = self.current_service {
+      let language = match self.voice_config.selected_language {
         Language::English => "English",
         Language::Russian => "Russian",
       };
@@ -140,35 +139,35 @@ impl SttService {
   }
 
   pub async fn stop(&mut self) -> Result<(), String> {
-    if let Some(ref service) = self.currentService {
+    if let Some(ref service) = self.current_service {
       service.stop().await
     } else {
       Ok(())
     }
   }
 
-  pub fn getProviderName(&self) -> String {
-    if let Some(ref service) = self.currentService {
-      service.getProviderName().to_string()
+  pub fn get_provider_name(&self) -> String {
+    if let Some(ref service) = self.current_service {
+      service.get_provider_name().to_string()
     } else {
       "None".to_string()
     }
   }
 
-  pub fn setFromSettings(&mut self, settings: &SettingsModel) {
-    let oldProvider = self.config.selectedProvider.clone();
-    let oldLanguage = self.voiceConfig.selectedLanguage.clone();
-    let hadService = self.currentService.is_some();
+  pub fn set_from_settings(&mut self, settings: &SettingsModel) {
+    let oldProvider = self.config.selected_provider.clone();
+    let oldLanguage = self.voice_config.selected_language.clone();
+    let had_service = self.current_service.is_some();
 
-    self.config.setFromSettings(settings);
+    self.config.set_from_settings(settings);
 
-    let providerChanged = oldProvider != self.config.selectedProvider;
-    let languageChanged = oldLanguage != self.voiceConfig.selectedLanguage;
-    let needsReinit = !hadService || providerChanged || languageChanged;
+    let provider_changed = oldProvider != self.config.selected_provider;
+    let language_changed = oldLanguage != self.voice_config.selected_language;
+    let needs_reinit = !had_service || provider_changed || language_changed;
 
-    if needsReinit {
+    if needs_reinit {
       self.logger.info(&format!("🔄 STT Service: Reinitializing due to changes - HadService: {}, ProviderChanged: {}, LanguageChanged: {}",
-        hadService, providerChanged, languageChanged));
+        had_service, provider_changed, language_changed));
       let _ = self.initializeService();
       self
         .logger

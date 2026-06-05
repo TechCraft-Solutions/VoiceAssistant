@@ -18,7 +18,6 @@ pub struct VlmGoogleGeminiService {
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl VlmGoogleGeminiService {
   pub fn new(config: VlmGoogleGeminiConfig, logger: Logger) -> Self {
     VlmGoogleGeminiService {
@@ -28,9 +27,9 @@ impl VlmGoogleGeminiService {
     }
   }
 
-  async fn generateWithImage(&self, prompt: &str, imageData: &str) -> Result<String, String> {
+  async fn generate_with_image(&self, prompt: &str, image_data: &str) -> Result<String, String> {
     self.logger.debug(&format!("VLM Google Gemini Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
-      prompt.len(), imageData.len()));
+      prompt.len(), image_data.len()));
 
     let modelId = "gemini-2.5-flash";
     let generateContentApi = "generateContent";
@@ -49,7 +48,7 @@ impl VlmGoogleGeminiService {
             {
               "inlineData": {
                 "mimeType": "image/png",
-                "data": imageData
+                "data": image_data
               }
             }
           ]
@@ -68,7 +67,7 @@ impl VlmGoogleGeminiService {
     let response = self
       .client
       .post(&apiUrl)
-      .query(&[("key", &self.config.apiKey)])
+      .query(&[("key", &self.config.api_key)])
       .json(&requestBody)
       .send()
       .await
@@ -121,11 +120,11 @@ impl VlmGoogleGeminiService {
 
 #[async_trait]
 impl VlmServiceTrait for VlmGoogleGeminiService {
-  async fn generateWithImage(&self, prompt: &str, imageData: &str) -> Result<String, String> {
-    self.generateWithImage(prompt, imageData).await
+  async fn generate_with_image(&self, prompt: &str, image_data: &str) -> Result<String, String> {
+    self.generate_with_image(prompt, image_data).await
   }
 
-  fn getProviderName(&self) -> &'static str {
+  fn get_provider_name(&self) -> &'static str {
     "Google Gemini VLM"
   }
 }

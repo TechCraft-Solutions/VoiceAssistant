@@ -82,15 +82,15 @@ impl SettingsHandlerRegistry {
 
 pub fn build_settings_registry(
   services: HandlerServices,
-  logger: Logger,
+  _logger: Logger,
 ) -> SettingsHandlerRegistry {
   let mut registry = SettingsHandlerRegistry::new();
 
-  registry.register(SettingHandler::new("currentTheme").on_change(
-    |_key, settings, currentSettings, l| {
+  registry.register(SettingHandler::new("current_theme").on_change(
+    |_key, settings, current_settings, l| {
       let l_clone = l.clone();
-      let theme = settings.currentTheme.clone();
-      let old_theme = currentSettings.currentTheme.clone();
+      let theme = settings.current_theme.clone();
+      let old_theme = current_settings.current_theme.clone();
       async_runtime::spawn(async move {
         l_clone.info(&format!(
           "Service: Theme changed from '{}' to '{}'",
@@ -102,17 +102,17 @@ pub fn build_settings_registry(
 
   {
     let vs = services.voice_service.clone();
-    registry.register(SettingHandler::new("selectedVoiceLanguage").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("selected_voice_language").on_change(
+      move |_key, settings, current_settings, l| {
         l.debug(&format!(
           "Service: Updating voice service with new language setting from '{}' to '{}'",
-          currentSettings.selectedVoiceLanguage, settings.selectedVoiceLanguage
+          current_settings.selected_voice_language, settings.selected_voice_language
         ));
         let vs_clone = vs.clone();
         let s = settings.clone();
         async_runtime::spawn(async move {
           let mut voice_service_lock = vs_clone.lock().await;
-          voice_service_lock.setFromSettings(&s);
+          voice_service_lock.set_from_settings(&s);
         });
       },
     ));
@@ -120,20 +120,20 @@ pub fn build_settings_registry(
 
   {
     let ai_svc = services.ai_service.clone();
-    registry.register(SettingHandler::new("selectedAI").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("selected_ai").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let old_value = currentSettings.selectedAI.clone();
-        let new_value = settings.selectedAI.clone();
+        let old_value = current_settings.selected_ai.clone();
+        let new_value = settings.selected_ai.clone();
         async_runtime::spawn(async move {
           logger_clone.debug(&format!(
             "Service: Updating AI service with new AI selection from '{}' to '{}'",
             old_value, new_value
           ));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -141,13 +141,13 @@ pub fn build_settings_registry(
 
   {
     let ai_svc = services.ai_service.clone();
-    registry.register(SettingHandler::new("openAiApiKey").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("open_ai_api_key").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let has_old_value = !currentSettings.openAiApiKey.is_empty();
-        let has_new_value = !settings.openAiApiKey.is_empty();
+        let has_old_value = !current_settings.open_ai_api_key.is_empty();
+        let has_new_value = !settings.open_ai_api_key.is_empty();
         async_runtime::spawn(async move {
           let status = if !has_old_value && has_new_value {
             "added"
@@ -161,7 +161,7 @@ pub fn build_settings_registry(
             status
           ));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -169,13 +169,13 @@ pub fn build_settings_registry(
 
   {
     let ai_svc = services.ai_service.clone();
-    registry.register(SettingHandler::new("anthropicApiKey").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("anthropic_api_key").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let has_old_value = !currentSettings.anthropicApiKey.is_empty();
-        let has_new_value = !settings.anthropicApiKey.is_empty();
+        let has_old_value = !current_settings.anthropic_api_key.is_empty();
+        let has_new_value = !settings.anthropic_api_key.is_empty();
         async_runtime::spawn(async move {
           let status = if !has_old_value && has_new_value {
             "added"
@@ -189,7 +189,7 @@ pub fn build_settings_registry(
             status
           ));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -199,15 +199,15 @@ pub fn build_settings_registry(
     let ai_svc = services.ai_service.clone();
     let tts_svc = services.tts_service.clone();
     let vlm_svc = services.vlm_service.clone();
-    registry.register(SettingHandler::new("googleGeminiApiKey").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("google_gemini_api_key").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let tts_service_clone = tts_svc.clone();
         let vlm_service_clone = vlm_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let has_old_value = !currentSettings.googleGeminiApiKey.is_empty();
-        let has_new_value = !settings.googleGeminiApiKey.is_empty();
+        let has_old_value = !current_settings.google_gemini_api_key.is_empty();
+        let has_new_value = !settings.google_gemini_api_key.is_empty();
         async_runtime::spawn(async move {
           let status = if !has_old_value && has_new_value {
             "added"
@@ -221,11 +221,11 @@ pub fn build_settings_registry(
             status
           ));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
           let mut tts_service_lock = tts_service_clone.lock().await;
-          tts_service_lock.setFromSettings(&settings_clone);
+          tts_service_lock.set_from_settings(&settings_clone);
           let mut vlm_service_lock = vlm_service_clone.lock().await;
-          vlm_service_lock.setFromSettings(&settings_clone);
+          vlm_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -233,13 +233,13 @@ pub fn build_settings_registry(
 
   {
     let ai_svc = services.ai_service.clone();
-    registry.register(SettingHandler::new("grokApiKey").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("grok_api_key").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let has_old_value = !currentSettings.grokApiKey.is_empty();
-        let has_new_value = !settings.grokApiKey.is_empty();
+        let has_old_value = !current_settings.grok_api_key.is_empty();
+        let has_new_value = !settings.grok_api_key.is_empty();
         async_runtime::spawn(async move {
           let status = if !has_old_value && has_new_value {
             "added"
@@ -250,7 +250,7 @@ pub fn build_settings_registry(
           };
           logger_clone.debug(&format!("Service: Grok API key {} for AI service", status));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -258,13 +258,13 @@ pub fn build_settings_registry(
 
   {
     let ai_svc = services.ai_service.clone();
-    registry.register(SettingHandler::new("deepseekApiKey").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("deepseek_api_key").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let has_old_value = !currentSettings.deepseekApiKey.is_empty();
-        let has_new_value = !settings.deepseekApiKey.is_empty();
+        let has_old_value = !current_settings.deepseek_api_key.is_empty();
+        let has_new_value = !settings.deepseek_api_key.is_empty();
         async_runtime::spawn(async move {
           let status = if !has_old_value && has_new_value {
             "added"
@@ -278,7 +278,7 @@ pub fn build_settings_registry(
             status
           ));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -286,13 +286,13 @@ pub fn build_settings_registry(
 
   {
     let ai_svc = services.ai_service.clone();
-    registry.register(SettingHandler::new("qwenApiKey").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("qwen_api_key").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let has_old_value = !currentSettings.qwenApiKey.is_empty();
-        let has_new_value = !settings.qwenApiKey.is_empty();
+        let has_old_value = !current_settings.qwen_api_key.is_empty();
+        let has_new_value = !settings.qwen_api_key.is_empty();
         async_runtime::spawn(async move {
           let status = if !has_old_value && has_new_value {
             "added"
@@ -303,7 +303,7 @@ pub fn build_settings_registry(
           };
           logger_clone.debug(&format!("Service: Qwen API key {} for AI service", status));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -311,20 +311,20 @@ pub fn build_settings_registry(
 
   {
     let ai_svc = services.ai_service.clone();
-    registry.register(SettingHandler::new("lmStudioAddress").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("lm_studio_address").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let old_value = currentSettings.lmStudioAddress.clone();
-        let new_value = settings.lmStudioAddress.clone();
+        let old_value = current_settings.lm_studio_address.clone();
+        let new_value = settings.lm_studio_address.clone();
         async_runtime::spawn(async move {
           logger_clone.debug(&format!(
             "Service: LM Studio address changed from '{}' to '{}'",
             old_value, new_value
           ));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -332,20 +332,20 @@ pub fn build_settings_registry(
 
   {
     let ai_svc = services.ai_service.clone();
-    registry.register(SettingHandler::new("ollamaAddress").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("ollama_address").on_change(
+      move |_key, settings, current_settings, l| {
         let ai_service_clone = ai_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let old_value = currentSettings.ollamaAddress.clone();
-        let new_value = settings.ollamaAddress.clone();
+        let old_value = current_settings.ollama_address.clone();
+        let new_value = settings.ollama_address.clone();
         async_runtime::spawn(async move {
           logger_clone.debug(&format!(
             "Service: Ollama address changed from '{}' to '{}'",
             old_value, new_value
           ));
           let mut ai_service_lock = ai_service_clone.lock().await;
-          ai_service_lock.setFromSettings(&settings_clone);
+          ai_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -353,20 +353,20 @@ pub fn build_settings_registry(
 
   {
     let tts_svc = services.tts_service.clone();
-    registry.register(SettingHandler::new("selectedTTS").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("selected_tts").on_change(
+      move |_key, settings, current_settings, l| {
         let tts_service_clone = tts_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let old_value = currentSettings.selectedTTS.clone();
-        let new_value = settings.selectedTTS.clone();
+        let old_value = current_settings.selected_tts.clone();
+        let new_value = settings.selected_tts.clone();
         async_runtime::spawn(async move {
           logger_clone.debug(&format!(
             "Service: Updating TTS service with new TTS selection from '{}' to '{}'",
             old_value, new_value
           ));
           let mut tts_service_lock = tts_service_clone.lock().await;
-          tts_service_lock.setFromSettings(&settings_clone);
+          tts_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -374,17 +374,17 @@ pub fn build_settings_registry(
 
   {
     let vs = services.voice_service.clone();
-    registry.register(SettingHandler::new("selectedSTT").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("selected_stt").on_change(
+      move |_key, settings, current_settings, l| {
         l.debug(&format!(
           "Service: Updating voice service with new STT setting from '{}' to '{}'",
-          currentSettings.selectedSTT, settings.selectedSTT
+          current_settings.selected_stt, settings.selected_stt
         ));
         let vs_clone = vs.clone();
         let s = settings.clone();
         async_runtime::spawn(async move {
           let mut voice_service_lock = vs_clone.lock().await;
-          voice_service_lock.setFromSettings(&s);
+          voice_service_lock.set_from_settings(&s);
         });
       },
     ));
@@ -392,20 +392,20 @@ pub fn build_settings_registry(
 
   {
     let tts_svc = services.tts_service.clone();
-    registry.register(SettingHandler::new("localTtsAddress").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("local_tts_address").on_change(
+      move |_key, settings, current_settings, l| {
         let tts_service_clone = tts_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let old_value = currentSettings.localTtsAddress.clone();
-        let new_value = settings.localTtsAddress.clone();
+        let old_value = current_settings.local_tts_address.clone();
+        let new_value = settings.local_tts_address.clone();
         async_runtime::spawn(async move {
           logger_clone.debug(&format!(
             "Service: Local TTS address changed from '{}' to '{}'",
             old_value, new_value
           ));
           let mut tts_service_lock = tts_service_clone.lock().await;
-          tts_service_lock.setFromSettings(&settings_clone);
+          tts_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -413,17 +413,17 @@ pub fn build_settings_registry(
 
   {
     let vs = services.voice_service.clone();
-    registry.register(SettingHandler::new("localSttModels").on_change(
-      move |_key, settings, _currentSettings, l| {
+    registry.register(SettingHandler::new("local_stt_models").on_change(
+      move |_key, settings, _current_settings, l| {
         l.debug(&format!(
           "Service: Updating voice service with {} local STT models",
-          settings.localSttModels.len()
+          settings.local_stt_models.len()
         ));
         let vs_clone = vs.clone();
         let s = settings.clone();
         async_runtime::spawn(async move {
           let mut voice_service_lock = vs_clone.lock().await;
-          voice_service_lock.setFromSettings(&s);
+          voice_service_lock.set_from_settings(&s);
         });
       },
     ));
@@ -431,17 +431,17 @@ pub fn build_settings_registry(
 
   {
     let vs = services.voice_service.clone();
-    registry.register(SettingHandler::new("wakeWord").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("wake_word").on_change(
+      move |_key, settings, current_settings, l| {
         l.debug(&format!(
           "Service: Updating voice service with new wake word from '{}' to '{}'",
-          currentSettings.wakeWord, settings.wakeWord
+          current_settings.wake_word, settings.wake_word
         ));
         let vs_clone = vs.clone();
         let s = settings.clone();
         async_runtime::spawn(async move {
           let mut voice_service_lock = vs_clone.lock().await;
-          voice_service_lock.setFromSettings(&s);
+          voice_service_lock.set_from_settings(&s);
         });
       },
     ));
@@ -449,17 +449,17 @@ pub fn build_settings_registry(
 
   {
     let vs = services.voice_service.clone();
-    registry.register(SettingHandler::new("listeningTimeoutSeconds").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("listening_timeout_seconds").on_change(
+      move |_key, settings, current_settings, l| {
         l.debug(&format!(
           "Service: Updating voice service with new listening timeout from {} to {}",
-          currentSettings.listeningTimeoutSeconds, settings.listeningTimeoutSeconds
+          current_settings.listening_timeout_seconds, settings.listening_timeout_seconds
         ));
         let vs_clone = vs.clone();
         let s = settings.clone();
         async_runtime::spawn(async move {
           let mut voice_service_lock = vs_clone.lock().await;
-          voice_service_lock.setFromSettings(&s);
+          voice_service_lock.set_from_settings(&s);
         });
       },
     ));
@@ -467,20 +467,20 @@ pub fn build_settings_registry(
 
   {
     let vlm_svc = services.vlm_service.clone();
-    registry.register(SettingHandler::new("selectedVlm").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("selected_vlm").on_change(
+      move |_key, settings, current_settings, l| {
         let vlm_service_clone = vlm_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let old_value = currentSettings.selectedVlm.clone();
-        let new_value = settings.selectedVlm.clone();
+        let old_value = current_settings.selected_vlm.clone();
+        let new_value = settings.selected_vlm.clone();
         async_runtime::spawn(async move {
           logger_clone.debug(&format!(
             "Service: Updating VLM service with new VLM selection from '{}' to '{}'",
             old_value, new_value
           ));
           let mut vlm_service_lock = vlm_service_clone.lock().await;
-          vlm_service_lock.setFromSettings(&settings_clone);
+          vlm_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -488,20 +488,20 @@ pub fn build_settings_registry(
 
   {
     let vlm_svc = services.vlm_service.clone();
-    registry.register(SettingHandler::new("vlmLmStudioAddress").on_change(
-      move |_key, settings, currentSettings, l| {
+    registry.register(SettingHandler::new("vlm_lm_studio_address").on_change(
+      move |_key, settings, current_settings, l| {
         let vlm_service_clone = vlm_svc.clone();
         let settings_clone = settings.clone();
         let logger_clone = l.clone();
-        let old_value = currentSettings.vlmLmStudioAddress.clone();
-        let new_value = settings.vlmLmStudioAddress.clone();
+        let old_value = current_settings.vlm_lm_studio_address.clone();
+        let new_value = settings.vlm_lm_studio_address.clone();
         async_runtime::spawn(async move {
           logger_clone.debug(&format!(
             "Service: VLM LM Studio address changed from '{}' to '{}'",
             old_value, new_value
           ));
           let mut vlm_service_lock = vlm_service_clone.lock().await;
-          vlm_service_lock.setFromSettings(&settings_clone);
+          vlm_service_lock.set_from_settings(&settings_clone);
         });
       },
     ));
@@ -509,13 +509,13 @@ pub fn build_settings_registry(
 
   {
     let app_handle = services.app_handle.clone();
-    registry.register(SettingHandler::new("characterWindowEnabled").on_change(
-      move |_key, settings, _currentSettings, l| {
+    registry.register(SettingHandler::new("character_window_enabled").on_change(
+      move |_key, settings, _current_settings, l| {
         let logger_clone = l.clone();
         let app_handle_clone = app_handle.clone();
-        let should_enable = settings.characterWindowEnabled;
+        let should_enable = settings.character_window_enabled;
 
-        if settings.characterWindowEnabled {
+        if settings.character_window_enabled {
           l.info("Service: Character window enabled by user setting");
         } else {
           l.info("Service: Character window disabled by user setting");
@@ -530,8 +530,8 @@ pub fn build_settings_registry(
           if let Some(state) = app_handle_clone.try_state::<AppState>() {
             if should_enable {
               logger_clone.info("Service: Attempting to show character window as per setting");
-              let service = state.characterWindowService.lock().await;
-              let result = service.createCharacterWindow().await;
+              let service = state.character_window_service.lock().await;
+              let result = service.create_character_window().await;
               if result.status == Status::Success {
                 logger_clone
                   .success("Service: Character window created successfully based on setting");
@@ -543,8 +543,8 @@ pub fn build_settings_registry(
               }
             } else {
               logger_clone.info("Service: Attempting to hide character window as per setting");
-              let service = state.characterWindowService.lock().await;
-              let result = service.closeCharacterWindow().await;
+              let service = state.character_window_service.lock().await;
+              let result = service.close_character_window().await;
               if result.status == Status::Success {
                 logger_clone
                   .success("Service: Character window closed successfully based on setting");
@@ -565,13 +565,13 @@ pub fn build_settings_registry(
 
   {
     let app_handle = services.app_handle.clone();
-    registry.register(SettingHandler::new("debugWindowEnabled").on_change(
-      move |_key, settings, _currentSettings, l| {
+    registry.register(SettingHandler::new("debug_window_enabled").on_change(
+      move |_key, settings, _current_settings, l| {
         let logger_clone = l.clone();
         let app_handle_clone = app_handle.clone();
-        let should_enable = settings.debugWindowEnabled;
+        let should_enable = settings.debug_window_enabled;
 
-        if settings.debugWindowEnabled {
+        if settings.debug_window_enabled {
           l.info("Service: Debug window enabled by user setting");
         } else {
           l.info("Service: Debug window disabled by user setting");
@@ -586,8 +586,8 @@ pub fn build_settings_registry(
           if let Some(state) = app_handle_clone.try_state::<AppState>() {
             if should_enable {
               logger_clone.info("Service: Attempting to create debug window as per setting");
-              let service = state.debugWindowService.lock().await;
-              let result = service.createDebugWindow().await;
+              let service = state.debug_window_service.lock().await;
+              let result = service.create_debug_window().await;
               if result.status == Status::Success {
                 logger_clone.success("Service: Debug window created successfully based on setting");
               } else {
@@ -598,8 +598,8 @@ pub fn build_settings_registry(
               }
             } else {
               logger_clone.info("Service: Attempting to close debug window as per setting");
-              let service = state.debugWindowService.lock().await;
-              let result = service.closeDebugWindow().await;
+              let service = state.debug_window_service.lock().await;
+              let result = service.close_debug_window().await;
               if result.status == Status::Success {
                 logger_clone.success("Service: Debug window closed successfully based on setting");
               } else {

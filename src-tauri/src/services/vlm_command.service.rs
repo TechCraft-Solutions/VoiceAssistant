@@ -8,16 +8,14 @@ use crate::models::response::Response;
 /* helpers */
 use crate::helpers::debug_logger::Logger;
 
-#[allow(non_snake_case)]
 pub struct VlmCommandService {
-  appHandle: Option<AppHandle>,
+  app_handle: Option<AppHandle>,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl VlmCommandService {
-  pub fn new(appHandle: Option<AppHandle>, logger: Logger) -> Self {
-    VlmCommandService { appHandle, logger }
+  pub fn new(app_handle: Option<AppHandle>, logger: Logger) -> Self {
+    VlmCommandService { app_handle, logger }
   }
 
   pub async fn executeCommand(&self, command: &str) -> Response {
@@ -44,7 +42,7 @@ impl VlmCommandService {
 
     match result {
       Ok(output) => {
-        if let Some(handle) = &self.appHandle {
+        if let Some(handle) = &self.app_handle {
           let _ = handle.emit(
             "VlmCommandExecuted",
             serde_json::json!({
@@ -66,7 +64,7 @@ impl VlmCommandService {
         )
       }
       Err(e) => {
-        if let Some(handle) = &self.appHandle {
+        if let Some(handle) = &self.app_handle {
           let _ = handle.emit(
             "VlmCommandExecuted",
             serde_json::json!({

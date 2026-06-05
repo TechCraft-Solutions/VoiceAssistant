@@ -11,30 +11,28 @@ use crate::helpers::debug_logger::Logger;
 /* models */
 use crate::models::response::{Response, Status};
 
-#[allow(non_snake_case)]
 pub struct DebugWindowService {
-  appHandle: AppHandle,
+  app_handle: AppHandle,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl DebugWindowService {
-  pub fn new(appHandle: AppHandle, logger: Logger) -> Self {
-    Self { appHandle, logger }
+  pub fn new(app_handle: AppHandle, logger: Logger) -> Self {
+    Self { app_handle, logger }
   }
 
   #[cfg(desktop)]
-  pub async fn createDebugWindow(&self) -> Response {
+  pub async fn create_debug_window(&self) -> Response {
     self
       .logger
       .debug("Service: Attempting to create debug window");
 
-    if self.appHandle.get_webview_window("debug").is_some() {
+    if self.app_handle.get_webview_window("debug").is_some() {
       self.logger.warn("Service: Debug window already exists");
       return Response::error("Debug window already exists".to_string());
     }
 
-    match self.buildDebugWindow().await {
+    match self.build_debug_window().await {
       Ok(_) => {
         self
           .logger
@@ -54,12 +52,12 @@ impl DebugWindowService {
   }
 
   #[cfg(mobile)]
-  pub async fn createDebugWindow(&self) -> Response {
+  pub async fn create_debug_window(&self) -> Response {
     self
       .logger
       .debug("Service: Debug window enabled on mobile - emitting state change");
 
-    let _ = self.appHandle.emit("debug-window-state-changed", true);
+    let _ = self.app_handle.emit("debug-window-state-changed", true);
 
     Response::success(
       "Debug window state updated on mobile".to_string(),
@@ -68,29 +66,31 @@ impl DebugWindowService {
   }
 
   #[cfg(desktop)]
-  async fn buildDebugWindow(&self) -> Result<(), Box<dyn std::error::Error>> {
-    let debugWindow = WebviewWindowBuilder::new(
-      &self.appHandle,
+  async fn build_debug_window(&self) -> Result<(), Box<dyn std::error::Error>> {
+    let debug_window = WebviewWindowBuilder::new(
+      &self.app_handle,
       "debug",
       tauri::WebviewUrl::App("/debug".into()),
     )
     .build()?;
 
-    debugWindow.set_title("Debug Console")?;
+    debug_window.set_title("Debug Console")?;
 
-    let appState: tauri::State<'_, AppState> = self.appHandle.state();
-    let mut subwindows = appState.debugWindow.lock().await;
+    let app_state: tauri::State<'_, AppState> = self.app_handle.state();
+    let mut subwindows = app_state.debug_window.lock().await;
     subwindows.insert("debug".to_string());
 
-    self.setupDebugWindowCloseHandler(debugWindow.clone()).await;
+    self
+      .setup_debug_window_close_handler(debug_window.clone())
+      .await;
 
-    let appState: tauri::State<'_, AppState> = self.appHandle.state();
-    let settingsController = appState.settingsController.lock().await;
-    let settingsResponse = settingsController.loadSettings().await;
-    if settingsResponse.status == Status::Success {
+    let app_state: tauri::State<'_, AppState> = self.app_handle.state();
+    let settings_controller = app_state.settings_controller.lock().await;
+    let settings_response = settings_controller.load_settings().await;
+    if settings_response.status == Status::Success {
       self.logger.debug(&format!(
         "Debug window created with theme: {}",
-        settingsResponse.data.currentTheme
+        settings_response.data.current_theme
       ));
     }
 
@@ -98,34 +98,34 @@ impl DebugWindowService {
   }
 
   #[cfg(desktop)]
-  async fn setupDebugWindowCloseHandler(&self, debugWindow: WebviewWindow) {
-    let appHandleClone = self.appHandle.clone();
-    let loggerClone = self.logger.clone();
+  async fn setup_debug_window_close_handler(&self, debug_window: WebviewWindow) {
+    let app_handle_clone = self.app_handle.clone();
+    let logger_clone = self.logger.clone();
 
-    debugWindow.on_window_event(move |event| {
+    debug_window.on_window_event(move |event| {
       if let WindowEvent::CloseRequested { .. } = event {
-        let appHandleClone = appHandleClone.clone();
-        let loggerClone = loggerClone.clone();
+        let app_handle_clone = app_handle_clone.clone();
+        let logger_clone = logger_clone.clone();
 
         tauri::async_runtime::spawn(async move {
-          let appState: tauri::State<'_, AppState> = appHandleClone.state();
-          let mut debugWindow = appState.debugWindow.lock().await;
-          debugWindow.remove("debug");
+          let app_state: tauri::State<'_, AppState> = app_handle_clone.state();
+          let mut debug_window = app_state.debug_window.lock().await;
+          debug_window.remove("debug");
 
-          let settingsController = appState.settingsController.lock().await;
-          let settingsResponse = settingsController.loadSettings().await;
+          let settings_controller = app_state.settings_controller.lock().await;
+          let settings_response = settings_controller.load_settings().await;
 
-          if settingsResponse.status == Status::Success {
-            let mut settings = settingsResponse.data;
-            settings.debugWindowEnabled = false;
+          if settings_response.status == Status::Success {
+            let mut settings = settings_response.data;
+            settings.debug_window_enabled = false;
 
-            let saveResult = settingsController.saveSettings(settings.clone()).await;
+            let save_result = settings_controller.save_settings(settings.clone()).await;
 
-            if saveResult.status == Status::Success {
-              loggerClone.info("Service: Debug window closed - settings updated");
-              let _ = appHandleClone.emit("debug-window-state-changed", false);
+            if save_result.status == Status::Success {
+              logger_clone.info("Service: Debug window closed - settings updated");
+              let _ = app_handle_clone.emit("debug-window-state-changed", false);
             } else {
-              loggerClone.error("Service: Debug window closed - failed to update settings");
+              logger_clone.error("Service: Debug window closed - failed to update settings");
             }
           }
         });
@@ -134,13 +134,13 @@ impl DebugWindowService {
   }
 
   #[cfg(desktop)]
-  pub async fn closeDebugWindow(&self) -> Response {
+  pub async fn close_debug_window(&self) -> Response {
     self
       .logger
       .debug("Service: Attempting to close debug window");
 
-    if let Some(debugWindow) = self.appHandle.get_webview_window("debug") {
-      match debugWindow.destroy() {
+    if let Some(debug_window) = self.app_handle.get_webview_window("debug") {
+      match debug_window.destroy() {
         Ok(_) => {
           self
             .logger
@@ -164,12 +164,12 @@ impl DebugWindowService {
   }
 
   #[cfg(mobile)]
-  pub async fn closeDebugWindow(&self) -> Response {
+  pub async fn close_debug_window(&self) -> Response {
     self
       .logger
       .debug("Service: Debug window disabled on mobile - emitting state change");
 
-    let _ = self.appHandle.emit("debug-window-state-changed", false);
+    let _ = self.app_handle.emit("debug-window-state-changed", false);
 
     Response::success(
       "Debug window state updated on mobile".to_string(),

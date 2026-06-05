@@ -18,7 +18,6 @@ pub struct VlmLmStudioService {
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl VlmLmStudioService {
   pub fn new(config: VlmLmStudioConfig, logger: Logger) -> Self {
     VlmLmStudioService {
@@ -28,9 +27,9 @@ impl VlmLmStudioService {
     }
   }
 
-  async fn generateWithImage(&self, prompt: &str, imageData: &str) -> Result<String, String> {
+  async fn generate_with_image(&self, prompt: &str, image_data: &str) -> Result<String, String> {
     self.logger.debug(&format!("VLM LM Studio Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
-      prompt.len(), imageData.len()));
+      prompt.len(), image_data.len()));
 
     let apiUrl = format!("{}/v1/chat/completions", self.config.address);
 
@@ -47,7 +46,7 @@ impl VlmLmStudioService {
             {
               "type": "image_url",
               "image_url": {
-                "url": format!("data:image/png;base64,{}", imageData)
+                "url": format!("data:image/png;base64,{}", image_data)
               }
             }
           ]
@@ -116,11 +115,11 @@ impl VlmLmStudioService {
 
 #[async_trait]
 impl VlmServiceTrait for VlmLmStudioService {
-  async fn generateWithImage(&self, prompt: &str, imageData: &str) -> Result<String, String> {
-    self.generateWithImage(prompt, imageData).await
+  async fn generate_with_image(&self, prompt: &str, image_data: &str) -> Result<String, String> {
+    self.generate_with_image(prompt, image_data).await
   }
 
-  fn getProviderName(&self) -> &'static str {
+  fn get_provider_name(&self) -> &'static str {
     "LM Studio VLM"
   }
 }
