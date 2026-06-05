@@ -8,7 +8,7 @@ use std::sync::{
 use tokio::sync::mpsc;
 
 /* helpers */
-use crate::helpers::{audio_loopback::AudioLoopbackCapture, debug_logger::Logger};
+use crate::helpers::{audio_loopback::AudioLoopbackCapture, audio_utils, debug_logger::Logger};
 
 #[derive(Debug, Clone)]
 pub enum AudioCaptureMode {
@@ -18,22 +18,18 @@ pub enum AudioCaptureMode {
 }
 
 #[derive(Debug)]
-#[allow(non_snake_case)]
 pub struct AudioCaptureResult {
   pub microphoneData: Option<Vec<i16>>,
   pub applicationData: Option<Vec<i16>>,
 }
 
-#[allow(non_snake_case)]
 pub struct AudioCaptureHelper {
   microphoneStream: Option<cpal::Stream>,
   applicationCapture: Option<crate::helpers::audio_loopback::AudioLoopbackCapture>,
   listening: Arc<AtomicBool>,
   logger: Logger,
-  // appWhitelist no longer needed - captures all system audio
 }
 
-#[allow(non_snake_case)]
 impl AudioCaptureHelper {
   pub fn new(logger: Logger) -> Self {
     Self {
@@ -41,7 +37,6 @@ impl AudioCaptureHelper {
       applicationCapture: None,
       listening: Arc::new(AtomicBool::new(false)),
       logger,
-      // appWhitelist no longer needed
     }
   }
 
@@ -179,35 +174,22 @@ impl AudioCaptureHelper {
     let (supportedConfig, actualSampleRate) = {
       const PREFERRED_SAMPLE_RATES: [u32; 6] = [16000, 44100, 48000, 8000, 22050, 32000];
 
-      let mut result = None;
-      for &rate in &PREFERRED_SAMPLE_RATES {
-        if let Some(config) = supportedConfigs.iter().find(|c| {
-          c.channels() == 1
-            && c.min_sample_rate() <= rate
-            && c.max_sample_rate() >= rate
-            && matches!(
-              c.sample_format(),
-              SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
-            )
-        }) {
-          result = Some((config.clone(), rate));
-          break;
-        }
-      }
-
-      if result.is_none() {
-        if let Some(config) = supportedConfigs.iter().find(|c| {
+      let audio_config = audio_utils::select_preferred_audio_config(
+        device
+          .supported_input_configs()
+          .map_err(|e| format!("Error querying audio configs: {}", e))?,
+        &PREFERRED_SAMPLE_RATES,
+        |c| {
           c.channels() == 1
             && matches!(
               c.sample_format(),
               SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
             )
-        }) {
-          result = Some((config.clone(), config.min_sample_rate()));
-        }
-      }
+        },
+      )
+      .ok_or("No compatible audio configuration found")?;
 
-      result.ok_or("No compatible audio configuration found")?
+      (audio_config.config, audio_config.sample_rate)
     };
 
     self.logger.debug(&format!(
@@ -333,7 +315,7 @@ impl AudioCaptureHelper {
     &mut self,
     host: &cpal::Host,
     audioTx: &mpsc::UnboundedSender<AudioCaptureResult>,
-    _appWhitelist: Option<Vec<String>>, // Now ignored - captures all system audio
+    _appWhitelist: Option<Vec<String>>,
   ) -> Result<(), String> {
     println!("🎵 AudioCaptureHelper.startApplicationCapture: Capturing all system audio");
     self.logger.debug("Starting system-wide audio capture");
@@ -360,7 +342,6 @@ impl AudioCaptureHelper {
 
     let mut loopbackCapture = AudioLoopbackCapture::new()?;
     loopbackCapture.setListeningFlag(self.listening.clone());
-    // No longer setting app whitelist - captures all system audio
     loopbackCapture.startCaptureWithHost(host, appTx)?;
 
     self.applicationCapture = Some(loopbackCapture);

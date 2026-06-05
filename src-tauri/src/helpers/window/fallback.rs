@@ -1,19 +1,19 @@
 use std::collections::HashMap;
 use std::process::Command;
 
-use crate::helpers::window::filter::isGuiApplicationWindow;
-use crate::helpers::window::x11::{getAppClassLinux, getWindowTitle};
-use crate::helpers::window::{selectBestWindow, WindowInfo};
+use crate::helpers::window::filter::is_gui_application_window;
+use crate::helpers::window::x11::{get_app_class_linux, get_window_title};
+use crate::helpers::window::{select_best_window, WindowInfo};
 
-pub async fn listWindowsFallback() -> Result<Vec<WindowInfo>, String> {
-  let whichXdotool = Command::new("which").arg("xdotool").output();
-  if !whichXdotool.is_ok() || !whichXdotool.as_ref().unwrap().status.success() {
+pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
+  let which_xdotool = Command::new("which").arg("xdotool").output();
+  if !which_xdotool.is_ok() || !which_xdotool.as_ref().unwrap().status.success() {
     return Err(
       "xdotool is not installed. Please install it with: sudo apt install xdotool".to_string(),
     );
   }
 
-  let mut windowIds: Vec<u32> = Vec::new();
+  let mut window_ids: Vec<u32> = Vec::new();
 
   let output = Command::new("xdotool")
     .args(&["search", "--onlyvisible", "--name", ".*"])
@@ -21,10 +21,10 @@ pub async fn listWindowsFallback() -> Result<Vec<WindowInfo>, String> {
 
   if let Ok(output) = output {
     if output.status.success() {
-      let outputStr = String::from_utf8(output.stdout)
+      let output_str = String::from_utf8(output.stdout)
         .map_err(|e| format!("Failed to parse xdotool output: {}", e))?;
 
-      windowIds = outputStr
+      window_ids = output_str
         .trim()
         .lines()
         .filter_map(|line| line.trim().parse::<u32>().ok())
@@ -33,43 +33,43 @@ pub async fn listWindowsFallback() -> Result<Vec<WindowInfo>, String> {
     }
   }
 
-  if windowIds.is_empty() {
+  if window_ids.is_empty() {
     let output = Command::new("xdotool")
       .args(&["search", "--onlyvisible", "--class", ".*"])
       .output();
 
     if let Ok(output) = output {
       if output.status.success() {
-        let outputStr = String::from_utf8(output.stdout)
+        let output_str = String::from_utf8(output.stdout)
           .map_err(|e| format!("Failed to parse xdotool class output: {}", e))?;
 
-        windowIds = outputStr
+        window_ids = output_str
           .trim()
           .lines()
           .filter_map(|line| line.trim().parse::<u32>().ok())
           .filter(|&id| id != 0)
-          .filter(|&id| !windowIds.contains(&id))
+          .filter(|&id| !window_ids.contains(&id))
           .collect();
       }
     }
   }
 
-  if windowIds.is_empty() {
+  if window_ids.is_empty() {
     let output = Command::new("xdotool")
       .args(&["search", "--onlyvisible", "--all"])
       .output();
 
     if let Ok(output) = output {
       if output.status.success() {
-        let outputStr = String::from_utf8(output.stdout)
+        let output_str = String::from_utf8(output.stdout)
           .map_err(|e| format!("Failed to parse xdotool all output: {}", e))?;
 
-        windowIds = outputStr
+        window_ids = output_str
           .trim()
           .lines()
           .filter_map(|line| line.trim().parse::<u32>().ok())
           .filter(|&id| id != 0)
-          .filter(|&id| !windowIds.contains(&id))
+          .filter(|&id| !window_ids.contains(&id))
           .collect();
       }
     }
@@ -79,51 +79,53 @@ pub async fn listWindowsFallback() -> Result<Vec<WindowInfo>, String> {
     id: 0,
     pid: None,
     title: "Entire Screen".to_string(),
-    appName: "System".to_string(),
+    app_name: "System".to_string(),
   }];
 
-  let mut validWindows = Vec::new();
-  for &id in &windowIds {
-    if isGuiApplicationWindow(id).await {
-      validWindows.push(id);
+  let mut valid_windows = Vec::new();
+  for &id in &window_ids {
+    if is_gui_application_window(id).await {
+      valid_windows.push(id);
     }
   }
 
-  let mut appWindows: HashMap<String, Vec<(u32, String)>> = HashMap::new();
+  let mut app_windows: HashMap<String, Vec<(u32, String)>> = HashMap::new();
 
-  for id in validWindows {
-    let title = getWindowTitle(id).await.unwrap_or_else(|_| "".to_string());
-    let appName = getAppClassLinux(id)
+  for id in valid_windows {
+    let title = get_window_title(id)
+      .await
+      .unwrap_or_else(|_| "".to_string());
+    let app_name = get_app_class_linux(id)
       .await
       .unwrap_or_else(|_| "Application".to_string());
 
-    appWindows
-      .entry(appName)
+    app_windows
+      .entry(app_name)
       .or_insert(Vec::new())
       .push((id, title));
   }
 
-  let mut finalWindowIds = Vec::new();
-  for (_app, windows) in appWindows {
-    if let Some(best_id) = selectBestWindow(windows) {
-      finalWindowIds.push(best_id);
+  let mut final_window_ids = Vec::new();
+  for (_app, windows) in app_windows {
+    if let Some(best_id) = select_best_window(windows) {
+      final_window_ids.push(best_id);
     }
   }
 
-  for id in finalWindowIds {
-    let title = getWindowTitle(id)
+  for id in final_window_ids {
+    let title = get_window_title(id)
       .await
       .unwrap_or_else(|_| format!("Window {}", id));
-    let appName = getAppClassLinux(id)
+    let app_name = get_app_class_linux(id)
       .await
       .unwrap_or_else(|_| "Application".to_string());
-    let pid = crate::helpers::window::x11::getWindowPid(id).await;
+    let pid = crate::helpers::window::x11::get_window_pid(id).await;
 
     windows.push(WindowInfo {
       id,
       pid,
       title,
-      appName: appName,
+      app_name: app_name,
     });
   }
 

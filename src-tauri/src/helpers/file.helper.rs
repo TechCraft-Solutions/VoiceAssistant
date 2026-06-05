@@ -10,18 +10,17 @@ use crate::models::settings::SettingsModel;
 
 pub struct FileHelper;
 
-#[allow(non_snake_case)]
 impl FileHelper {
-  pub fn saveCommandsToFile(app: &AppHandle, commands: &str) -> Result<(), io::Error> {
-    let mut path = Self::getAppDir(app);
+  pub fn save_commands_to_file(app: &AppHandle, commands: &str) -> Result<(), io::Error> {
+    let mut path = Self::get_app_dir(app);
     path.push("commands.json");
     let mut file = File::create(path)?;
     file.write_all(commands.as_bytes())?;
     Ok(())
   }
 
-  pub fn loadCommandsFromFile(app: &AppHandle) -> Result<String, io::Error> {
-    let mut path = Self::getAppDir(app);
+  pub fn load_commands_from_file(app: &AppHandle) -> Result<String, io::Error> {
+    let mut path = Self::get_app_dir(app);
     path.push("commands.json");
     if !path.exists() {
       return Ok("[]".to_string());
@@ -32,8 +31,8 @@ impl FileHelper {
     Ok(contents)
   }
 
-  pub fn saveSettingsToFile(app: &AppHandle, settings: &SettingsModel) -> Result<(), io::Error> {
-    let mut path = Self::getAppDir(app);
+  pub fn save_settings_to_file(app: &AppHandle, settings: &SettingsModel) -> Result<(), io::Error> {
+    let mut path = Self::get_app_dir(app);
     path.push("settings.json");
     let json_string = serde_json::to_string_pretty(settings)?;
     let mut file = File::create(path)?;
@@ -41,8 +40,8 @@ impl FileHelper {
     Ok(())
   }
 
-  pub fn loadSettingsFromFile(app: &AppHandle) -> Result<SettingsModel, io::Error> {
-    let mut path = Self::getAppDir(app);
+  pub fn load_settings_from_file(app: &AppHandle) -> Result<SettingsModel, io::Error> {
+    let mut path = Self::get_app_dir(app);
     path.push("settings.json");
     if !path.exists() {
       return Ok(SettingsModel::default());
@@ -54,7 +53,7 @@ impl FileHelper {
     Ok(settings)
   }
 
-  fn getAppDir(app: &AppHandle) -> PathBuf {
+  fn get_app_dir(app: &AppHandle) -> PathBuf {
     let path = app.path().app_data_dir().unwrap();
     if !path.exists() {
       fs::create_dir_all(&path).unwrap();

@@ -5,30 +5,28 @@ use tauri::{AppHandle, Emitter};
 use crate::models::log_entry::LogEntry;
 
 #[derive(Clone)]
-#[allow(non_snake_case)]
 pub struct Logger {
-  pub appHandle: AppHandle,
+  pub app_handle: AppHandle,
 }
 
-#[allow(non_snake_case)]
 impl Logger {
-  pub fn new(appHandle: AppHandle) -> Self {
-    Self { appHandle }
+  pub fn new(app_handle: AppHandle) -> Self {
+    Self { app_handle }
   }
 
   pub fn log(&self, level: &str, message: &str) {
-    self.logWithTarget(level, message);
+    self.log_with_target(level, message);
   }
 
-  pub fn logWithTarget(&self, level: &str, message: &str) {
-    let logEntry = LogEntry {
+  pub fn log_with_target(&self, level: &str, message: &str) {
+    let log_entry = LogEntry {
       level: level.to_string(),
       message: message.to_string(),
       timestamp: chrono::Utc::now().to_rfc3339(),
     };
 
-    if let Err(e) = self.appHandle.emit("app-log", logEntry.clone()) {
-      let _ = self.appHandle.emit(
+    if let Err(e) = self.app_handle.emit("app-log", log_entry.clone()) {
+      let _ = self.app_handle.emit(
         "app-log",
         LogEntry {
           level: "ERROR".to_string(),

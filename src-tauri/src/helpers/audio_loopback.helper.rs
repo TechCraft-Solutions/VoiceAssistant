@@ -1,5 +1,6 @@
 /* sys lib */
 use cpal::traits::StreamTrait;
+use cpal::SampleFormat;
 use libpulse_binding::sample::{Format, Spec};
 use libpulse_binding::stream::Direction;
 use libpulse_simple_binding::Simple;
@@ -18,13 +19,11 @@ use windows::{
   Win32::{Media::Audio::*, System::Com::*},
 };
 
-#[allow(non_snake_case)]
 pub struct AudioLoopbackCapture {
   streams: Vec<cpal::Stream>,
   listening: Option<Arc<AtomicBool>>,
 }
 
-#[allow(non_snake_case)]
 impl AudioLoopbackCapture {
   pub fn new() -> Result<Self, String> {
     Ok(Self {
@@ -74,9 +73,6 @@ impl AudioLoopbackCapture {
   ) -> Result<(), String> {
     println!("Starting Windows WASAPI loopback capture");
 
-    // Use CPAL for loopback on Windows as WASAPI loopback requires specific setup
-    // CPAL can capture from loopback devices on Windows
-
     let inputDevices = host
       .inputDevices()
       .map_err(|e| format!("Error accessing input devices: {}", e))?
@@ -95,7 +91,6 @@ impl AudioLoopbackCapture {
     let device = if let Some(dev) = loopbackDevice {
       dev
     } else {
-      // Fallback to default input device if no explicit loopback
       host
         .default_input_device()
         .ok_or("No default input device found")?
@@ -107,44 +102,25 @@ impl AudioLoopbackCapture {
 
     println!("Using loopback device: {}", deviceName);
 
-    // Similar to microphone capture
-    let supportedConfigs: Vec<_> = device
-      .supported_input_configs()
-      .map_err(|e| format!("Error querying audio configs: {}", e))?
-      .collect();
-
     let (supportedConfig, actualSampleRate) = {
       let preferredRates = [16000, 44100, 48000];
 
-      let mut result = None;
-      for &rate in &preferredRates {
-        if let Some(config) = supportedConfigs.iter().find(|c| {
-          c.channels() == 1
-            && c.min_sample_rate() <= rate
-            && c.max_sample_rate() >= rate
-            && matches!(
-              c.sample_format(),
-              SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
-            )
-        }) {
-          result = Some((config.clone(), rate));
-          break;
-        }
-      }
-
-      if result.is_none() {
-        if let Some(config) = supportedConfigs.iter().find(|c| {
+      let audio_config = audio_utils::select_preferred_audio_config(
+        device
+          .supported_input_configs()
+          .map_err(|e| format!("Error querying audio configs: {}", e))?,
+        &preferredRates,
+        |c| {
           c.channels() == 1
             && matches!(
               c.sample_format(),
               SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
             )
-        }) {
-          result = Some((config.clone(), config.min_sample_rate()));
-        }
-      }
+        },
+      )
+      .ok_or("No compatible audio configuration found")?;
 
-      result.ok_or("No compatible audio configuration found")?
+      (audio_config.config, audio_config.sample_rate)
     };
 
     println!(
@@ -200,7 +176,7 @@ impl AudioLoopbackCapture {
           if listening.load(Ordering::SeqCst) {
             let audioData: Vec<i16> = data
               .iter()
-              .map(|&s| (s as i16).saturatingSub(i16::MIN))
+              .map(|&s| (s as i16).saturating_sub(i16::MIN))
               .collect();
             if audioData.iter().any(|&x| x.abs() > 10) {
               let _ = appAudioTx.send(audioData);
@@ -264,7 +240,6 @@ impl AudioLoopbackCapture {
       );
       Ok(monitorDevice)
     } else {
-      // Fallback: try common monitor device names
       let commonMonitors = vec![
         "alsa_output.pci-0000_00_1b.0.analog-stereo.monitor",
         "alsa_output.pci-0000_00_1f.3.analog-stereo.monitor",
@@ -273,7 +248,6 @@ impl AudioLoopbackCapture {
       ];
 
       for monitor in commonMonitors {
-        // Simple test: try to create a Simple instance with this device
         let spec = Spec {
           format: Format::S16le,
           channels: 1,
@@ -310,29 +284,25 @@ impl AudioLoopbackCapture {
   ) -> Result<(), String> {
     println!("Starting Linux system audio capture from output monitor");
 
-    // Use PulseAudio Simple API to record from the default output monitor source
-    // This captures all system audio output without creating any sink modules
     let spec = Spec {
       format: Format::S16le,
       channels: 1,
       rate: 16000,
     };
 
-    // Find the default monitor device name
     let monitorDevice = Self::findDefaultMonitorDevice()?;
 
     println!("Using monitor device: {}", monitorDevice);
 
-    // Record from the specific output monitor source
     let simple: Simple = match Simple::new(
-      None,                      // default server
-      "voice_assistant_monitor", // application name
-      Direction::Record,         // recording
-      Some(&monitorDevice),      // specific monitor device
-      "System Audio Monitor",    // stream description
-      &spec,                     // sample spec
-      None,                      // default channel map
-      None,                      // default buffer attributes
+      None,
+      "voice_assistant_monitor",
+      Direction::Record,
+      Some(&monitorDevice),
+      "System Audio Monitor",
+      &spec,
+      None,
+      None,
     ) {
       Ok(s) => s,
       Err(e) => {
@@ -343,7 +313,6 @@ impl AudioLoopbackCapture {
       }
     };
 
-    // Spawn task to continuously read from the monitor
     let listening = self.listening.as_ref().unwrap().clone();
     let tx = appAudioTx.clone();
 
@@ -358,25 +327,20 @@ impl AudioLoopbackCapture {
         let mut buf = [0u8; 2048];
         match simple.read(&mut buf) {
           Ok(_) => {
-            // Convert bytes to i16 samples (1024 samples for 2048 bytes)
             let samples = unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const i16, 1024) };
 
-            // Only send if there's actual audio content (not just silence)
             if samples.iter().any(|&x| x.abs() > 10) {
               if let Err(_) = tx.send(samples.to_vec()) {
-                // Channel closed, exit
                 break;
               }
             }
           }
           Err(e) => {
             eprintln!("Error reading from audio monitor: {:?}", e);
-            // Small delay before retrying
             async_sleep(Duration::from_millis(100)).await;
           }
         }
 
-        // Small delay to prevent busy looping
         async_sleep(Duration::from_millis(10)).await;
       }
     });
@@ -396,10 +360,7 @@ impl AudioLoopbackCapture {
 
   pub fn cleanupModules(&self) {
     #[cfg(target_os = "linux")]
-    {
-      // No modules to clean up with simplified system audio capture
-      // PulseAudio Simple API handles cleanup automatically when the Simple instance is dropped
-    }
+    {}
   }
 
   pub fn isListening(&self) -> bool {

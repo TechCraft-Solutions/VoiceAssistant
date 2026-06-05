@@ -41,12 +41,12 @@ impl HttpClient {
     &self,
     url: &str,
     body: Value,
-    headers: HashMap<&str, &str>,
+    headers: HashMap<&str, String>,
     response_json_path: &[&str],
   ) -> Result<String, String> {
     let mut request = self.client.post(url);
     for (key, value) in headers {
-      request = request.header(key, value);
+      request = request.header(&key[..], &value[..]);
     }
 
     let response = request

@@ -1,10 +1,10 @@
 use std::process::Command;
 
-use crate::helpers::window::{deduplicateWindows, WindowInfo};
+use crate::helpers::window::{deduplicate_windows, WindowInfo};
 
-pub async fn listWindowsHyprland() -> Result<Vec<WindowInfo>, String> {
-  let whichHyprctl = Command::new("which").arg("hyprctl").output();
-  if !whichHyprctl.is_ok() || !whichHyprctl.as_ref().unwrap().status.success() {
+pub async fn list_windows_hyprland() -> Result<Vec<WindowInfo>, String> {
+  let which_hyprctl = Command::new("which").arg("hyprctl").output();
+  if !which_hyprctl.is_ok() || !which_hyprctl.as_ref().unwrap().status.success() {
     return Err("hyprctl is not installed. Hyprland must be running.".to_string());
   }
 
@@ -20,45 +20,45 @@ pub async fn listWindowsHyprland() -> Result<Vec<WindowInfo>, String> {
     ));
   }
 
-  let outputStr = String::from_utf8(output.stdout)
+  let output_str = String::from_utf8(output.stdout)
     .map_err(|e| format!("Failed to parse hyprctl output: {}", e))?;
 
   let clients: Vec<serde_json::Value> =
-    serde_json::from_str(&outputStr).map_err(|e| format!("Failed to parse JSON: {}", e))?;
+    serde_json::from_str(&output_str).map_err(|e| format!("Failed to parse JSON: {}", e))?;
 
   let mut windows = vec![WindowInfo {
     id: 0,
     pid: None,
     title: "Entire Screen".to_string(),
-    appName: "System".to_string(),
+    app_name: "System".to_string(),
   }];
 
   for client in clients {
     let id = client["address"].as_str().unwrap_or("").to_string();
     let pid = client["pid"].as_u64().map(|p| p as u32);
     let title = client["title"].as_str().unwrap_or("").to_string();
-    let appName = client["class"]
+    let app_name = client["class"]
       .as_str()
       .unwrap_or("Application")
       .to_string();
 
     if !title.is_empty() {
-      let numericId = id.chars().fold(0u32, |acc, c| acc.wrapping_add(c as u32));
+      let numeric_id = id.chars().fold(0u32, |acc, c| acc.wrapping_add(c as u32));
       windows.push(WindowInfo {
-        id: numericId,
+        id: numeric_id,
         pid,
         title,
-        appName: appName,
+        app_name: app_name,
       });
     }
   }
 
-  deduplicateWindows(windows)
+  deduplicate_windows(windows)
 }
 
-pub async fn listWindowsSway() -> Result<Vec<WindowInfo>, String> {
-  let whichSwaymsg = Command::new("which").arg("swaymsg").output();
-  if !whichSwaymsg.is_ok() || !whichSwaymsg.as_ref().unwrap().status.success() {
+pub async fn list_windows_sway() -> Result<Vec<WindowInfo>, String> {
+  let which_swaymsg = Command::new("which").arg("swaymsg").output();
+  if !which_swaymsg.is_ok() || !which_swaymsg.as_ref().unwrap().status.success() {
     return Err("swaymsg is not installed. Sway must be running.".to_string());
   }
 
@@ -74,28 +74,28 @@ pub async fn listWindowsSway() -> Result<Vec<WindowInfo>, String> {
     ));
   }
 
-  let outputStr = String::from_utf8(output.stdout)
+  let output_str = String::from_utf8(output.stdout)
     .map_err(|e| format!("Failed to parse swaymsg output: {}", e))?;
 
   let tree: serde_json::Value =
-    serde_json::from_str(&outputStr).map_err(|e| format!("Failed to parse JSON: {}", e))?;
+    serde_json::from_str(&output_str).map_err(|e| format!("Failed to parse JSON: {}", e))?;
 
   let mut windows = vec![WindowInfo {
     id: 0,
     pid: None,
     title: "Entire Screen".to_string(),
-    appName: "System".to_string(),
+    app_name: "System".to_string(),
   }];
 
-  extractSwayWindows(&tree, &mut windows);
+  extract_sway_windows(&tree, &mut windows);
 
-  deduplicateWindows(windows)
+  deduplicate_windows(windows)
 }
 
-fn extractSwayWindows(node: &serde_json::Value, windows: &mut Vec<WindowInfo>) {
+fn extract_sway_windows(node: &serde_json::Value, windows: &mut Vec<WindowInfo>) {
   if let Some(nodes) = node["nodes"].as_array() {
     for child in nodes {
-      extractSwayWindows(child, windows);
+      extract_sway_windows(child, windows);
     }
   }
 
@@ -103,14 +103,14 @@ fn extractSwayWindows(node: &serde_json::Value, windows: &mut Vec<WindowInfo>) {
     let id = node["id"].as_u64().unwrap_or(0) as u32;
     let pid = node["pid"].as_u64().map(|p| p as u32);
     let title = node["name"].as_str().unwrap_or("").to_string();
-    let appName = node["app_id"].as_str().unwrap_or("Application").to_string();
+    let app_name = node["app_id"].as_str().unwrap_or("Application").to_string();
 
     if !title.is_empty() {
       windows.push(WindowInfo {
         id,
         pid,
         title,
-        appName: appName,
+        app_name: app_name,
       });
     }
   }

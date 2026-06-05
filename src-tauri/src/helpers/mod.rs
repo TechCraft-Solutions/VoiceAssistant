@@ -27,5 +27,8 @@ pub mod http_client;
 #[path = "audio_utils.rs"]
 pub mod audio_utils;
 
+#[path = "phrase_matching.helper.rs"]
+pub mod phrase_matching;
+
 #[path = "platform_detection.rs"]
 pub mod platform_detection;
