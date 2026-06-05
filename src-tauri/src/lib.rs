@@ -19,8 +19,9 @@ use tokio::sync::Mutex as TokioMutex;
 use routes::{
   command::{get_command_templates, get_current_platform, load_commands, save_commands},
   settings::{
-    download_vosk_model, get_device_type, get_ollama_available_models, get_vosk_model_status,
-    load_settings, open_file_dialog, open_folder_dialog, save_settings, validate_model_path,
+    download_vosk_model, get_default_stt_model_path, get_default_tts_model_path, get_device_type,
+    get_ollama_available_models, get_vosk_model_status, list_directory, load_settings,
+    open_file_dialog, open_folder_dialog, save_settings, validate_model_path,
   },
   tauri_stt::{get_input_devices, start_tauri_stt_recognition, stop_tauri_stt_recognition},
   vlm::{list_windows, process_vlm_request, start_vlm_recognition, stop_vlm_recognition},
@@ -80,6 +81,7 @@ pub fn run() {
   {
     std::env::set_var("ALSA_CONF_PATH", "/dev/null");
     std::env::set_var("PULSE_LATENCY_MSEC", "60");
+    std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
     std::env::set_var("WEBKIT_FORCE_SANDBOX", "0");
   }
@@ -339,6 +341,9 @@ pub fn run() {
       get_vosk_model_status,
       download_vosk_model,
       validate_model_path,
+      list_directory,
+      get_default_stt_model_path,
+      get_default_tts_model_path,
       start_tauri_stt_recognition,
       stop_tauri_stt_recognition,
       get_input_devices,
