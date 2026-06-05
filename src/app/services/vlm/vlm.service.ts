@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { GeminiProvider } from "../../providers/gemini.provider";
 import { AIOptions } from "../../providers/types";
 import { WindowInfo } from "../../models/app-selector.model";
+import { Response } from "../../models/generated/response.model";
 
 @Injectable({ providedIn: "root" })
 export class VlmService {
@@ -48,9 +49,11 @@ export class VlmService {
 
   async listWindows(): Promise<{ status: string; data: WindowInfo[]; message?: string }> {
     try {
-      const data =
-        await invoke<Array<{ id: number; title: string; app_name: string }>>("list_windows");
-      const windows: WindowInfo[] = data.map((w) => ({
+      const response =
+        await invoke<Response<Array<{ id: number; title: string; app_name: string }>>>(
+          "list_windows"
+        );
+      const windows: WindowInfo[] = response.data.map((w) => ({
         id: w.id,
         pid: null,
         title: w.title,

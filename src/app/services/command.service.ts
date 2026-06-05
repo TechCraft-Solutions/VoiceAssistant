@@ -1,6 +1,5 @@
 /* sys lib */
 import { Injectable } from "@angular/core";
-import { Observable } from "rxjs";
 import { Command, CommandTemplateExtended, PlatformInfo } from "@models/command.model";
 import { v4 as uuidv4 } from "uuid";
 import { invoke } from "@tauri-apps/api/core";
@@ -44,8 +43,8 @@ export class CommandService extends BaseService {
     return this.unifiedStorage.commands;
   }
 
-  getCommandsObservable(): Observable<Command[]> {
-    return this.unifiedStorage.commands as unknown as Observable<Command[]>;
+  getCommandsObservable() {
+    return this.unifiedStorage.commands;
   }
 
   private async loadCommands(): Promise<void> {

@@ -165,6 +165,9 @@ export class JsonDbService {
 
     // Providers
     await this.ensureConfig("aiProviders", DEFAULT_CONFIGS.providers);
+
+    // Commands
+    await this.ensureConfig("commands", DEFAULT_CONFIGS.commands);
   }
 
   private async ensureConfig(key: keyof ConfigFiles, defaultData: any): Promise<void> {

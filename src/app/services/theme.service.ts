@@ -11,17 +11,18 @@ export class ThemeService {
   initializeTheme(theme: "light" | "dark") {
     this.currentTheme = theme;
     this.currentTheme$.next(theme);
+    this.applyThemeToDOM(theme);
   }
 
   setTheme(theme: "light" | "dark") {
     this.currentTheme = theme;
     this.currentTheme$.next(theme);
+    this.applyThemeToDOM(theme);
   }
 
   toggleTheme(): "light" | "dark" {
     const newTheme: "light" | "dark" = this.currentTheme === "light" ? "dark" : "light";
-    this.currentTheme = newTheme;
-    this.currentTheme$.next(newTheme);
+    this.setTheme(newTheme);
     return newTheme;
   }
 
@@ -31,5 +32,13 @@ export class ThemeService {
 
   getThemeObservable() {
     return this.currentTheme$.asObservable();
+  }
+
+  private applyThemeToDOM(theme: "light" | "dark") {
+    if (theme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
   }
 }
