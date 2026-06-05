@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 
 /* models */
 import { Notification, NOTIFICATION_DEFAULT_DURATION } from "@models/notification.model";
-import { Response } from "@models/response.model";
+import { Response } from "@models/generated/response.model";
 
 @Injectable({
   providedIn: "root",

@@ -1,37 +1,35 @@
-/* sys lib */
-import { Injectable, Renderer2, RendererFactory2 } from "@angular/core";
+import { Injectable } from "@angular/core";
+import { BehaviorSubject } from "rxjs";
 
 @Injectable({
   providedIn: "root",
 })
 export class ThemeService {
-  private renderer: Renderer2;
   private currentTheme: "light" | "dark" = "light";
+  private currentTheme$ = new BehaviorSubject<"light" | "dark">("light");
 
-  constructor(rendererFactory: RendererFactory2) {
-    this.renderer = rendererFactory.createRenderer(null, null);
-  }
-
-  initializeTheme(theme: "light" | "dark"): void {
-    this.setTheme(theme);
-  }
-
-  setTheme(theme: "light" | "dark"): void {
+  initializeTheme(theme: "light" | "dark") {
     this.currentTheme = theme;
-    if (theme === "dark") {
-      this.renderer.addClass(document.documentElement, "dark");
-    } else {
-      this.renderer.removeClass(document.documentElement, "dark");
-    }
-    localStorage.setItem("theme", theme);
+    this.currentTheme$.next(theme);
   }
 
-  toggleTheme(): void {
-    const newTheme = this.currentTheme === "light" ? "dark" : "light";
-    this.setTheme(newTheme);
+  setTheme(theme: "light" | "dark") {
+    this.currentTheme = theme;
+    this.currentTheme$.next(theme);
+  }
+
+  toggleTheme(): "light" | "dark" {
+    const newTheme: "light" | "dark" = this.currentTheme === "light" ? "dark" : "light";
+    this.currentTheme = newTheme;
+    this.currentTheme$.next(newTheme);
+    return newTheme;
   }
 
   getCurrentTheme(): "light" | "dark" {
     return this.currentTheme;
+  }
+
+  getThemeObservable() {
+    return this.currentTheme$.asObservable();
   }
 }

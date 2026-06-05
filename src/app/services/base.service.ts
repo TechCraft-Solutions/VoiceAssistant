@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { Response } from "@models/response.model";
+import { Response } from "@models/generated/response.model";
 
 @Injectable({ providedIn: "root" })
 export abstract class BaseService {

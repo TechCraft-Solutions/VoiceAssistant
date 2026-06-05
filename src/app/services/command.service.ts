@@ -1,15 +1,14 @@
 /* sys lib */
 import { Injectable } from "@angular/core";
-import { BehaviorSubject, Observable, throwError } from "rxjs";
-import { Command } from "@models/command.model";
+import { Observable } from "rxjs";
+import { Command, CommandTemplateExtended, PlatformInfo } from "@models/command.model";
 import { v4 as uuidv4 } from "uuid";
 import { invoke } from "@tauri-apps/api/core";
 
 /* services */
 import { BaseService } from "@services/base.service";
-
-/* models */
-import { Response } from "@models/response.model";
+import { UnifiedStorageService } from "./core/unified-storage.service";
+import { ApiCallerService } from "./api-caller.service";
 
 export class CommandError extends Error {
   constructor(
@@ -25,12 +24,12 @@ export class CommandError extends Error {
   providedIn: "root",
 })
 export class CommandService extends BaseService {
-  private commandsSubject = new BehaviorSubject<Command[]>([]);
-  public commands$ = this.commandsSubject.asObservable();
-
   private isLoaded = false;
 
-  constructor() {
+  constructor(
+    private unifiedStorage: UnifiedStorageService,
+    private api: ApiCallerService
+  ) {
     super();
   }
 
@@ -38,65 +37,43 @@ export class CommandService extends BaseService {
     if (!this.isLoaded) {
       await this.loadCommands();
     }
-    return this.commandsSubject.value;
+    return this.unifiedStorage.commands();
+  }
+
+  getCommandsSignal() {
+    return this.unifiedStorage.commands;
   }
 
   getCommandsObservable(): Observable<Command[]> {
-    return this.commands$;
+    return this.unifiedStorage.commands as unknown as Observable<Command[]>;
   }
 
   private async loadCommands(): Promise<void> {
     try {
-      const response: Response<Command[]> = await invoke("loadCommands");
-      if (response.status === "success") {
-        this.commandsSubject.next(response.data);
-        this.isLoaded = true;
-      } else {
-        console.error(`Failed to load commands: ${response.message}`);
-        this.commandsSubject.next([]);
-        throw new CommandError(`Failed to load commands: ${response.message}`, "LOAD_FAILED");
-      }
+      await this.unifiedStorage.loadCommands();
+      this.isLoaded = true;
     } catch (error) {
       console.error("Error loading commands:", error);
-      this.commandsSubject.next([]);
       throw new CommandError(`Error loading commands: ${error}`, "LOAD_ERROR");
     }
   }
 
   private async saveCommands(commands: Command[]): Promise<void> {
     try {
-      const response: Response<void> = await invoke("saveCommands", { commands });
-      if (response.status !== "success") {
-        throw new CommandError(response.message, "SAVE_FAILED");
-      }
-      this.commandsSubject.next(commands);
+      await this.unifiedStorage.saveCommands(commands);
     } catch (error) {
       console.error("Error saving commands:", error);
       throw new CommandError(`Error saving commands: ${error}`, "SAVE_ERROR");
     }
   }
 
-  private validateCommand(command: Partial<Command>): void {
-    if (!command.name?.trim()) {
-      throw new CommandError("Command name is required", "VALIDATION_ERROR");
-    }
-    if (!command.triggerPhrases?.length) {
-      throw new CommandError("At least one trigger phrase is required", "VALIDATION_ERROR");
-    }
-    if (command.triggerPhrases.some((tp) => !tp.phrase?.trim())) {
-      throw new CommandError("All trigger phrases must be non-empty", "VALIDATION_ERROR");
-    }
-  }
-
   async addCommand(command: Omit<Command, "id">): Promise<Command> {
-    this.validateCommand(command);
-
-    const currentCommands = this.commandsSubject.value;
+    const currentCommands = this.unifiedStorage.commands();
     const newCommand: Command = {
       ...command,
       id: uuidv4(),
       name: command.name.trim(),
-      triggerPhrases: command.triggerPhrases.map((tp) => ({
+      trigger_phrases: command.trigger_phrases.map((tp) => ({
         ...tp,
         phrase: tp.phrase.trim().toLowerCase(),
       })),
@@ -113,10 +90,8 @@ export class CommandService extends BaseService {
   }
 
   async updateCommand(updatedCommand: Command): Promise<void> {
-    this.validateCommand(updatedCommand);
-
-    const currentCommands = this.commandsSubject.value;
-    const index = currentCommands.findIndex((cmd) => cmd.id === updatedCommand.id);
+    const currentCommands = this.unifiedStorage.commands();
+    const index = currentCommands.findIndex((cmd: Command) => cmd.id === updatedCommand.id);
 
     if (index === -1) {
       throw new CommandError("Command not found", "NOT_FOUND");
@@ -125,7 +100,7 @@ export class CommandService extends BaseService {
     const sanitizedCommand: Command = {
       ...updatedCommand,
       name: updatedCommand.name.trim(),
-      triggerPhrases: updatedCommand.triggerPhrases.map((tp) => ({
+      trigger_phrases: updatedCommand.trigger_phrases.map((tp) => ({
         ...tp,
         phrase: tp.phrase.trim().toLowerCase(),
       })),
@@ -142,18 +117,18 @@ export class CommandService extends BaseService {
   }
 
   async deleteCommand(id: string): Promise<void> {
-    const currentCommands = this.commandsSubject.value;
-    const commandToDelete = currentCommands.find((cmd) => cmd.id === id);
+    const currentCommands = this.unifiedStorage.commands();
+    const commandToDelete = currentCommands.find((cmd: Command) => cmd.id === id);
 
     if (!commandToDelete) {
       throw new CommandError("Command not found", "NOT_FOUND");
     }
 
-    if (commandToDelete.isProgrammatic) {
+    if (commandToDelete.is_programmatic) {
       throw new CommandError("Cannot delete programmable commands", "PROGRAMMATIC_DELETE");
     }
 
-    const filteredCommands = currentCommands.filter((cmd) => cmd.id !== id);
+    const filteredCommands = currentCommands.filter((cmd: Command) => cmd.id !== id);
 
     try {
       await this.saveCommands(filteredCommands);
@@ -165,5 +140,23 @@ export class CommandService extends BaseService {
   async refreshCommands(): Promise<void> {
     this.isLoaded = false;
     await this.loadCommands();
+  }
+
+  async getPlatform(): Promise<PlatformInfo> {
+    try {
+      return await invoke<PlatformInfo>("get_current_platform");
+    } catch (error) {
+      console.error("Error getting platform:", error);
+      throw new CommandError(`Error getting platform: ${error}`, "PLATFORM_ERROR");
+    }
+  }
+
+  async getCommandTemplates(): Promise<CommandTemplateExtended[]> {
+    try {
+      return await invoke<CommandTemplateExtended[]>("get_command_templates");
+    } catch (error) {
+      console.error("Error getting command templates:", error);
+      throw new CommandError(`Error getting command templates: ${error}`, "TEMPLATES_ERROR");
+    }
   }
 }

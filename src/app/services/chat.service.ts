@@ -1,19 +1,19 @@
 /* sys lib */
 import { Injectable } from "@angular/core";
-import { BehaviorSubject } from "rxjs";
 
 /* models */
-import { ChatMessage } from "@models/chat.model";
 import { listen } from "@tauri-apps/api/event";
+import { UnifiedStorageService, ChatMessage } from "./core/unified-storage.service";
 
 @Injectable({
   providedIn: "root",
 })
 export class ChatService {
-  private messages$$ = new BehaviorSubject<ChatMessage[]>([]);
-  messages$ = this.messages$$.asObservable();
+  messages$;
 
-  constructor() {}
+  constructor(private unifiedStorage: UnifiedStorageService) {
+    this.messages$ = this.unifiedStorage.chatMessages;
+  }
 
   async init() {
     await this.setupListener();
@@ -22,22 +22,11 @@ export class ChatService {
   private async setupListener() {
     await listen("ChatMessage", (event) => {
       const payload = event.payload as { type: string; text: string };
-      const newMessage: ChatMessage = {
-        id: Date.now().toString(),
-        type: payload.type as "request" | "response",
-        text: payload.text,
-        timestamp: new Date(),
-      };
-      this.addMessage(newMessage);
+      this.unifiedStorage.addChatMessage(payload.type as "request" | "response", payload.text);
     });
   }
 
-  private addMessage(message: ChatMessage) {
-    const current = this.messages$$.value;
-    this.messages$$.next([...current, message]);
-  }
-
   clearMessages() {
-    this.messages$$.next([]);
+    this.unifiedStorage.clearChatMessages();
   }
 }

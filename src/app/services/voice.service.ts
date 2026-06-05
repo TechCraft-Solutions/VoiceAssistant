@@ -1,21 +1,21 @@
 /* sys lib */
 import { Injectable } from "@angular/core";
+import { BehaviorSubject } from "rxjs";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { BehaviorSubject } from "rxjs";
 
 /* services */
 import { BaseService } from "@services/base.service";
 
 /* models */
-import { Response } from "@models/response.model";
+import { Response } from "@models/generated/response.model";
 
 @Injectable({
   providedIn: "root",
 })
 export class VoiceService extends BaseService {
-  private isListening$$ = new BehaviorSubject<boolean>(false);
-  isListening$ = this.isListening$$.asObservable();
+  readonly isListening$$ = new BehaviorSubject<boolean>(false);
+  readonly isListening$ = this.isListening$$.asObservable();
 
   constructor() {
     super();
@@ -27,9 +27,9 @@ export class VoiceService extends BaseService {
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
-      const response = (await invoke("getVoiceRecognitionState")) as Response;
+      const response = (await invoke("get_voice_recognition_state")) as Response;
 
-      if (response.data && (response.data as any).isListening) {
+      if (response.data && (response.data as any).is_listening) {
         this.isListening$$.next(true);
       }
     } catch (error) {
@@ -47,7 +47,7 @@ export class VoiceService extends BaseService {
     listenToAppAudio: boolean;
   }): Promise<Response> {
     try {
-      const response: Response = await invoke("startVoiceRecognition", invokeArgs);
+      const response: Response = await invoke("start_voice_recognition", invokeArgs);
       if (response.status === "success") {
         this.isListening$$.next(true);
       }
@@ -64,7 +64,7 @@ export class VoiceService extends BaseService {
 
   async startApplicationOnlyRecognition(): Promise<Response> {
     try {
-      const response: Response = await invoke("startApplicationOnlyRecognition");
+      const response: Response = await invoke("start_application_only_recognition");
       if (response.status === "success") {
         this.isListening$$.next(true);
       }
@@ -81,7 +81,7 @@ export class VoiceService extends BaseService {
 
   async stopVoiceRecognition(): Promise<Response> {
     try {
-      const response: Response = await invoke("stopVoiceRecognition");
+      const response: Response = await invoke("stop_voice_recognition");
       if (response.status === "success") {
         this.isListening$$.next(false);
       }

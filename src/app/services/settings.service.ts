@@ -4,17 +4,18 @@ import { invoke } from "@tauri-apps/api/core";
 
 /* services */
 import { BaseService } from "@services/base.service";
+import { UnifiedStorageService } from "./core/unified-storage.service";
 
 /* models */
-import { Response } from "@models/response.model";
-import { SettingsData } from "@models/setting.model";
+import { Response } from "@models/generated/response.model";
+import { SettingsModel } from "@models/generated/settings.model";
 import { listen } from "@tauri-apps/api/event";
 
 @Injectable({
   providedIn: "root",
 })
 export class SettingsService extends BaseService {
-  constructor() {
+  constructor(private unifiedStorage: UnifiedStorageService) {
     super();
   }
 
@@ -27,37 +28,32 @@ export class SettingsService extends BaseService {
   private stateChangeCallbacks: Array<(key: string, value: boolean) => void> = [];
   private settingsChangeCallbacks: Array<(settings: any) => void> = [];
 
-  async loadSettings(): Promise<SettingsData> {
+  async loadSettings(): Promise<SettingsModel> {
     try {
-      const response: Response<SettingsData> = await invoke("loadSettings");
-      if (response.status === "success") {
-        return response.data;
-      } else {
-        throw new Error(response.message);
+      const settings = await this.unifiedStorage.loadSettings();
+      if (!settings) {
+        throw new Error("Failed to load settings");
       }
+      return settings;
     } catch (error) {
       console.error("Error loading settings:", error);
       throw error;
     }
   }
 
-  async saveSettings(settings: SettingsData): Promise<Response<void>> {
+  async saveSettings(settings: SettingsModel): Promise<Response<void>> {
     try {
-      const response: Response<void> = await invoke("saveSettings", { settings });
-      if (response.status === "success") {
-        return response;
-      } else {
-        throw new Error(response.message);
-      }
+      await this.unifiedStorage.saveSettings(settings);
+      return { status: "success", message: "Settings saved", data: undefined };
     } catch (error) {
-      console.error("Error invoking save settings:", error);
+      console.error("Error saving settings:", error);
       throw error;
     }
   }
 
   async getOllamaAvailableModels(): Promise<string[]> {
     try {
-      const models: string[] = await invoke("getOllamaAvailableModels");
+      const models: string[] = await invoke("get_ollama_available_models");
       return models;
     } catch (error) {
       console.error("Error fetching Ollama models:", error);
@@ -75,9 +71,42 @@ export class SettingsService extends BaseService {
     }
   }
 
+  async getVoskModelStatus(): Promise<{ english: string; russian: string }> {
+    try {
+      const status: { english: string; russian: string } = await invoke("get_vosk_model_status");
+      return status;
+    } catch (error) {
+      console.error("Error fetching Vosk model status:", error);
+      throw error;
+    }
+  }
+
+  async downloadVoskModel(
+    language: string,
+    targetPath: string,
+    onProgress?: (progress: number) => void
+  ): Promise<void> {
+    try {
+      await invoke("download_vosk_model", { language, targetPath });
+    } catch (error) {
+      console.error("Error downloading Vosk model:", error);
+      throw error;
+    }
+  }
+
+  async validateModelPath(language: string, path: string): Promise<boolean> {
+    try {
+      const isValid: boolean = await invoke("validate_model_path", { language, path });
+      return isValid;
+    } catch (error) {
+      console.error("Error validating model path:", error);
+      return false;
+    }
+  }
+
   async openFolderDialog(defaultPath?: string): Promise<string | null> {
     try {
-      const selected: string | null = await invoke("openFolderDialog", { defaultPath });
+      const selected: string | null = await invoke("open_folder_dialog", { defaultPath });
       return selected;
     } catch (error) {
       console.error("Error opening folder dialog:", error);
@@ -87,7 +116,7 @@ export class SettingsService extends BaseService {
 
   async openFileDialog(defaultPath?: string): Promise<string | null> {
     try {
-      const selected: string | null = await invoke("openFileDialog", { defaultPath });
+      const selected: string | null = await invoke("open_file_dialog", { defaultPath });
       return selected;
     } catch (error) {
       console.error("Error opening file dialog:", error);
@@ -121,8 +150,8 @@ export class SettingsService extends BaseService {
     this.settingsSubscription = await listen("settings-changed", (event: any) => {
       const settings = event.payload;
       if (settings && typeof settings === "object") {
-        this.debugWindowEnabled = settings.debugWindowEnabled || false;
-        this.characterWindowEnabled = settings.characterWindowEnabled || false;
+        this.debugWindowEnabled = settings.debug_window_enabled || false;
+        this.characterWindowEnabled = settings.character_window_enabled || false;
 
         this.settingsChangeCallbacks.forEach((callback) => callback(settings));
       }
@@ -133,7 +162,9 @@ export class SettingsService extends BaseService {
       if (typeof state === "boolean") {
         this.characterWindowEnabled = state;
 
-        this.stateChangeCallbacks.forEach((callback) => callback("characterWindowEnabled", state));
+        this.stateChangeCallbacks.forEach((callback) =>
+          callback("character_window_enabled", state)
+        );
       }
     });
 
@@ -142,7 +173,7 @@ export class SettingsService extends BaseService {
       if (typeof state === "boolean") {
         this.debugWindowEnabled = state;
 
-        this.stateChangeCallbacks.forEach((callback) => callback("debugWindowEnabled", state));
+        this.stateChangeCallbacks.forEach((callback) => callback("debug_window_enabled", state));
       }
     });
 
