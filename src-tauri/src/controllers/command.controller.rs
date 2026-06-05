@@ -15,49 +15,47 @@ use crate::services::command::CommandService;
 /* helpers */
 use crate::helpers::debug_logger::Logger;
 
-#[allow(non_snake_case)]
 pub struct CommandController {
-  pub commandService: Arc<Mutex<CommandService>>,
+  pub command_service: Arc<Mutex<CommandService>>,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl CommandController {
-  pub fn new(commandService: Arc<Mutex<CommandService>>, logger: Logger) -> Self {
+  pub fn new(command_service: Arc<Mutex<CommandService>>, logger: Logger) -> Self {
     Self {
-      commandService,
+      command_service,
       logger,
     }
   }
 
-  pub async fn saveCommands(&self, _app: AppHandle, commands: Vec<Command>) -> Response<()> {
+  pub async fn save_commands(&self, _app: AppHandle, commands: Vec<Command>) -> Response<()> {
     self
       .logger
       .debug(&format!("Controller: Saving {} commands", commands.len()));
 
-    let executor = self.commandService.lock().await;
+    let executor = self.command_service.lock().await;
 
-    let mut validationErrors = Vec::new();
+    let mut validation_errors = Vec::new();
     for command in &commands {
-      if let Err(errors) = executor.validateCommand(command).await {
+      if let Err(errors) = executor.validate_command(command).await {
         self.logger.error(&format!(
           "Controller: Command validation failed for '{}': {}",
           command.name,
           errors.join(", ")
         ));
-        validationErrors.extend(errors);
+        validation_errors.extend(errors);
       }
     }
 
-    if !validationErrors.is_empty() {
+    if !validation_errors.is_empty() {
       self.logger.error(&format!(
         "Controller: Command validation failed: {}",
-        validationErrors.join(", ")
+        validation_errors.join(", ")
       ));
 
       return Response::new(
         Status::Error,
-        format!("Validation failed: {}", validationErrors.join(", ")),
+        format!("Validation failed: {}", validation_errors.join(", ")),
         (),
       );
     }
@@ -66,7 +64,7 @@ impl CommandController {
       .logger
       .success("Controller: Commands validated successfully");
 
-    if let Err(e) = executor.saveAllCommands(commands.clone()).await {
+    if let Err(e) = executor.save_all_commands(commands.clone()).await {
       self
         .logger
         .error(&format!("Controller: Failed to save commands: {}", e));
@@ -79,11 +77,11 @@ impl CommandController {
     Response::new(Status::Success, message, ())
   }
 
-  pub async fn loadCommands(&self, _app: AppHandle) -> Response<Vec<Command>> {
+  pub async fn load_commands(&self, _app: AppHandle) -> Response<Vec<Command>> {
     self.logger.debug("Controller: Loading commands");
 
-    let executor = self.commandService.lock().await;
-    let commands = executor.getCommands();
+    let executor = self.command_service.lock().await;
+    let commands = executor.get_commands();
 
     self
       .logger

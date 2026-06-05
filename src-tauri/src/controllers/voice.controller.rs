@@ -11,36 +11,34 @@ use crate::services::voice::VoiceService;
 /* helpers */
 use crate::helpers::debug_logger::Logger;
 
-#[allow(non_snake_case)]
 pub struct VoiceController {
-  pub voiceService: Arc<Mutex<VoiceService>>,
+  pub voice_service: Arc<Mutex<VoiceService>>,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl VoiceController {
-  pub fn new(voiceService: Arc<Mutex<VoiceService>>, logger: Logger) -> Self {
+  pub fn new(voice_service: Arc<Mutex<VoiceService>>, logger: Logger) -> Self {
     Self {
-      voiceService,
+      voice_service,
       logger,
     }
   }
 
-  pub async fn isListening(&self) -> bool {
-    let service = self.voiceService.lock().await;
-    service.isListening()
+  pub async fn is_listening(&self) -> bool {
+    let service = self.voice_service.lock().await;
+    service.is_listening()
   }
 
-  pub async fn startVoiceRecognition(
+  pub async fn start_voice_recognition(
     &self,
-    listenToAppAudio: bool,
-    microphoneEnabled: bool,
+    listen_to_app_audio: bool,
+    microphone_enabled: bool,
   ) -> Response {
-    let audioMode = if microphoneEnabled && listenToAppAudio {
+    let audio_mode = if microphone_enabled && listen_to_app_audio {
       "microphone + application"
-    } else if microphoneEnabled {
+    } else if microphone_enabled {
       "microphone only"
-    } else if listenToAppAudio {
+    } else if listen_to_app_audio {
       "application only"
     } else {
       "no audio sources"
@@ -48,12 +46,12 @@ impl VoiceController {
 
     self.logger.debug(&format!(
       "Controller: Starting voice recognition with audio mode: {}",
-      audioMode
+      audio_mode
     ));
 
-    let mut service = self.voiceService.lock().await;
+    let mut service = self.voice_service.lock().await;
     let result = service
-      .startRecognition(listenToAppAudio, microphoneEnabled)
+      .start_recognition(listen_to_app_audio, microphone_enabled)
       .await;
     if result.status == Status::Success {
       self.logger.success(&format!(
@@ -70,11 +68,11 @@ impl VoiceController {
     result
   }
 
-  pub async fn stopVoiceRecognition(&self) -> Response {
+  pub async fn stop_voice_recognition(&self) -> Response {
     self.logger.debug("Controller: Stopping voice recognition");
 
-    let mut recognizer = self.voiceService.lock().await;
-    let result = recognizer.stopRecognition().await;
+    let mut recognizer = self.voice_service.lock().await;
+    let result = recognizer.stop_recognition().await;
     if result.status == Status::Success {
       self.logger.success(&format!(
         "Controller: Voice recognition stopped - {}",
@@ -90,7 +88,7 @@ impl VoiceController {
     result
   }
 
-  pub async fn getVoiceService(&self) -> Arc<Mutex<VoiceService>> {
-    Arc::clone(&self.voiceService)
+  pub async fn get_voice_service(&self) -> Arc<Mutex<VoiceService>> {
+    Arc::clone(&self.voice_service)
   }
 }

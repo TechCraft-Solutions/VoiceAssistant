@@ -11,28 +11,26 @@ use crate::services::vlm_voice::{CaptureMode, VlmVoiceService};
 /* helpers */
 use crate::helpers::debug_logger::Logger;
 
-#[allow(non_snake_case)]
 pub struct VlmController {
-  pub vlmVoiceService: Arc<Mutex<VlmVoiceService>>,
+  pub vlm_voice_service: Arc<Mutex<VlmVoiceService>>,
   logger: Logger,
 }
 
-#[allow(non_snake_case)]
 impl VlmController {
-  pub fn new(vlmVoiceService: Arc<Mutex<VlmVoiceService>>, logger: Logger) -> Self {
+  pub fn new(vlm_voice_service: Arc<Mutex<VlmVoiceService>>, logger: Logger) -> Self {
     Self {
-      vlmVoiceService,
+      vlm_voice_service,
       logger,
     }
   }
 
-  pub async fn startVlmRecognition(&self) -> Response {
+  pub async fn start_vlm_recognition(&self) -> Response {
     self
       .logger
       .debug("Controller: Starting VLM voice recognition");
 
-    let mut service = self.vlmVoiceService.lock().await;
-    let result = service.startRecognition().await;
+    let mut service = self.vlm_voice_service.lock().await;
+    let result = service.start_recognition().await;
     if result.status == Status::Success {
       self.logger.success(&format!(
         "Controller: VLM voice recognition started - {}",
@@ -48,13 +46,13 @@ impl VlmController {
     result
   }
 
-  pub async fn stopVlmRecognition(&self) -> Response {
+  pub async fn stop_vlm_recognition(&self) -> Response {
     self
       .logger
       .debug("Controller: Stopping VLM voice recognition");
 
-    let mut service = self.vlmVoiceService.lock().await;
-    let result = service.stopRecognition().await;
+    let mut service = self.vlm_voice_service.lock().await;
+    let result = service.stop_recognition().await;
     if result.status == Status::Success {
       self.logger.success(&format!(
         "Controller: VLM voice recognition stopped - {}",
@@ -70,18 +68,18 @@ impl VlmController {
     result
   }
 
-  pub async fn setVlmCaptureState(
+  pub async fn set_vlm_capture_state(
     &self,
-    windowId: Option<u32>,
-    captureMode: CaptureMode,
+    window_id: Option<u32>,
+    capture_mode: CaptureMode,
   ) -> Response {
     self.logger.debug(&format!(
-      "Controller: Setting VLM capture state - windowId: {:?}, captureMode: {:?}",
-      windowId, captureMode
+      "Controller: Setting VLM capture state - window_id: {:?}, capture_mode: {:?}",
+      window_id, capture_mode
     ));
 
-    let service = self.vlmVoiceService.lock().await;
-    service.setVlmCaptureState(windowId, captureMode).await;
+    let service = self.vlm_voice_service.lock().await;
+    service.set_vlm_capture_state(window_id, capture_mode).await;
 
     self
       .logger
@@ -92,7 +90,7 @@ impl VlmController {
     )
   }
 
-  pub async fn getVlmVoiceService(&self) -> Arc<Mutex<VlmVoiceService>> {
-    Arc::clone(&self.vlmVoiceService)
+  pub async fn get_vlm_voice_service(&self) -> Arc<Mutex<VlmVoiceService>> {
+    Arc::clone(&self.vlm_voice_service)
   }
 }
