@@ -2,7 +2,6 @@ import { Injectable } from "@angular/core";
 import { ProviderRegistry } from "../../providers/registry.service";
 import { UnifiedStorageService } from "../core/unified-storage.service";
 import { invoke } from "@tauri-apps/api/core";
-import { GeminiProvider } from "../../providers/gemini.provider";
 import { AIOptions } from "../../providers/types";
 import { WindowInfo } from "../../models/app-selector.model";
 import { Response } from "../../models/generated/response.model";
@@ -26,25 +25,12 @@ export class VlmService {
       throw new Error(`VLM provider ${providerId} not found`);
     }
 
-    // Check if provider supports vision (Gemini does)
     if ("processFrame" in provider && typeof provider.processFrame === "function") {
       return (provider as any).processFrame(imageData, prompt, options);
     }
 
-    // Fallback: send image as base64 text prompt
     const enhancedPrompt = `[Image analysis] ${prompt}\n\nImage data: ${imageData.substring(0, 100)}...`;
     return provider.complete(enhancedPrompt, options);
-  }
-
-  async captureAndProcess(prompt: string): Promise<string> {
-    try {
-      // Capture screen via backend
-      const screenshot = await invoke<string>("capture_screen");
-      return this.processFrame(screenshot, prompt);
-    } catch (error) {
-      console.error("[VlmService] Capture and process failed:", error);
-      throw error;
-    }
   }
 
   async listWindows(): Promise<{ status: string; data: WindowInfo[]; message?: string }> {
@@ -65,10 +51,6 @@ export class VlmService {
       console.error("[VlmService] List windows failed:", error);
       return { status: "error", data: [], message: String(error) };
     }
-  }
-
-  async processVLMRequest(imageData: string, prompt: string): Promise<string> {
-    return this.processFrame(imageData, prompt);
   }
 
   async testConnection(): Promise<boolean> {

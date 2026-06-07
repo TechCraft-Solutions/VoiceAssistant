@@ -2,18 +2,13 @@ import { Injectable, signal, computed } from "@angular/core";
 import { JsonDbService } from "./json-db.service";
 import { Command } from "../../models/generated/command.model";
 import { SettingsModel } from "../../models/generated/settings.model";
+import { WindowInfo } from "../../models/app-selector.model";
 
 export interface ChatMessage {
   id: string;
   type: "request" | "response";
   text: string;
   timestamp: number;
-}
-
-export interface WindowInfo {
-  id: number;
-  title: string;
-  app_name: string;
 }
 
 @Injectable({ providedIn: "root" })

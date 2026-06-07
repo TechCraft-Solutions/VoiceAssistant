@@ -5,9 +5,7 @@ import { v4 as uuidv4 } from "uuid";
 import { invoke } from "@tauri-apps/api/core";
 
 /* services */
-import { BaseService } from "@services/base.service";
 import { UnifiedStorageService } from "./core/unified-storage.service";
-import { ApiCallerService } from "./api-caller.service";
 
 export class CommandError extends Error {
   constructor(
@@ -22,15 +20,10 @@ export class CommandError extends Error {
 @Injectable({
   providedIn: "root",
 })
-export class CommandService extends BaseService {
+export class CommandService {
   private isLoaded = false;
 
-  constructor(
-    private unifiedStorage: UnifiedStorageService,
-    private api: ApiCallerService
-  ) {
-    super();
-  }
+  constructor(private unifiedStorage: UnifiedStorageService) {}
 
   async getCommands(): Promise<Command[]> {
     if (!this.isLoaded) {
@@ -40,10 +33,6 @@ export class CommandService extends BaseService {
   }
 
   getCommandsSignal() {
-    return this.unifiedStorage.commands;
-  }
-
-  getCommandsObservable() {
     return this.unifiedStorage.commands;
   }
 

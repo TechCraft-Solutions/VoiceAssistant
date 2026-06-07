@@ -9,6 +9,10 @@ export interface StreamingOptions {
   dataPrefix?: string;
 }
 
+function getNestedValue(obj: any, path: string): any {
+  return path.split(".").reduce((acc, part) => acc?.[part], obj);
+}
+
 export function createStreamingObservable(options: StreamingOptions): Observable<string> {
   const {
     endpoint,
@@ -49,11 +53,13 @@ export function createStreamingObservable(options: StreamingOptions): Observable
                 if (data !== doneMarker) {
                   try {
                     const parsed = JSON.parse(data);
-                    const content = eval(`parsed${contentPath ? "." + contentPath : ""}`);
+                    const content = contentPath ? getNestedValue(parsed, contentPath) : parsed;
                     if (content) {
                       subscriber.next(content);
                     }
-                  } catch (e) {}
+                  } catch (e) {
+                    console.warn("[Streaming] Parse error:", e);
+                  }
                 }
               }
             }
