@@ -89,8 +89,4 @@ impl VlmController {
       serde_json::Value::Null,
     )
   }
-
-  pub async fn get_vlm_voice_service(&self) -> Arc<Mutex<VlmVoiceService>> {
-    Arc::clone(&self.vlm_voice_service)
-  }
 }

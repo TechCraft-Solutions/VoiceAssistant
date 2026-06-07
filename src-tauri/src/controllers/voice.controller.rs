@@ -87,8 +87,4 @@ impl VoiceController {
 
     result
   }
-
-  pub async fn get_voice_service(&self) -> Arc<Mutex<VoiceService>> {
-    Arc::clone(&self.voice_service)
-  }
 }
