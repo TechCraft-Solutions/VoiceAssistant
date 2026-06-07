@@ -1,6 +1,6 @@
 /* sys lib */
 import { CommonModule, DatePipe } from "@angular/common";
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 
 /* materials */
@@ -20,6 +20,7 @@ import { SettingsService } from "@services/settings.service";
   imports: [CommonModule, DatePipe, MatIconModule, FormsModule],
   templateUrl: "./vlm.view.html",
   providers: [VlmService, VoiceService, SettingsService],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VlmView implements OnInit, OnDestroy {
   isListening: boolean = false;

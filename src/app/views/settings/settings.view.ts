@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, ChangeDetectorRef } from "@angular/core";
+import { Component, OnInit, ChangeDetectorRef, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 
@@ -45,6 +45,7 @@ import { SettingsFormState, createInitialFormState } from "./form-state";
     ApiKeyInputComponent,
   ],
   templateUrl: "./settings.view.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   currentTheme: "light" | "dark" = "light";
@@ -352,11 +353,13 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   async ngOnInit(): Promise<void> {
     this.currentTheme = this.themeService.getCurrentTheme();
     await this.loadSettingsFromBackend();
-    await this.loadTauriSttInputDevices();
-    await this.loadVoskModelStatus();
-    await this.loadAvailableSttModels();
-    await this.loadAvailableTtsModels();
     await this.startSettingsSubscription();
+    await Promise.all([
+      this.loadTauriSttInputDevices(),
+      this.loadVoskModelStatus(),
+      this.loadAvailableSttModels(),
+      this.loadAvailableTtsModels(),
+    ]);
   }
 
   async startSettingsSubscription(): Promise<void> {

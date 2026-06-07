@@ -1,5 +1,12 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, HostListener, effect } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  HostListener,
+  effect,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
@@ -33,6 +40,7 @@ import { Response } from "@models/generated/response.model";
     CommandListComponent,
   ],
   templateUrl: "./command.view.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandView implements OnInit, OnDestroy {
   commands: Command[] = [];

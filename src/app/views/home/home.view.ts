@@ -1,4 +1,4 @@
-import { Component } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { ListeningButton } from "@components/listening-button/listening-button.component";
 
 @Component({
@@ -6,5 +6,6 @@ import { ListeningButton } from "@components/listening-button/listening-button.c
   standalone: true,
   imports: [ListeningButton],
   templateUrl: "./home.view.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {}

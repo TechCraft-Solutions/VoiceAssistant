@@ -1,6 +1,6 @@
 <div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 flex flex-col h-screen">
   <div
-    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 transition-all duration-300 hover:shadow-xl mb-6 flex items-center justify-between"
+    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 mb-6 flex items-center justify-between"
   >
     <div class="flex items-center">
       @if (isMobile) {
@@ -17,9 +17,6 @@
       </div>
     </div>
     <div class="flex items-center space-x-4">
-      <span class="text-lg font-mono text-gray-900 dark:text-white">{{
-        currentTime | date: "HH:mm:ss"
-      }}</span>
       <mat-icon fontIcon="bug_report" class="text-red-500" />
     </div>
   </div>
@@ -102,34 +99,28 @@
     </div>
   </div>
 
-  <div
-    id="log-container"
+  <cdk-virtual-scroll-viewport
+    itemSize="32"
     class="flex-1 overflow-y-auto p-2 font-mono text-sm bg-gray-100 dark:bg-gray-800 rounded-lg"
   >
-    @for (log of filteredLogs; track log.id) {
-      <div
-        class="debug-log-entry {{
-          log.level.toLowerCase()
-        }} flex items-start py-1 px-2 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 group"
-        [class.debug-hidden]="!isLogVisible(log.level)"
+    <div
+      *cdkVirtualFor="let log of displayedLogs; trackBy: trackByLogId"
+      class="debug-log-entry flex items-start py-1 px-2 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 group"
+    >
+      <span class="debug-log-timestamp mr-2">{{ log.timestamp | date: "HH:mm:ss" }}</span>
+      <span class="debug-log-level {{ log.level.toLowerCase() }}-color mr-2">{{ log.level }}</span>
+      <span class="debug-log-message flex-1">{{ log.message }}</span>
+      <button
+        class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-2 cursor-pointer"
+        (click)="copyLogMessage(log.message)"
+        title="Copy message"
+        type="button"
       >
-        <span class="debug-log-timestamp mr-2">{{ log.timestamp | date: "HH:mm:ss" }}</span>
-        <span class="debug-log-level {{ log.level.toLowerCase() }}-color mr-2">{{
-          log.level
-        }}</span>
-        <span class="debug-log-message flex-1">{{ log.message }}</span>
-        <button
-          class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-2 cursor-pointer"
-          (click)="copyLogMessage(log.message)"
-          title="Copy message"
-          type="button"
-        >
-          <mat-icon
-            fontIcon="content_copy"
-            class="w-5! h-5! text-lg! text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          />
-        </button>
-      </div>
-    }
-  </div>
+        <mat-icon
+          fontIcon="content_copy"
+          class="w-5! h-5! text-lg! text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+        />
+      </button>
+    </div>
+  </cdk-virtual-scroll-viewport>
 </div>

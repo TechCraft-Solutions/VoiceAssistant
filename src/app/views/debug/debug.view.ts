@@ -1,8 +1,9 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
+import { ScrollingModule } from "@angular/cdk/scrolling";
 import { invoke } from "@tauri-apps/api/core";
 
 /* materials */
@@ -19,23 +20,24 @@ import { LogFilterService } from "@services/log-filter.service";
 /* mixins */
 import { WindowLifecycleMixin } from "@mixins/window-lifecycle.mixin";
 
+type LogEntry = { id: string; level: string; message: string; timestamp: Date };
+
 @Component({
   selector: "app-debug",
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [CommonModule, FormsModule, MatIconModule, ScrollingModule],
   templateUrl: "./debug.view.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, OnDestroy {
-  logs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
-  filteredLogs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
+  logs: LogEntry[] = [];
+  filteredLogs: LogEntry[] = [];
+  displayedLogs: LogEntry[] = [];
 
   isMobile = false;
-  currentTime: Date = new Date();
-  private timeInterval: any = null;
 
   constructor(
     private debugService: DebugService,
-    private cdr: ChangeDetectorRef,
     private notificationService: NotificationService,
     private router: Router,
     private themeService: ThemeService,
@@ -50,12 +52,10 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
     this.setupLogListener();
     await this.setupWindowCloseListener(() => this.cleanup());
     this.setupSettingsListener(this.settingsService, this.themeService);
-    this.startTimeUpdate();
   }
 
   ngOnDestroy(): void {
     this.cleanup();
-    this.stopTimeUpdate();
     this.cleanupSettingsListener(this.settingsService);
   }
 
@@ -70,47 +70,35 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
     this.debugService.stopLogListening();
   }
 
-  private startTimeUpdate(): void {
-    this.timeInterval = setInterval(() => {
-      this.currentTime = new Date();
-      this.cdr.detectChanges();
-    }, 1000);
-  }
-
-  private stopTimeUpdate(): void {
-    if (this.timeInterval) {
-      clearInterval(this.timeInterval);
-      this.timeInterval = null;
-    }
-  }
-
   addLogEntry(logEntry: { level: string; message: string; timestamp: string }): void {
-    const newLog = {
+    const newLog: LogEntry = {
       id: Math.random().toString(36).substring(2, 15),
       level: logEntry.level,
       message: logEntry.message,
       timestamp: new Date(logEntry.timestamp),
     };
-    this.logs = [newLog, ...this.logs];
 
+    this.logs.push(newLog);
     if (this.logs.length > 1500) {
-      this.logs = this.logs.slice(0, 1500);
+      this.logs.splice(0, this.logs.length - 1500);
     }
 
     if (this.isLogVisible(newLog.level)) {
-      this.filteredLogs = [newLog, ...this.filteredLogs];
-
+      this.filteredLogs.push(newLog);
       if (this.filteredLogs.length > 1500) {
-        this.filteredLogs = this.filteredLogs.slice(0, 1500);
+        this.filteredLogs.splice(0, this.filteredLogs.length - 1500);
       }
+      this.updateDisplayedLogs();
     }
+  }
 
-    this.cdr.detectChanges();
+  private updateDisplayedLogs(): void {
+    this.displayedLogs = this.filteredLogs.slice().reverse();
   }
 
   updateLogVisibility(): void {
     this.filteredLogs = this.logs.filter((log) => this.isLogVisible(log.level));
-    this.cdr.detectChanges();
+    this.updateDisplayedLogs();
   }
 
   getLogVisibility(): Record<string, boolean> {
@@ -129,7 +117,7 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
   clearLogs(): void {
     this.logs = [];
     this.filteredLogs = [];
-    this.cdr.detectChanges();
+    this.displayedLogs = [];
   }
 
   copyLogs(): void {
@@ -180,5 +168,9 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
 
   onBack(): void {
     this.router.navigate(["/"]);
+  }
+
+  trackByLogId(index: number, log: LogEntry): string {
+    return log.id;
   }
 }
