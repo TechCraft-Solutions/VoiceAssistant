@@ -51,8 +51,9 @@ impl ProgrammaticCommands {
     state: &mut VoiceModeState,
     app_handle: &AppHandle,
     tts_service: &Arc<TokioMutex<TtsService>>,
+    command_service: &Arc<TokioMutex<CommandService>>,
     listening: &Arc<AtomicBool>,
-    _context: &CommandExecutionContext,
+    context: &CommandExecutionContext,
     logger: &Logger,
   ) -> Result<bool, String> {
     match command.id.as_str() {
@@ -117,7 +118,23 @@ impl ProgrammaticCommands {
         return Ok(true);
       }
       _ => {
-        logger.debug(&format!("Unknown programmatic command: {}", command.id));
+        let cmd_context = CommandExecutionContext {
+          app_handle: context.app_handle.clone(),
+          language: context.language.clone(),
+          voice_input: context.voice_input.clone(),
+        };
+        if let Some(result) = command_service
+          .lock()
+          .await
+          .executeSpecificCommand(command, cmd_context)
+          .await
+        {
+          logger.debug(&format!(
+            "Programmatic command executed: {}",
+            result.message
+          ));
+          return Ok(true);
+        }
       }
     }
     Ok(false)
@@ -177,107 +194,5 @@ impl ProgrammaticCommands {
       }
     }
     Ok(false)
-  }
-
-  pub async fn find_and_execute_programmatic_commands(
-    text: &str,
-    config: &VoiceConfig,
-    state: &mut VoiceModeState,
-    app_handle: &AppHandle,
-    tts_service: &Arc<TokioMutex<TtsService>>,
-    command_service: &Arc<TokioMutex<CommandService>>,
-    listening: &Arc<AtomicBool>,
-    logger: &Logger,
-  ) -> Result<bool, String> {
-    let context = CommandExecutionContext {
-      app_handle: app_handle.clone(),
-      language: config.selected_language.clone(),
-      voice_input: text.to_string(),
-    };
-
-    let (programmatic_commands, _) = command_service
-      .lock()
-      .await
-      .find_commands_by_phrases(text, &context);
-
-    for command in &programmatic_commands {
-      for phrase in &command.trigger_phrases {
-        if phrase.language == config.selected_language
-          && text.to_lowercase().contains(&phrase.phrase.to_lowercase())
-        {
-          if Self::execute_voice_command(
-            command,
-            state,
-            app_handle,
-            tts_service,
-            listening,
-            &context,
-            logger,
-          )
-          .await?
-          {
-            return Ok(true);
-          }
-        }
-      }
-    }
-    Ok(false)
-  }
-
-  pub async fn find_and_execute_vlm_programmatic_commands(
-    text: &str,
-    config: &VoiceConfig,
-    state: &mut VoiceModeState,
-    app_handle: &AppHandle,
-    tts_service: &Arc<TokioMutex<TtsService>>,
-    command_service: &Arc<TokioMutex<CommandService>>,
-    listening: &Arc<AtomicBool>,
-    vlm_enabled: &AtomicBool,
-    logger: &Logger,
-  ) -> Result<bool, String> {
-    let context = CommandExecutionContext {
-      app_handle: app_handle.clone(),
-      language: config.selected_language.clone(),
-      voice_input: text.to_string(),
-    };
-
-    let commands = command_service.lock().await.get_commands();
-
-    for command in commands {
-      if command.is_programmatic {
-        for phrase in &command.trigger_phrases {
-          if phrase.language == config.selected_language
-            && text.to_lowercase().contains(&phrase.phrase.to_lowercase())
-          {
-            if Self::execute_vlm_command(
-              &command,
-              state,
-              app_handle,
-              tts_service,
-              listening,
-              vlm_enabled,
-              &context,
-              logger,
-            )
-            .await?
-            {
-              return Ok(true);
-            }
-          }
-        }
-      }
-    }
-    Ok(false)
-  }
-}
-
-pub fn update_waiting_timeout(
-  state: &VoiceModeState,
-  _config: &VoiceConfig,
-) -> Option<VoiceModeState> {
-  if matches!(state, VoiceModeState::WaitingCommand) {
-    Some(VoiceModeState::Standby)
-  } else {
-    None
   }
 }

@@ -5,7 +5,7 @@ use crate::helpers::debug_logger::Logger;
 use crate::models::voice_config::Language;
 
 pub use super::commands::{extract_song_info, parse_music_query, MusicSearchQuery};
-pub use super::playback::{MusicApp, MusicDetectionResult, MusicPlayerInfo};
+pub use super::playback::{MusicApp, MusicPlayerInfo};
 
 pub struct MusicService {
   detected_apps: Arc<Mutex<Vec<MusicPlayerInfo>>>,
@@ -209,10 +209,6 @@ impl MusicService {
     None
   }
 
-  pub fn is_music_related_phrase(&self, voice_input: &str, language: &Language) -> bool {
-    self.parse_music_query(voice_input, language).is_some()
-  }
-
   pub fn play_music(
     &self,
     query: &MusicSearchQuery,
@@ -310,17 +306,5 @@ impl MusicService {
         Err(format!("Failed to open music player: {}", e))
       }
     }
-  }
-
-  pub fn handle_voice_command(&self, voice_input: &str, language: &Language) -> Result<(), String> {
-    let query = self
-      .parse_music_query(voice_input, language)
-      .ok_or_else(|| "No music query found in voice input".to_string())?;
-
-    let app = self
-      .get_preferred_app()
-      .ok_or_else(|| "No music application installed".to_string())?;
-
-    self.play_music(&query, &app)
   }
 }

@@ -54,14 +54,6 @@ impl CommandExecutor for OpenCommandExecutor {
       }),
     }
   }
-
-  fn can_execute(&self, command_type: &str) -> bool {
-    command_type == "open"
-  }
-
-  fn supportedPlatforms(&self) -> Vec<&'static str> {
-    vec!["windows", "linux", "macos", "android", "ios"]
-  }
 }
 
 pub struct CloseCommandExecutor;
@@ -113,14 +105,6 @@ impl CommandExecutor for CloseCommandExecutor {
       }),
     }
   }
-
-  fn can_execute(&self, command_type: &str) -> bool {
-    command_type == "close"
-  }
-
-  fn supportedPlatforms(&self) -> Vec<&'static str> {
-    vec!["windows", "linux", "macos", "android"]
-  }
 }
 
 pub struct OtherCommandExecutor;
@@ -162,14 +146,6 @@ impl CommandExecutor for OtherCommandExecutor {
         execution_time_ms: executionTime,
       }),
     }
-  }
-
-  fn can_execute(&self, command_type: &str) -> bool {
-    command_type == "other"
-  }
-
-  fn supportedPlatforms(&self) -> Vec<&'static str> {
-    vec!["linux", "macos", "windows", "android", "ios"]
   }
 }
 
@@ -250,14 +226,6 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
       }),
     }
   }
-
-  fn can_execute(&self, command_type: &str) -> bool {
-    command_type == "programmatic"
-  }
-
-  fn supportedPlatforms(&self) -> Vec<&'static str> {
-    vec!["windows", "linux", "macos", "android", "ios"]
-  }
 }
 
 pub struct MusicCommandExecutor;
@@ -324,13 +292,5 @@ impl CommandExecutor for MusicCommandExecutor {
         execution_time_ms: executionTime,
       }),
     }
-  }
-
-  fn can_execute(&self, command_type: &str) -> bool {
-    command_type == "music"
-  }
-
-  fn supportedPlatforms(&self) -> Vec<&'static str> {
-    vec!["windows", "linux", "macos"]
   }
 }

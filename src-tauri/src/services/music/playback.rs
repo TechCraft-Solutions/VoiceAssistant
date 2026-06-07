@@ -102,9 +102,3 @@ pub struct MusicPlayerInfo {
   pub installed: bool,
   pub path: Option<String>,
 }
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct MusicDetectionResult {
-  pub availableApps: Vec<MusicPlayerInfo>,
-  pub preferredApp: Option<MusicPlayerInfo>,
-}

@@ -12,9 +12,7 @@ use crate::services::command::CommandService;
 use crate::services::search::SearchService;
 use crate::services::stt::SttService;
 use crate::services::tts::TtsService;
-use crate::services::voice_helpers::{
-  updateStateTimeout, AudioProcessor, ContinuousSpeechProcessor,
-};
+use crate::services::voice_helpers::{AudioProcessor, ContinuousSpeechProcessor};
 
 use super::text_handler::handle_recognized_text;
 use super::VoiceState;
@@ -187,8 +185,6 @@ pub async fn process_audio_stream(
         }
       }
     }
-
-    updateStateTimeout(&mut state, &config, &app_handle)?;
 
     tokio::time::sleep(Duration::from_millis(10)).await;
   }

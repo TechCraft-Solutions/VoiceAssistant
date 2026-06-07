@@ -22,8 +22,6 @@ pub trait CommandExecutor: Send + Sync {
     command: &Command,
     app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String>;
-  fn can_execute(&self, command_type: &str) -> bool;
-  fn supportedPlatforms(&self) -> Vec<&'static str>;
 }
 
 #[async_trait]

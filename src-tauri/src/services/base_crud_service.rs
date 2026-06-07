@@ -12,10 +12,6 @@ impl BaseCrudService {
     Self { json_provider }
   }
 
-  pub fn json_provider(&self) -> &JsonProvider {
-    &self.json_provider
-  }
-
   pub async fn get_settings(&self) -> Result<Option<SettingsEntity>, String> {
     let repo: Repository<SettingsEntity, _> = Repository::new(self.json_provider.clone());
     let all = repo.find_all().await.map_err(|e| e.to_string())?;
@@ -39,25 +35,5 @@ impl BaseCrudService {
       repo.save(cmd).await.map_err(|e| e.to_string())?;
     }
     Ok(())
-  }
-
-  pub async fn get_command_by_id(&self, id: &str) -> Result<Option<CommandEntity>, String> {
-    let repo: Repository<CommandEntity, _> = Repository::new(self.json_provider.clone());
-    repo.find_by_id(id).await.map_err(|e| e.to_string())
-  }
-
-  pub async fn insert_command(&self, command: CommandEntity) -> Result<CommandEntity, String> {
-    let repo: Repository<CommandEntity, _> = Repository::new(self.json_provider.clone());
-    repo.save(command).await.map_err(|e| e.to_string())
-  }
-
-  pub async fn update_command(&self, command: CommandEntity) -> Result<CommandEntity, String> {
-    let repo: Repository<CommandEntity, _> = Repository::new(self.json_provider.clone());
-    repo.update(command).await.map_err(|e| e.to_string())
-  }
-
-  pub async fn delete_command(&self, id: &str) -> Result<bool, String> {
-    let repo: Repository<CommandEntity, _> = Repository::new(self.json_provider.clone());
-    repo.delete(id).await.map_err(|e| e.to_string())
   }
 }
