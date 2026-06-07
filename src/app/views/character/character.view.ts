@@ -13,7 +13,6 @@ import { MatCheckboxModule } from "@angular/material/checkbox";
 import * as THREE from "three";
 
 /* services */
-import { DebugService } from "@services/debug.service";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 
@@ -21,8 +20,7 @@ import { ThreeSetupService } from "./three-setup.service";
 import { ModelLoaderService } from "./model-loader.service";
 
 /* mixins */
-import { SettingsListenerMixin } from "@mixins/settings-listener.mixin";
-import { WindowCloseListenerMixin } from "@mixins/window-close-listener.mixin";
+import { WindowLifecycleMixin } from "@mixins/window-lifecycle.mixin";
 
 @Component({
   selector: "app-character",
@@ -30,10 +28,7 @@ import { WindowCloseListenerMixin } from "@mixins/window-close-listener.mixin";
   imports: [CommonModule, FormsModule, MatIconModule, MatCheckboxModule],
   templateUrl: "./character.view.html",
 })
-export class CharacterView
-  extends SettingsListenerMixin(WindowCloseListenerMixin(Object))
-  implements OnInit, OnDestroy
-{
+export class CharacterView extends WindowLifecycleMixin(Object) implements OnInit, OnDestroy {
   isLoading = true;
   isMobile = false;
 
@@ -59,7 +54,6 @@ export class CharacterView
   };
 
   constructor(
-    private debugService: DebugService,
     private router: Router,
     private themeService: ThemeService,
     private settingsService: SettingsService

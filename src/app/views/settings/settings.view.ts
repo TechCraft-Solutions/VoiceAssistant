@@ -24,7 +24,7 @@ import { SettingsService } from "@services/settings.service";
 import { BackendSyncService } from "./backend-sync.service";
 
 /* mixins */
-import { SettingsListenerMixin } from "@mixins/settings-listener.mixin";
+import { SettingsListenerMixin } from "@mixins/window-lifecycle.mixin";
 import { ApiKeyInputComponent } from "@components/api-key-input/api-key-input.component";
 import { SettingsFormState, createInitialFormState } from "./form-state";
 
@@ -316,15 +316,37 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async loadVoskModelStatus(): Promise<void> {
-    await this.backendSync.loadVoskModelStatus(this.formState);
+    try {
+      const status = await this.settingsService.getVoskModelStatus();
+      this.formState.vosk_model_status = {
+        english: status.english as VoskModelStatus,
+        russian: status.russian as VoskModelStatus,
+      };
+    } catch (error) {
+      console.error("Failed to load Vosk model status:", error);
+      this.formState.vosk_model_status = { english: "not_found", russian: "not_found" };
+    }
   }
 
   async downloadVoskModel(language: string, targetPath: string): Promise<void> {
-    await this.backendSync.downloadVoskModel(this.formState, language, targetPath);
+    this.formState.vosk_model_download_progress = 0;
+    const langKey = language.toLowerCase() as "english" | "russian";
+    this.formState.vosk_model_status[langKey] = "downloading";
+
+    try {
+      await this.settingsService.downloadVoskModel(language, targetPath, (progress) => {
+        this.formState.vosk_model_download_progress = progress;
+      });
+      this.formState.vosk_model_status[langKey] = "ready";
+      this.formState.vosk_model_download_progress = 0;
+    } catch (error) {
+      console.error("Failed to download Vosk model:", error);
+      this.formState.vosk_model_status[langKey] = "error";
+    }
   }
 
   async validateModelPath(language: string, path: string): Promise<boolean> {
-    return this.backendSync.validateModelPath(language, path);
+    return this.settingsService.validateModelPath(language, path);
   }
 
   async ngOnInit(): Promise<void> {
@@ -354,7 +376,8 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async loadSettingsFromBackend(): Promise<void> {
-    await this.backendSync.loadSettings(this.formState);
+    const settings = await this.settingsService.loadSettings();
+    this.backendSync.mapSettingsToFormState(settings, this.formState);
     this.currentTheme = this.formState.current_theme;
     this.backendSync.updateIndices(this.formState);
     await this.loadOllamaModels();
@@ -365,7 +388,13 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async loadTauriSttInputDevices(): Promise<void> {
-    await this.backendSync.loadTauriSttInputDevices(this.formState);
+    try {
+      this.formState.available_tauri_stt_input_devices =
+        await this.settingsService.getTauriSttInputDevices();
+    } catch (error) {
+      console.error("Failed to load Tauri STT input devices:", error);
+      this.formState.available_tauri_stt_input_devices = [];
+    }
   }
 
   async toggleTheme(): Promise<void> {
@@ -412,7 +441,13 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async loadOllamaModels(): Promise<void> {
-    await this.backendSync.loadOllamaModels(this.formState);
+    try {
+      this.formState.available_ollama_models =
+        await this.settingsService.getOllamaAvailableModels();
+    } catch (error) {
+      console.error("Failed to load Ollama models:", error);
+      this.formState.available_ollama_models = [];
+    }
   }
 
   getCurrentLocalModelPath(): string | null {
@@ -437,7 +472,9 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async sendSettingsToBackend(): Promise<Response> {
-    return this.backendSync.sendSettings(this.formState);
+    const settingsData = this.backendSync.mapFormStateToSettings(this.formState);
+    await this.settingsService.saveSettings(settingsData);
+    return { status: "success", message: "Settings saved", data: undefined };
   }
 
   async openFolderDialog(): Promise<void> {
@@ -469,21 +506,60 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async loadAvailableSttModels(): Promise<void> {
-    await this.backendSync.loadAvailableSttModels(this.formState);
+    if (!this.formState.default_stt_path) {
+      try {
+        this.formState.default_stt_path = await this.settingsService.getDefaultSttModelPath();
+      } catch (error) {
+        console.error("Failed to load default STT model path:", error);
+        this.formState.default_stt_path = "";
+      }
+    }
+    try {
+      const models = await this.settingsService.listDirectory(this.formState.default_stt_path, "");
+      this.formState.available_stt_models = models;
+    } catch (error) {
+      console.error("Failed to load available STT models:", error);
+      this.formState.available_stt_models = [];
+    }
   }
 
   async loadAvailableTtsModels(): Promise<void> {
-    await this.backendSync.loadAvailableTtsModels(this.formState);
+    if (!this.formState.default_tts_path) {
+      try {
+        this.formState.default_tts_path = await this.settingsService.getDefaultTtsModelPath();
+      } catch (error) {
+        console.error("Failed to load default TTS model path:", error);
+        this.formState.default_tts_path = "";
+      }
+    }
+    try {
+      const models = await this.settingsService.listDirectory(
+        this.formState.default_tts_path,
+        ".onnx"
+      );
+      this.formState.available_tts_models = models;
+    } catch (error) {
+      console.error("Failed to load available TTS models:", error);
+      this.formState.available_tts_models = [];
+    }
   }
 
   async refreshSttModels(): Promise<void> {
-    await this.backendSync.loadDefaultSttModelPath(this.formState);
-    await this.backendSync.loadAvailableSttModels(this.formState);
+    try {
+      this.formState.default_stt_path = await this.settingsService.getDefaultSttModelPath();
+    } catch (error) {
+      console.error("Failed to load default STT model path:", error);
+    }
+    await this.loadAvailableSttModels();
   }
 
   async refreshTtsModels(): Promise<void> {
-    await this.backendSync.loadDefaultTtsModelPath(this.formState);
-    await this.backendSync.loadAvailableTtsModels(this.formState);
+    try {
+      this.formState.default_tts_path = await this.settingsService.getDefaultTtsModelPath();
+    } catch (error) {
+      console.error("Failed to load default TTS model path:", error);
+    }
+    await this.loadAvailableTtsModels();
   }
 
   async onSttModelSelect(modelName: string): Promise<void> {

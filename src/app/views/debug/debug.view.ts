@@ -17,8 +17,7 @@ import { SettingsService } from "@services/settings.service";
 import { LogFilterService } from "@services/log-filter.service";
 
 /* mixins */
-import { SettingsListenerMixin } from "@mixins/settings-listener.mixin";
-import { WindowCloseListenerMixin } from "@mixins/window-close-listener.mixin";
+import { WindowLifecycleMixin } from "@mixins/window-lifecycle.mixin";
 
 @Component({
   selector: "app-debug",
@@ -26,10 +25,7 @@ import { WindowCloseListenerMixin } from "@mixins/window-close-listener.mixin";
   imports: [CommonModule, FormsModule, MatIconModule],
   templateUrl: "./debug.view.html",
 })
-export class DebugView
-  extends SettingsListenerMixin(WindowCloseListenerMixin(Object))
-  implements OnInit, OnDestroy
-{
+export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, OnDestroy {
   logs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
   filteredLogs: Array<{ id: string; level: string; message: string; timestamp: Date }> = [];
 
