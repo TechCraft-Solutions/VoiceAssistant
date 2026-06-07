@@ -1,7 +1,8 @@
 /* sys lib */
-import { Component, Inject, OnInit } from "@angular/core";
+import { Component, Inject, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from "@angular/material/dialog";
+import { ScrollingModule } from "@angular/cdk/scrolling";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -17,8 +18,16 @@ import { invoke } from "@tauri-apps/api/core";
 @Component({
   selector: "app-app-selector",
   standalone: true,
-  imports: [CommonModule, MatDialogModule, MatIconModule, MatSlideToggleModule, MatButtonModule],
+  imports: [
+    CommonModule,
+    MatDialogModule,
+    MatIconModule,
+    MatSlideToggleModule,
+    MatButtonModule,
+    ScrollingModule,
+  ],
   templateUrl: "./app-selector.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppSelectorComponent implements OnInit {
   windows: WindowInfo[] = [];
@@ -92,7 +101,7 @@ export class AppSelectorComponent implements OnInit {
         return;
       }
       const settings: any = response.data;
-      settings.app_audio_whitelist = [...new Set(enabledApps)]; // Remove duplicates
+      settings.app_audio_whitelist = [...new Set(enabledApps)];
       await invoke("save_settings", { settings });
       this.dialogRef.close();
     } catch (error) {
@@ -115,5 +124,9 @@ export class AppSelectorComponent implements OnInit {
 
   close(): void {
     this.dialogRef.close();
+  }
+
+  trackByWindowId(index: number, window: WindowInfo): number {
+    return window.id;
   }
 }

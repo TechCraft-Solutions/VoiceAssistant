@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { Observable } from "rxjs";
 import { first } from "rxjs/operators";
@@ -26,6 +26,7 @@ interface Settings {
   standalone: true,
   imports: [CommonModule, MatIconModule, MatSlideToggleModule, MatDialogModule],
   templateUrl: "./listening-button.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListeningButton implements OnInit {
   isListening$: Observable<boolean>;

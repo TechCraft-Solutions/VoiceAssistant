@@ -1,5 +1,13 @@
 /* sys lib */
-import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from "@angular/core";
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  OnChanges,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 
@@ -31,6 +39,7 @@ import {
     MatIconModule,
   ],
   templateUrl: "./manage-command.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManageCommandComponent implements OnChanges {
   @Input() showModal: boolean = false;

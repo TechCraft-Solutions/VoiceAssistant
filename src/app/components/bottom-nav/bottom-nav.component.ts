@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component } from "@angular/core";
+import { Component, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { RouterLink } from "@angular/router";
 
@@ -17,6 +17,7 @@ interface BottomNavItem {
   standalone: true,
   imports: [CommonModule, RouterLink, MatIconModule],
   templateUrl: "./bottom-nav.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BottomNav {
   bottomNavItems: BottomNavItem[] = [

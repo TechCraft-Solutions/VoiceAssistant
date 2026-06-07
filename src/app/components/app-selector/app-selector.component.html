@@ -1,5 +1,5 @@
 <div
-  class="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 transition-all duration-300"
+  class="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700"
 >
   <div class="p-4 border-b border-gray-200 dark:border-gray-700">
     <div class="flex items-center justify-between mb-4">
@@ -26,11 +26,11 @@
     </div>
   </div>
   <div class="p-6 flex flex-col gap-y-3 h-96">
-    <div class="flex-1 overflow-y-auto pb-2">
+    <cdk-virtual-scroll-viewport itemSize="88" class="flex-1 overflow-y-auto pb-2">
       <div class="grid grid-cols-1 gap-4">
         @for (window of filteredWindows; track window.id) {
           <div
-            class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4 transition-all duration-200 hover:shadow-md"
+            class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-4"
           >
             <div class="flex justify-between items-start">
               <div class="flex items-start space-x-3 flex-1">
@@ -56,18 +56,15 @@
           </div>
         }
       </div>
-    </div>
+    </cdk-virtual-scroll-viewport>
     <div class="flex justify-end space-x-2 shrink-0">
-      <button
-        (click)="close()"
-        class="px-4 py-2 bg-red-600 text-white rounded-lg shadow-md transition-all duration-200"
-      >
+      <button (click)="close()" class="px-4 py-2 bg-red-600 text-white rounded-lg shadow-md">
         Cancel
       </button>
       <button
         color="primary"
         (click)="saveAndClose()"
-        class="px-4 py-2 bg-blue-600 text-white rounded-lg shadow-md transition-all duration-200"
+        class="px-4 py-2 bg-blue-600 text-white rounded-lg shadow-md"
       >
         Save
       </button>

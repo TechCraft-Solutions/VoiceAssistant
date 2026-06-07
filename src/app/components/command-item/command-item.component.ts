@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, EventEmitter, Input, Output } from "@angular/core";
+import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 
 /* materials */
@@ -15,6 +15,7 @@ import { Command, Language } from "@models/command.model";
   standalone: true,
   imports: [CommonModule, DragDropModule, MatIconModule, MatSlideToggleModule],
   templateUrl: "./command-item.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandItemComponent {
   @Input() command: Command = {

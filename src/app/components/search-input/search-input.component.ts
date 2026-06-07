@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from "@angular/core";
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
 
@@ -7,6 +7,7 @@ import { MatIconModule } from "@angular/material/icon";
   standalone: true,
   imports: [CommonModule, MatIconModule],
   templateUrl: "./search-input.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SearchInputComponent {
   @Input() placeholder = "Search...";

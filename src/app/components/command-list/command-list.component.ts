@@ -1,5 +1,13 @@
 /* sys lib */
-import { Component, EventEmitter, Input, Output, OnChanges, SimpleChanges } from "@angular/core";
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  OnChanges,
+  SimpleChanges,
+  ChangeDetectionStrategy,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { DragDropModule, CdkDragDrop } from "@angular/cdk/drag-drop";
 
@@ -17,6 +25,7 @@ import { CommandItemComponent } from "@components/command-item/command-item.comp
   standalone: true,
   imports: [CommonModule, DragDropModule, MatIconModule, CommandItemComponent],
   templateUrl: "./command-list.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandListComponent implements OnChanges {
   @Input() commands: Command[] = [];

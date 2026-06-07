@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { NgClass } from "@angular/common";
 import { Subscription, BehaviorSubject } from "rxjs";
@@ -19,6 +19,7 @@ import { Notification as NotificationModel } from "@models/notification.model";
   standalone: true,
   imports: [CommonModule, MatIconModule, NgClass],
   templateUrl: "./notification.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationComponent implements OnInit, OnDestroy {
   notifications: NotificationModel[] = [];

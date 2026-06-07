@@ -1,6 +1,8 @@
 /* sys lib */
-import { Component, ChangeDetectorRef, effect } from "@angular/core";
+import { Component, ChangeDetectionStrategy, effect, ViewChild } from "@angular/core";
 import { CommonModule } from "@angular/common";
+import { ScrollingModule } from "@angular/cdk/scrolling";
+import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -14,20 +16,31 @@ import { UnifiedStorageService } from "@services/core/unified-storage.service";
 @Component({
   selector: "app-chat",
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [CommonModule, MatIconModule, ScrollingModule],
   templateUrl: "./chat.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatComponent {
+  @ViewChild(CdkVirtualScrollViewport) viewport: CdkVirtualScrollViewport | null = null;
+
   messages: any[] = [];
+  private autoScroll = true;
 
   constructor(
     private chatService: ChatService,
-    private unifiedStorage: UnifiedStorageService,
-    private cdr: ChangeDetectorRef
+    private unifiedStorage: UnifiedStorageService
   ) {
     effect(() => {
-      this.messages = this.unifiedStorage.chatMessages();
-      this.cdr.detectChanges();
+      const newMessages = this.unifiedStorage.chatMessages();
+      const prevLength = this.messages.length;
+      this.messages = newMessages;
+      if (this.autoScroll && prevLength < newMessages.length && this.viewport) {
+        setTimeout(() => {
+          if (this.viewport) {
+            this.viewport.scrollTo({ bottom: 0 });
+          }
+        }, 0);
+      }
     });
   }
 
@@ -40,6 +53,16 @@ export class ChatComponent {
       return "bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 self-end";
     } else {
       return "bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 self-start";
+    }
+  }
+
+  trackByMessageId(index: number, message: { id: string }): string {
+    return message.id;
+  }
+
+  onScrollViewport(): void {
+    if (this.viewport) {
+      this.autoScroll = false;
     }
   }
 }

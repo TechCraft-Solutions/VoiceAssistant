@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from "@angular/core";
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from "@angular/core";
 import { FormsModule } from "@angular/forms";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
@@ -10,6 +10,7 @@ import { CommonModule } from "@angular/common";
   standalone: true,
   imports: [CommonModule, FormsModule, MatFormFieldModule, MatInputModule, MatIconModule],
   templateUrl: "./api-key-input.component.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApiKeyInputComponent {
   @Input() label: string = "";
