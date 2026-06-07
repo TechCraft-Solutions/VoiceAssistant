@@ -1,0 +1,20 @@
+<button
+  type="button"
+  [disabled]="disabled"
+  (click)="onClick($event)"
+  [class.opacity-50]="disabled"
+  [class.cursor-not-allowed]="disabled"
+  [class.rounded-lg]="true"
+  [class.shadow-md]="true"
+  [class.hover.shadow-lg]="!disabled"
+  [class.transition-all]="true"
+  [class.duration-200]="true"
+  [class.font-medium]="true"
+  class="focus:outline-none focus:ring-2 focus:ring-offset-2"
+  [class.focus:ring-blue-500]="variant === 'primary'"
+  [class.focus:ring-gray-500]="variant === 'secondary'"
+  [class.focus:ring-red-500]="variant === 'danger'"
+  [ngClass]="[sizeClasses, variantClasses]"
+>
+  <ng-content></ng-content>
+</button>
