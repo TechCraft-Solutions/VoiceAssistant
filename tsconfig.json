@@ -4,6 +4,7 @@
   "compileOnSave": false,
   "compilerOptions": {
     "baseUrl": "./",
+    "ignoreDeprecations": "6.0",
     "paths": {
       "@components/*": ["src/app/components/*"],
       "@views/*": ["src/app/views/*"],
