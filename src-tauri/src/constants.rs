@@ -1,0 +1,9 @@
+pub const SAMPLE_RATE: u32 = 16000;
+pub const MAX_AUDIO_LENGTH_SECS: u32 = 5;
+pub const MIN_AUDIO_LENGTH_SECS: u32 = 1;
+pub const AUDIO_POLL_INTERVAL_MS: u64 = 10;
+pub const MICROPHONE_IGNORE_DURATION_SECS: u64 = 2;
+pub const DEFAULT_TEMPERATURE: f32 = 0.7;
+pub const DEFAULT_MAX_TOKENS: u32 = 2048;
+pub const MAX_RETRY_ATTEMPTS: u32 = 3;
+pub const RETRY_DELAY_MS: u64 = 100;
