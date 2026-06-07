@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, effect } from "@angular/core";
+import { Component, ChangeDetectorRef, effect } from "@angular/core";
 import { CommonModule } from "@angular/common";
 
 /* materials */
@@ -17,7 +17,7 @@ import { UnifiedStorageService } from "@services/core/unified-storage.service";
   imports: [CommonModule, MatIconModule],
   templateUrl: "./chat.component.html",
 })
-export class ChatComponent implements OnInit, OnDestroy {
+export class ChatComponent {
   messages: any[] = [];
 
   constructor(
@@ -30,12 +30,6 @@ export class ChatComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
     });
   }
-
-  ngOnInit() {
-    console.log("ChatComponent ngOnInit");
-  }
-
-  ngOnDestroy() {}
 
   clearChat() {
     this.chatService.clearMessages();

@@ -24,6 +24,5 @@ export class BottomNav {
     { url: "/vlm", icon: "image", label: "VLM" },
     { url: "/command", icon: "code", label: "Commands" },
     { url: "/settings", icon: "settings", label: "Settings" },
-    { url: "/knowledge", icon: "help_center", label: "Knowledge" },
   ];
 }
