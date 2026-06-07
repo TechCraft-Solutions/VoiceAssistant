@@ -1,4 +1,3 @@
-import { Injectable } from "@angular/core";
 import { Observable, throwError } from "rxjs";
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
@@ -21,38 +20,42 @@ export class OllamaProvider extends BaseProvider {
     return "http://127.0.0.1:11434";
   }
 
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    if (!this.validateConfig()) {
-      throw new Error("Ollama provider not properly configured");
-    }
+  protected override getFallbackModel(): string {
+    return "llama2";
+  }
 
-    const endpoint = `${this.getEndpoint()}/api/chat`;
-    const model = options?.model || this.config.models[0] || "llama2";
+  protected override getHeaders(): Record<string, string> {
+    return { "Content-Type": "application/json" };
+  }
 
-    const body = {
+  protected override buildChatBody(prompt: string, options?: AIOptions): Record<string, any> {
+    const model = this.getDefaultModel(options);
+    return {
       model,
       messages: [{ role: "user", content: prompt }],
       stream: false,
     };
+  }
 
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+  protected override getChatEndpoint(): string {
+    return "/api/chat";
+  }
 
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`Ollama API error: ${response.status} - ${error}`);
-      }
+  protected override getResponseContentPath(): string {
+    return "message.content";
+  }
 
-      const data = await response.json();
-      return data.message?.content || "";
-    } catch (error) {
-      console.error("[OllamaProvider] Complete error:", error);
-      throw error;
-    }
+  protected override getStreamingContentPath(): string {
+    return "message.content";
+  }
+
+  async complete(prompt: string, options?: AIOptions): Promise<string> {
+    return this.executeComplete(
+      prompt,
+      options,
+      () => `${this.getEndpoint()}${this.getChatEndpoint()}`,
+      (p, o) => this.buildChatBody(p, o)
+    );
   }
 
   override stream(prompt: string, options?: AIOptions): Observable<string> {
@@ -60,20 +63,17 @@ export class OllamaProvider extends BaseProvider {
       return throwError(() => new Error("Ollama provider not properly configured"));
     }
 
-    const endpoint = `${this.getEndpoint()}/api/chat`;
-    const model = options?.model || this.config.models[0] || "llama2";
-
+    const endpoint = `${this.getEndpoint()}${this.getChatEndpoint()}`;
     const body = {
-      model,
-      messages: [{ role: "user", content: prompt }],
+      ...this.buildChatBody(prompt, options),
       stream: true,
     };
 
     return createStreamingObservable({
       endpoint,
-      headers: { "Content-Type": "application/json" },
+      headers: this.getHeaders(),
       body: JSON.stringify(body),
-      contentPath: "message.content",
+      contentPath: this.getStreamingContentPath(),
       doneMarker: "",
       dataPrefix: "",
     });
@@ -84,7 +84,7 @@ export class OllamaProvider extends BaseProvider {
       const endpoint = `${this.getEndpoint()}/api/tags`;
       const response = await fetch(endpoint, {
         method: "GET",
-        headers: { "Content-Type": "application/json" },
+        headers: this.getHeaders(),
       });
 
       if (!response.ok) {

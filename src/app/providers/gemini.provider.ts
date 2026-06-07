@@ -20,40 +20,57 @@ export class GeminiProvider extends BaseProvider {
     return "https://generativelanguage.googleapis.com/v1beta";
   }
 
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    if (!this.validateConfig()) {
-      throw new Error("Gemini provider not properly configured");
-    }
+  protected override getFallbackModel(): string {
+    return "gemini-pro";
+  }
 
-    const model = options?.model || this.config.models[0] || "gemini-pro";
-    const endpoint = `${this.getEndpoint()}/models/${model}:generateContent?key=${this.config.apiKey}`;
+  protected override getDefaultModel(options?: AIOptions): string {
+    return options?.model || this.config.models[0] || "gemini-pro";
+  }
 
-    const body = {
+  protected override getHeaders(): Record<string, string> {
+    return { "Content-Type": "application/json" };
+  }
+
+  protected buildBody(prompt: string, options?: AIOptions): Record<string, any> {
+    const model = this.getDefaultModel(options);
+    return {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         temperature: options?.temperature ?? 0.7,
         maxOutputTokens: options?.maxTokens ?? 2048,
       },
     };
+  }
 
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+  protected override getChatEndpoint(): string {
+    const model = this.getDefaultModel();
+    return `/models/${model}:generateContent`;
+  }
 
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`Gemini API error: ${response.status} - ${error}`);
-      }
+  protected override getResponseContentPath(): string {
+    return "candidates[0].content.parts[0].text";
+  }
 
-      const data = await response.json();
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    } catch (error) {
-      console.error("[GeminiProvider] Complete error:", error);
-      throw error;
-    }
+  protected override getStreamingContentPath(): string {
+    return "candidates[0].content.parts[0].text";
+  }
+
+  protected buildUrl(queryParams?: string): string {
+    const endpoint = this.getEndpoint();
+    const path = this.getChatEndpoint();
+    const keyParam = this.config.apiKey ? `key=${this.config.apiKey}` : "";
+    const params = queryParams ? `&${queryParams}` : "";
+    return `${endpoint}${path}?${keyParam}${params}`;
+  }
+
+  async complete(prompt: string, options?: AIOptions): Promise<string> {
+    return this.executeComplete(
+      prompt,
+      options,
+      () => this.buildUrl(),
+      (p, o) => this.buildBody(p, o)
+    );
   }
 
   override stream(prompt: string, options?: AIOptions): Observable<string> {
@@ -61,22 +78,14 @@ export class GeminiProvider extends BaseProvider {
       return throwError(() => new Error("Gemini provider not properly configured"));
     }
 
-    const model = options?.model || this.config.models[0] || "gemini-pro";
-    const endpoint = `${this.getEndpoint()}/models/${model}:generateContent?key=${this.config.apiKey}&stream=true`;
-
-    const body = {
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: options?.temperature ?? 0.7,
-        maxOutputTokens: options?.maxTokens ?? 2048,
-      },
-    };
+    const endpoint = this.buildUrl("stream=true");
+    const body = this.buildBody(prompt, options);
 
     return createStreamingObservable({
       endpoint,
-      headers: { "Content-Type": "application/json" },
+      headers: this.getHeaders(),
       body: JSON.stringify(body),
-      contentPath: "candidates[0].content.parts[0].text",
+      contentPath: this.getStreamingContentPath(),
       doneMarker: "",
     });
   }
@@ -105,21 +114,10 @@ export class GeminiProvider extends BaseProvider {
     };
 
     try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`Gemini API error: ${response.status} - ${error}`);
-      }
-
-      const data = await response.json();
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const data = await this.executeRequest(endpoint, this.getHeaders(), body);
+      return this.parseResponse(data);
     } catch (error) {
-      console.error("[GeminiProvider] ProcessFrame error:", error);
+      this.logError("ProcessFrame", error);
       throw error;
     }
   }

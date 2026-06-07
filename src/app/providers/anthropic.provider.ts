@@ -1,4 +1,3 @@
-import { Injectable } from "@angular/core";
 import { Observable, throwError } from "rxjs";
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
@@ -21,43 +20,47 @@ export class AnthropicProvider extends BaseProvider {
     return "https://api.anthropic.com/v1";
   }
 
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    if (!this.validateConfig()) {
-      throw new Error("Anthropic provider not properly configured");
-    }
+  protected override getFallbackModel(): string {
+    return "claude-3-sonnet-20240229";
+  }
 
-    const endpoint = `${this.getEndpoint()}/messages`;
-    const model = options?.model || this.config.models[0] || "claude-3-sonnet-20240229";
+  protected override getHeaders(): Record<string, string> {
+    return {
+      "Content-Type": "application/json",
+      "x-api-key": this.config.apiKey || "",
+      "anthropic-version": "2023-06-01",
+    };
+  }
 
-    const body = {
+  protected override buildChatBody(prompt: string, options?: AIOptions): Record<string, any> {
+    const model = this.getDefaultModel(options);
+    return {
       model,
       messages: [{ role: "user", content: prompt }],
       max_tokens: options?.maxTokens ?? 4096,
       temperature: options?.temperature ?? 0.7,
     };
+  }
 
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": this.config.apiKey!,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify(body),
-      });
+  protected override getChatEndpoint(): string {
+    return "/messages";
+  }
 
-      if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`Anthropic API error: ${response.status} - ${error}`);
-      }
+  protected override getResponseContentPath(): string {
+    return "content[0].text";
+  }
 
-      const data = await response.json();
-      return data.content?.[0]?.text || "";
-    } catch (error) {
-      console.error("[AnthropicProvider] Complete error:", error);
-      throw error;
-    }
+  protected override getStreamingContentPath(): string {
+    return "delta.text";
+  }
+
+  async complete(prompt: string, options?: AIOptions): Promise<string> {
+    return this.executeComplete(
+      prompt,
+      options,
+      () => `${this.getEndpoint()}${this.getChatEndpoint()}`,
+      (p, o) => this.buildChatBody(p, o)
+    );
   }
 
   override stream(prompt: string, options?: AIOptions): Observable<string> {
@@ -65,26 +68,17 @@ export class AnthropicProvider extends BaseProvider {
       return throwError(() => new Error("Anthropic provider not properly configured"));
     }
 
-    const endpoint = `${this.getEndpoint()}/messages`;
-    const model = options?.model || this.config.models[0] || "claude-3-sonnet-20240229";
-
+    const endpoint = `${this.getEndpoint()}${this.getChatEndpoint()}`;
     const body = {
-      model,
-      messages: [{ role: "user", content: prompt }],
-      max_tokens: options?.maxTokens ?? 4096,
-      temperature: options?.temperature ?? 0.7,
+      ...this.buildChatBody(prompt, options),
       stream: true,
     };
 
     return createStreamingObservable({
       endpoint,
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": this.config.apiKey!,
-        "anthropic-version": "2023-06-01",
-      },
+      headers: this.getHeaders(),
       body: JSON.stringify(body),
-      contentPath: "delta.text",
+      contentPath: this.getStreamingContentPath(),
       doneMarker: "",
     });
   }
