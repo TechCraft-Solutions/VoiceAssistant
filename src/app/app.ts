@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { RouterOutlet, Router, NavigationEnd } from "@angular/router";
 import { filter } from "rxjs/operators";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -21,6 +21,7 @@ import { ChatComponent } from "@components/chat/chat.component";
   selector: "app-root",
   imports: [RouterOutlet, BottomNav, NotificationComponent, ChatComponent, MatIconModule],
   templateUrl: "./app.html",
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
   showBottomNav = true;

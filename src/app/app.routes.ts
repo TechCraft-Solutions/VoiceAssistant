@@ -1,19 +1,24 @@
 /* sys lib */
 import { Routes } from "@angular/router";
 
-/* views */
-import { Home } from "@views/home/home.view";
-import { Settings } from "@views/settings/settings.view";
-import { CommandView } from "@views/command/command.view";
-import { VlmView } from "@views/vlm/vlm.view";
-import { DebugView } from "@views/debug/debug.view";
-
 export const routes: Routes = [
   { path: "", redirectTo: "/home", pathMatch: "full" },
-  { path: "home", component: Home },
-  { path: "vlm", component: VlmView },
-  { path: "settings", component: Settings },
-  { path: "command", component: CommandView },
+  {
+    path: "home",
+    loadComponent: () => import("@views/home/home.view").then((m) => m.Home),
+  },
+  {
+    path: "vlm",
+    loadComponent: () => import("@views/vlm/vlm.view").then((m) => m.VlmView),
+  },
+  {
+    path: "settings",
+    loadComponent: () => import("@views/settings/settings.view").then((m) => m.Settings),
+  },
+  {
+    path: "command",
+    loadComponent: () => import("@views/command/command.view").then((m) => m.CommandView),
+  },
   {
     path: "character",
     loadComponent: () => import("@views/character/character.view").then((m) => m.CharacterView),
