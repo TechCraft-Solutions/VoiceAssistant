@@ -41,7 +41,10 @@ export class UnifiedStorageService {
     await this.loadCommands();
   }
 
-  async loadSettings(): Promise<SettingsModel | null> {
+  async loadSettings(forceReload = false): Promise<SettingsModel | null> {
+    if (!forceReload && this._settings()) {
+      return this._settings();
+    }
     const settings = await this.jsonDb.read<SettingsModel>("settings");
     this._settings.set(settings);
     console.log("[UnifiedStorage] Settings loaded");

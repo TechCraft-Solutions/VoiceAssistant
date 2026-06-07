@@ -20,21 +20,22 @@ export class VoiceService extends BaseService {
   constructor() {
     super();
     this.setupListener();
-    this.syncListeningState();
   }
 
-  private async syncListeningState() {
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+  syncListeningState(): Promise<void> {
+    return new Promise(async (resolve) => {
+      try {
+        const response = (await invoke("get_voice_recognition_state")) as Response;
 
-      const response = (await invoke("get_voice_recognition_state")) as Response;
-
-      if (response.data && (response.data as any).is_listening) {
-        this.isListening$$.next(true);
+        if (response.data && (response.data as any).is_listening) {
+          this.isListening$$.next(true);
+        }
+        resolve();
+      } catch (error) {
+        console.error("Error syncing listening state:", error);
+        resolve();
       }
-    } catch (error) {
-      console.error("Error syncing listening state:", error);
-    }
+    });
   }
 
   private async setupListener() {
