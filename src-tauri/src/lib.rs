@@ -1,4 +1,5 @@
 /* imports */
+pub mod constants;
 pub mod controllers;
 pub mod entities;
 pub mod helpers;
@@ -82,6 +83,7 @@ pub fn run() {
     std::env::set_var("ALSA_CONF_PATH", "/dev/null");
     std::env::set_var("PULSE_LATENCY_MSEC", "60");
     std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    std::env::set_var("WEBKIT_SKIA_ENABLE_CPU_RENDERING", "1");
     std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
     std::env::set_var("WEBKIT_FORCE_SANDBOX", "0");
   }
