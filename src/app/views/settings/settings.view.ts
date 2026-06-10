@@ -22,9 +22,9 @@ import { VoskModelInfo, VoskModelStatus } from "./form-state";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { BackendSyncService } from "./backend-sync.service";
+import { LoggingService } from "@services/logging.service";
 
-/* mixins */
-import { SettingsListenerMixin } from "@mixins/window-lifecycle.mixin";
+/* components */
 import { ApiKeyInputComponent } from "@components/api-key-input/api-key-input.component";
 import { SettingsFormState, createInitialFormState } from "./form-state";
 
@@ -47,19 +47,22 @@ import { SettingsFormState, createInitialFormState } from "./form-state";
   templateUrl: "./settings.view.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Settings extends SettingsListenerMixin(Object) implements OnInit {
+export class SettingsView implements OnInit {
   currentTheme: "light" | "dark" = "light";
 
   formState: SettingsFormState = createInitialFormState();
 
   private backendSync: BackendSyncService;
+  private settingsChangeListener: ((settings: any) => void) | null = null;
+  private logger: LoggingService;
 
   constructor(
     private themeService: ThemeService,
     private settingsService: SettingsService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    logger: LoggingService
   ) {
-    super();
+    this.logger = logger;
     this.backendSync = new BackendSyncService(this.settingsService, this.themeService);
   }
 
@@ -324,7 +327,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
         russian: status.russian as VoskModelStatus,
       };
     } catch (error) {
-      console.error("Failed to load Vosk model status:", error);
+      this.logger.error("Failed to load Vosk model status:", "Settings", error);
       this.formState.vosk_model_status = { english: "not_found", russian: "not_found" };
     }
   }
@@ -341,7 +344,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
       this.formState.vosk_model_status[langKey] = "ready";
       this.formState.vosk_model_download_progress = 0;
     } catch (error) {
-      console.error("Failed to download Vosk model:", error);
+      this.logger.error("Failed to download Vosk model:", "Settings", error);
       this.formState.vosk_model_status[langKey] = "error";
     }
   }
@@ -363,19 +366,25 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async startSettingsSubscription(): Promise<void> {
-    this.setupSettingsListener(this.settingsService, this.themeService, (settings) => {
+    this.settingsChangeListener = (settings: any) => {
+      if (settings && settings.current_theme) {
+        this.themeService.setTheme(settings.current_theme);
+      }
       if (settings && typeof settings === "object") {
         this.formState.debug_window_enabled = settings.debug_window_enabled || false;
         this.formState.character_window_enabled = settings.character_window_enabled || false;
         this.cdr.detectChanges();
       }
-    });
+    };
+    this.settingsService.addSettingsChangeListener(this.settingsChangeListener);
 
     await this.settingsService.listenersWindows();
   }
 
   ngOnDestroy(): void {
-    this.cleanupSettingsListener(this.settingsService);
+    if (this.settingsChangeListener) {
+      this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
+    }
   }
 
   async loadSettingsFromBackend(): Promise<void> {
@@ -395,7 +404,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
       this.formState.available_tauri_stt_input_devices =
         await this.settingsService.getTauriSttInputDevices();
     } catch (error) {
-      console.error("Failed to load Tauri STT input devices:", error);
+      this.logger.error("Failed to load Tauri STT input devices:", "Settings", error);
       this.formState.available_tauri_stt_input_devices = [];
     }
   }
@@ -434,12 +443,6 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
   }
 
   async onSettingChange(): Promise<void> {
-    console.log(
-      "[SETTINGS_VIEW] onSettingChange called. debug_window_enabled=",
-      this.debug_window_enabled,
-      "character_window_enabled=",
-      this.character_window_enabled
-    );
     await this.sendSettingsToBackend();
   }
 
@@ -448,7 +451,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
       this.formState.available_ollama_models =
         await this.settingsService.getOllamaAvailableModels();
     } catch (error) {
-      console.error("Failed to load Ollama models:", error);
+      this.logger.error("Failed to load Ollama models:", "Settings", error);
       this.formState.available_ollama_models = [];
     }
   }
@@ -490,7 +493,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
         this.onModelPathChange();
       }
     } catch (error) {
-      console.error("Error opening folder dialog:", error);
+      this.logger.error("Error opening folder dialog:", "Settings", error);
     }
   }
 
@@ -504,7 +507,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
         await this.onSettingChange();
       }
     } catch (error) {
-      console.error("Error opening TTS file dialog:", error);
+      this.logger.error("Error opening TTS file dialog:", "Settings", error);
     }
   }
 
@@ -513,7 +516,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
       try {
         this.formState.default_stt_path = await this.settingsService.getDefaultSttModelPath();
       } catch (error) {
-        console.error("Failed to load default STT model path:", error);
+        this.logger.error("Failed to load default STT model path:", "Settings", error);
         this.formState.default_stt_path = "";
       }
     }
@@ -521,7 +524,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
       const models = await this.settingsService.listDirectory(this.formState.default_stt_path, "");
       this.formState.available_stt_models = models;
     } catch (error) {
-      console.error("Failed to load available STT models:", error);
+      this.logger.error("Failed to load available STT models:", "Settings", error);
       this.formState.available_stt_models = [];
     }
   }
@@ -531,7 +534,7 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
       try {
         this.formState.default_tts_path = await this.settingsService.getDefaultTtsModelPath();
       } catch (error) {
-        console.error("Failed to load default TTS model path:", error);
+        this.logger.error("Failed to load default TTS model path:", "Settings", error);
         this.formState.default_tts_path = "";
       }
     }
@@ -542,27 +545,9 @@ export class Settings extends SettingsListenerMixin(Object) implements OnInit {
       );
       this.formState.available_tts_models = models;
     } catch (error) {
-      console.error("Failed to load available TTS models:", error);
+      this.logger.error("Failed to load available TTS models:", "Settings", error);
       this.formState.available_tts_models = [];
     }
-  }
-
-  async refreshSttModels(): Promise<void> {
-    try {
-      this.formState.default_stt_path = await this.settingsService.getDefaultSttModelPath();
-    } catch (error) {
-      console.error("Failed to load default STT model path:", error);
-    }
-    await this.loadAvailableSttModels();
-  }
-
-  async refreshTtsModels(): Promise<void> {
-    try {
-      this.formState.default_tts_path = await this.settingsService.getDefaultTtsModelPath();
-    } catch (error) {
-      console.error("Failed to load default TTS model path:", error);
-    }
-    await this.loadAvailableTtsModels();
   }
 
   async onSttModelSelect(modelName: string): Promise<void> {

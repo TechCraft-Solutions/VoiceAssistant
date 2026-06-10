@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -13,12 +13,13 @@ import { MatIconModule } from "@angular/material/icon";
 import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
+import { LoggingService } from "@services/logging.service";
+
+/* utils */
+import { MAX_LOG_ENTRIES } from "../../utils/constants";
 import { SettingsService } from "@services/settings.service";
 
 import { LogFilterService } from "@services/log-filter.service";
-
-/* mixins */
-import { WindowLifecycleMixin } from "@mixins/window-lifecycle.mixin";
 
 type LogEntry = { id: string; level: string; message: string; timestamp: Date };
 
@@ -29,12 +30,16 @@ type LogEntry = { id: string; level: string; message: string; timestamp: Date };
   templateUrl: "./debug.view.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, OnDestroy {
+export class DebugView implements OnInit, OnDestroy {
   logs: LogEntry[] = [];
   filteredLogs: LogEntry[] = [];
   displayedLogs: LogEntry[] = [];
 
   isMobile = false;
+
+  private settingsChangeListener: ((settings: any) => void) | null = null;
+  private windowCloseHandler: (() => Promise<void>) | null = null;
+  private logger = inject(LoggingService);
 
   constructor(
     private debugService: DebugService,
@@ -43,9 +48,7 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
     private themeService: ThemeService,
     private settingsService: SettingsService,
     private logFilterService: LogFilterService
-  ) {
-    super();
-  }
+  ) {}
 
   async ngOnInit(): Promise<void> {
     await this.checkDeviceType();
@@ -56,7 +59,37 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
 
   ngOnDestroy(): void {
     this.cleanup();
-    this.cleanupSettingsListener(this.settingsService);
+    if (this.settingsChangeListener) {
+      this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
+    }
+  }
+
+  private setupSettingsListener(
+    settingsService: SettingsService,
+    themeService: ThemeService
+  ): void {
+    this.settingsChangeListener = (settings: any) => {
+      if (settings && settings.current_theme) {
+        themeService.setTheme(settings.current_theme);
+      }
+    };
+    settingsService.addSettingsChangeListener(this.settingsChangeListener);
+  }
+
+  private async setupWindowCloseListener(onClose: () => Promise<void> | void): Promise<void> {
+    if ((window as any).__TAURI__) {
+      const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const currentWindow = getCurrentWebviewWindow();
+
+      this.windowCloseHandler = async () => {
+        await onClose();
+      };
+
+      currentWindow.onCloseRequested(async (event) => {
+        event.preventDefault();
+        await this.windowCloseHandler?.();
+      });
+    }
   }
 
   private async setupLogListener(): Promise<void> {
@@ -79,14 +112,14 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
     };
 
     this.logs.push(newLog);
-    if (this.logs.length > 1500) {
-      this.logs.splice(0, this.logs.length - 1500);
+    if (this.logs.length > MAX_LOG_ENTRIES) {
+      this.logs.splice(0, this.logs.length - MAX_LOG_ENTRIES);
     }
 
     if (this.isLogVisible(newLog.level)) {
       this.filteredLogs.push(newLog);
-      if (this.filteredLogs.length > 1500) {
-        this.filteredLogs.splice(0, this.filteredLogs.length - 1500);
+      if (this.filteredLogs.length > MAX_LOG_ENTRIES) {
+        this.filteredLogs.splice(0, this.filteredLogs.length - MAX_LOG_ENTRIES);
       }
       this.updateDisplayedLogs();
     }
@@ -132,7 +165,7 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
       })
       .catch((err) => {
         this.notificationService.show({ message: "Error copying to clipboard.", status: "error" });
-        console.error("Failed to copy logs:", err);
+        this.logger.error("Failed to copy logs", "DebugView", { error: err });
       });
   }
 
@@ -152,7 +185,7 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
       })
       .catch((err) => {
         this.notificationService.show({ message: "Error copying to clipboard.", status: "error" });
-        console.error("Failed to copy log message:", err);
+        this.logger.error("Failed to copy log message", "DebugView", { error: err });
       });
   }
 
@@ -161,7 +194,7 @@ export class DebugView extends WindowLifecycleMixin(Object) implements OnInit, O
       const deviceType = await invoke("get_device_type");
       this.isMobile = deviceType === "mobile";
     } catch (error) {
-      console.error("Failed to get device type:", error);
+      this.logger.error("Failed to get device type", "DebugView", { error });
       this.isMobile = false;
     }
   }

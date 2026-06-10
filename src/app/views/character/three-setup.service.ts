@@ -94,15 +94,16 @@ export class ThreeSetupService {
     }
 
     if (this.scene) {
-      this.scene.traverse((obj: any) => {
-        if (obj.isMesh) {
-          obj.geometry.dispose();
+      this.scene.traverse((obj: unknown) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
+          mesh.geometry.dispose();
 
-          if (obj.material) {
-            if (Array.isArray(obj.material)) {
-              obj.material.forEach((material: any) => material.dispose());
+          if (mesh.material) {
+            if (Array.isArray(mesh.material)) {
+              mesh.material.forEach((material: THREE.Material) => material.dispose());
             } else {
-              obj.material.dispose();
+              mesh.material.dispose();
             }
           }
         }

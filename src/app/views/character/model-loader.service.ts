@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFResult } from "@models/three-js.model";
 
 export interface ModelLoadResult {
   model: THREE.Object3D;
@@ -19,10 +20,11 @@ export class ModelLoaderService {
 
       loader.load(
         path,
-        (gltf: any) => {
+        (gltf: GLTFResult) => {
+          // TODO: type gltf properly using three/examples/jsm/loaders/GLTFLoader
           onProgress?.(false);
 
-          const model = gltf.scene;
+          const model = gltf.scene as THREE.Group;
           scene.add(model);
 
           let mixer: THREE.AnimationMixer | null = null;
@@ -32,7 +34,7 @@ export class ModelLoaderService {
           if (gltf.animations && gltf.animations.length > 0) {
             mixer = new THREE.AnimationMixer(model);
 
-            gltf.animations.forEach((clip: any) => {
+            gltf.animations.forEach((clip: THREE.AnimationClip) => {
               animations[clip.name.toLowerCase()] = mixer!.clipAction(clip);
             });
 
@@ -65,7 +67,7 @@ export class ModelLoaderService {
           resolve({ model, mixer: mixer!, animations, idleAction: idleAction! });
         },
         undefined,
-        (error: any) => {
+        (error: unknown) => {
           console.error("Error loading model:", error);
           onProgress?.(false);
           resolve(null);
@@ -74,7 +76,9 @@ export class ModelLoaderService {
     });
   }
 
-  private findBestIdleAnimation(animations: any[]): any {
+  private findBestIdleAnimation(
+    animations: THREE.AnimationClip[]
+  ): THREE.AnimationClip | undefined {
     const idleNames = ["idle", "wait", "standing", "breathing", "default", "base"];
 
     for (const name of idleNames) {
@@ -86,22 +90,24 @@ export class ModelLoaderService {
   }
 
   private adjustModelPose(model: THREE.Object3D): void {
-    model.traverse((child: any) => {
-      if (child.isBone) {
+    model.traverse((child: unknown) => {
+      // TODO: type child properly - could be Bone, Mesh, etc.
+      if ((child as THREE.Bone).isBone) {
+        const bone = child as THREE.Bone;
         if (
-          child.name.toLowerCase().includes("upperarm") ||
-          (child.name.toLowerCase().includes("arm") &&
-            (child.name.toLowerCase().includes("left") ||
-              child.name.toLowerCase().includes("l") ||
-              child.name.toLowerCase().includes("right") ||
-              child.name.toLowerCase().includes("r")))
+          bone.name.toLowerCase().includes("upperarm") ||
+          (bone.name.toLowerCase().includes("arm") &&
+            (bone.name.toLowerCase().includes("left") ||
+              bone.name.toLowerCase().includes("l") ||
+              bone.name.toLowerCase().includes("right") ||
+              bone.name.toLowerCase().includes("r")))
         ) {
-          if (child.name.toLowerCase().includes("left")) {
-            child.rotation.z = -Math.PI / 6;
-            child.rotation.x = -Math.PI / 12;
-          } else if (child.name.toLowerCase().includes("right")) {
-            child.rotation.z = Math.PI / 6;
-            child.rotation.x = -Math.PI / 12;
+          if (bone.name.toLowerCase().includes("left")) {
+            bone.rotation.z = -Math.PI / 6;
+            bone.rotation.x = -Math.PI / 12;
+          } else if (bone.name.toLowerCase().includes("right")) {
+            bone.rotation.z = Math.PI / 6;
+            bone.rotation.x = -Math.PI / 12;
           }
         }
       }

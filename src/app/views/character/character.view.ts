@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -15,12 +15,13 @@ import * as THREE from "three";
 /* services */
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
+import { LoggingService } from "@services/logging.service";
 
 import { ThreeSetupService } from "./three-setup.service";
 import { ModelLoaderService } from "./model-loader.service";
 
-/* mixins */
-import { WindowLifecycleMixin } from "@mixins/window-lifecycle.mixin";
+/* utils */
+import { IDLE_TIMEOUT_MS } from "../../utils/constants";
 
 @Component({
   selector: "app-character",
@@ -29,19 +30,23 @@ import { WindowLifecycleMixin } from "@mixins/window-lifecycle.mixin";
   templateUrl: "./character.view.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CharacterView extends WindowLifecycleMixin(Object) implements OnInit, OnDestroy {
+export class CharacterView implements OnInit, OnDestroy {
   isLoading = true;
   isMobile = false;
 
+  private settingsChangeListener: ((settings: unknown) => void) | null = null;
+  private windowCloseHandler: (() => Promise<void>) | null = null;
+
   private threeSetup: ThreeSetupService;
   private modelLoader: ModelLoaderService;
-  private model: any;
-  private mixer: any;
-  private animations: any = {};
-  private currentAction: any;
-  private idleAction: any;
+  private model: unknown;
+  private mixer: unknown;
+  private animations: Record<string, unknown> = {};
+  private currentAction: unknown;
+  private idleAction: unknown;
   private currentEmotion = "idle";
   private onWindowResizeBind: () => void;
+  private logger = inject(LoggingService);
 
   private emotionAnimations: { [key: string]: string } = {
     idle: "idle",
@@ -59,7 +64,6 @@ export class CharacterView extends WindowLifecycleMixin(Object) implements OnIni
     private themeService: ThemeService,
     private settingsService: SettingsService
   ) {
-    super();
     this.threeSetup = new ThreeSetupService();
     this.modelLoader = new ModelLoaderService();
     this.onWindowResizeBind = this.onWindowResize.bind(this);
@@ -76,7 +80,39 @@ export class CharacterView extends WindowLifecycleMixin(Object) implements OnIni
 
   ngOnDestroy(): void {
     this.cleanup();
-    this.cleanupSettingsListener(this.settingsService);
+    if (this.settingsChangeListener) {
+      this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
+    }
+  }
+
+  private setupSettingsListener(
+    settingsService: SettingsService,
+    themeService: ThemeService
+  ): void {
+    this.settingsChangeListener = (settings: unknown) => {
+      if (settings && (settings as Record<string, unknown>)["current_theme"]) {
+        themeService.setTheme(
+          (settings as Record<string, unknown>)["current_theme"] as "light" | "dark"
+        );
+      }
+    };
+    settingsService.addSettingsChangeListener(this.settingsChangeListener);
+  }
+
+  private async setupWindowCloseListener(onClose: () => Promise<void> | void): Promise<void> {
+    if ((window as unknown as { __TAURI__?: object }).__TAURI__) {
+      const { getCurrentWebviewWindow } = await import("@tauri-apps/api/webviewWindow");
+      const currentWindow = getCurrentWebviewWindow();
+
+      this.windowCloseHandler = async () => {
+        await onClose();
+      };
+
+      currentWindow.onCloseRequested(async (event) => {
+        event.preventDefault();
+        await this.windowCloseHandler?.();
+      });
+    }
   }
 
   private initThreeJS(): void {
@@ -111,7 +147,7 @@ export class CharacterView extends WindowLifecycleMixin(Object) implements OnIni
     requestAnimationFrame(() => this.animate());
 
     if (this.mixer) {
-      this.mixer.update(this.clock.getDelta());
+      (this.mixer as { update: (delta: number) => void }).update(this.clock.getDelta());
     }
 
     const renderer = this.threeSetup.getRenderer();
@@ -124,11 +160,11 @@ export class CharacterView extends WindowLifecycleMixin(Object) implements OnIni
   }
 
   async setCharacterEmotion(emotion: string): Promise<void> {
-    if ((window as any).__TAURI__) {
+    if ((window as unknown as { __TAURI__?: object }).__TAURI__) {
       try {
         await invoke("set_character_emotion", { emotion });
       } catch (error) {
-        console.error("Error setting character emotion via Tauri:", error);
+        this.logger.error("Failed to set character emotion via Tauri", "CharacterView", { error });
 
         this.setCharacterEmotionLocal(emotion);
       }
@@ -143,7 +179,7 @@ export class CharacterView extends WindowLifecycleMixin(Object) implements OnIni
     this.currentEmotion = emotion;
     const emotionKey = emotion.toLowerCase();
 
-    let targetAnimation = null;
+    let targetAnimation: unknown = null;
     let animationName = "";
 
     for (const [key, value] of Object.entries(this.animations)) {
@@ -172,8 +208,8 @@ export class CharacterView extends WindowLifecycleMixin(Object) implements OnIni
 
     if (this.currentAction !== targetAnimation) {
       this.currentAction = targetAnimation;
-      this.currentAction.reset();
-      this.currentAction.play();
+      (this.currentAction as { reset: () => void }).reset();
+      (this.currentAction as { play: () => void }).play();
     }
 
     this.returnToIdle();
@@ -183,7 +219,7 @@ export class CharacterView extends WindowLifecycleMixin(Object) implements OnIni
     if (this.currentEmotion !== "idle") {
       setTimeout(async () => {
         await this.setCharacterEmotion("idle");
-      }, 3000);
+      }, IDLE_TIMEOUT_MS);
     }
   }
 
@@ -205,7 +241,7 @@ export class CharacterView extends WindowLifecycleMixin(Object) implements OnIni
       const deviceType = await invoke("get_device_type");
       this.isMobile = deviceType === "mobile";
     } catch (error) {
-      console.error("Failed to get device type:", error);
+      this.logger.error("Failed to get device type", "CharacterView", { error });
       this.isMobile = false;
     }
   }

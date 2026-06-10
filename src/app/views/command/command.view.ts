@@ -6,11 +6,11 @@ import {
   HostListener,
   effect,
   ChangeDetectionStrategy,
+  inject,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";
 import { DragDropModule, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
-import { invoke } from "@tauri-apps/api/core";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -22,10 +22,10 @@ import { CommandListComponent } from "@components/command-list/command-list.comp
 /* services */
 import { CommandService, CommandError } from "@services/command.service";
 import { SettingsService } from "@services/settings.service";
+import { LoggingService } from "@services/logging.service";
 
 /* models */
 import { Command, CommandTemplateExtended, Language, PlatformInfo } from "@models/command.model";
-import { Response } from "@models/generated/response.model";
 
 @Component({
   selector: "app-command-view",
@@ -64,11 +64,14 @@ export class CommandView implements OnInit, OnDestroy {
   platform: PlatformInfo = { os: "linux", is_mobile: false };
 
   private commandsEffect: ReturnType<typeof effect> | null = null;
+  private logger: LoggingService;
 
   constructor(
     private commandService: CommandService,
-    private settingsService: SettingsService
+    private settingsService: SettingsService,
+    logger: LoggingService
   ) {
+    this.logger = logger;
     this.commandsEffect = effect(() => {
       const commands = this.commandService.getCommandsSignal()();
       this.commands = commands;
@@ -82,14 +85,14 @@ export class CommandView implements OnInit, OnDestroy {
       const settings = await this.settingsService.loadSettings();
       this.selectedLanguage = settings.selected_voice_language as Language;
     } catch (e) {
-      console.error("Failed to load settings", e);
+      this.logger.error("Failed to load settings", "CommandView", e);
     }
 
     try {
       this.templates = await this.commandService.getCommandTemplates();
       this.platform = await this.commandService.getPlatform();
     } catch (e) {
-      console.error("Failed to load templates or platform", e);
+      this.logger.error("Failed to load templates or platform", "CommandView", e);
     }
 
     await this.loadCommands();
@@ -105,7 +108,7 @@ export class CommandView implements OnInit, OnDestroy {
     try {
       await this.commandService.getCommands();
     } catch (error) {
-      console.error("Error loading commands in UI:", error);
+      this.logger.error("Error loading commands in UI:", "CommandView", error);
       this.errorMessage = error instanceof CommandError ? error.message : "Failed to load commands";
       this.commands = [];
     } finally {
@@ -122,7 +125,7 @@ export class CommandView implements OnInit, OnDestroy {
       }
       this.closeCommandModal();
     } catch (error) {
-      console.error("Error saving command:", error);
+      this.logger.error("Error saving command:", "CommandView", error);
       this.errorMessage = error instanceof CommandError ? error.message : "Failed to save command";
     }
   }
@@ -139,7 +142,7 @@ export class CommandView implements OnInit, OnDestroy {
       try {
         await this.commandService.deleteCommand(id);
       } catch (error) {
-        console.error("Error deleting command:", error);
+        this.logger.error("Error deleting command:", "CommandView", error);
         this.errorMessage =
           error instanceof CommandError ? error.message : "Failed to delete command";
       }
@@ -154,7 +157,7 @@ export class CommandView implements OnInit, OnDestroy {
         await this.commandService.updateCommand(updatedCommand);
       }
     } catch (error) {
-      console.error("Error toggling command enabled status:", error);
+      this.logger.error("Error toggling command enabled status:", "CommandView", error);
       this.errorMessage =
         error instanceof CommandError ? error.message : "Failed to update command";
     }
@@ -197,12 +200,9 @@ export class CommandView implements OnInit, OnDestroy {
 
   private async updateCommandOrder(): Promise<void> {
     try {
-      const response: Response<void> = await invoke("save_commands", { commands: this.commands });
-      if (response.status !== "success") {
-        throw new Error(response.message);
-      }
+      await this.commandService.saveCommandsOrder(this.commands);
     } catch (error) {
-      console.error("Error updating command order:", error);
+      this.logger.error("Error updating command order:", "CommandView", error);
       this.errorMessage =
         error instanceof CommandError ? error.message : "Failed to update command order";
     }
@@ -277,7 +277,7 @@ export class CommandView implements OnInit, OnDestroy {
         await this.commandService.updateCommand(updatedCommand);
       }
     } catch (error) {
-      console.error("Error toggling selected commands:", error);
+      this.logger.error("Error toggling selected commands:", "CommandView", error);
       this.errorMessage =
         error instanceof CommandError ? error.message : "Failed to update commands";
     }
