@@ -1,3 +1,5 @@
+import { DEFAULT_NOTIFICATION_DURATION } from "../utils/constants";
+
 export interface Notification {
   id: string;
   message: string;
@@ -5,4 +7,4 @@ export interface Notification {
   duration?: number;
 }
 
-export const NOTIFICATION_DEFAULT_DURATION = 5000;
+export const NOTIFICATION_DEFAULT_DURATION = DEFAULT_NOTIFICATION_DURATION;
