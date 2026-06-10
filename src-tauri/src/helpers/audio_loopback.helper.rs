@@ -1,6 +1,5 @@
 /* sys lib */
 use cpal::traits::StreamTrait;
-use cpal::SampleFormat;
 use libpulse_binding::sample::{Format, Spec};
 use libpulse_binding::stream::Direction;
 use libpulse_simple_binding::Simple;
@@ -41,8 +40,6 @@ impl AudioLoopbackCapture {
     host: &cpal::Host,
     appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
   ) -> Result<(), String> {
-    println!("🎯 Starting system-wide audio capture (all applications and system sounds)");
-
     #[cfg(target_os = "windows")]
     {
       self.startWindowsLoopback(host, appAudioTx)
@@ -60,7 +57,6 @@ impl AudioLoopbackCapture {
 
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     {
-      println!("⚠️ Application audio capture not implemented for this platform");
       Ok(())
     }
   }
@@ -71,8 +67,6 @@ impl AudioLoopbackCapture {
     host: &cpal::Host,
     appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
   ) -> Result<(), String> {
-    println!("Starting Windows WASAPI loopback capture");
-
     let inputDevices = host
       .inputDevices()
       .map_err(|e| format!("Error accessing input devices: {}", e))?
@@ -100,8 +94,6 @@ impl AudioLoopbackCapture {
       .name()
       .unwrap_or_else(|_| "Unknown Device".to_string());
 
-    println!("Using loopback device: {}", deviceName);
-
     let (supportedConfig, actualSampleRate) = {
       let preferredRates = [16000, 44100, 48000];
 
@@ -122,13 +114,6 @@ impl AudioLoopbackCapture {
 
       (audio_config.config, audio_config.sample_rate)
     };
-
-    println!(
-      "Selected audio config: {}Hz, {} channels, {:?}",
-      actualSampleRate,
-      supportedConfig.channels(),
-      supportedConfig.sample_format()
-    );
 
     let audioConfig = StreamConfig {
       channels: supportedConfig.channels(),
@@ -195,7 +180,6 @@ impl AudioLoopbackCapture {
       .map_err(|e| format!("Failed to start loopback stream: {}", e))?;
 
     self.streams.push(stream);
-    println!("✅ Windows loopback audio capture started");
     Ok(())
   }
 
@@ -205,14 +189,13 @@ impl AudioLoopbackCapture {
     _host: &cpal::Host,
     _appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
   ) -> Result<(), String> {
-    println!("macOS application audio capture not yet implemented - using system audio fallback");
     Ok(())
   }
 
   #[cfg(target_os = "linux")]
   fn findDefaultMonitorDevice() -> Result<String, String> {
     let output = Command::new("pactl")
-      .args(&["info"])
+      .args(["info"])
       .output()
       .map_err(|e| format!("Failed to run pactl: {}", e))?;
 
@@ -234,10 +217,6 @@ impl AudioLoopbackCapture {
 
     if let Some(sink) = defaultSink {
       let monitorDevice = format!("{}.monitor", sink);
-      println!(
-        "Found default sink: {}, using monitor: {}",
-        sink, monitorDevice
-      );
       Ok(monitorDevice)
     } else {
       let commonMonitors = vec![
@@ -265,7 +244,6 @@ impl AudioLoopbackCapture {
           None,
         ) {
           Ok(_) => {
-            println!("Found working monitor device: {}", monitor);
             return Ok(monitor.to_string());
           }
           Err(_) => continue,
@@ -282,8 +260,6 @@ impl AudioLoopbackCapture {
     _host: &cpal::Host,
     appAudioTx: mpsc::UnboundedSender<Vec<i16>>,
   ) -> Result<(), String> {
-    println!("Starting Linux system audio capture from output monitor");
-
     let spec = Spec {
       format: Format::S16le,
       channels: 1,
@@ -291,8 +267,6 @@ impl AudioLoopbackCapture {
     };
 
     let monitorDevice = Self::findDefaultMonitorDevice()?;
-
-    println!("Using monitor device: {}", monitorDevice);
 
     let simple: Simple = match Simple::new(
       None,
@@ -317,10 +291,8 @@ impl AudioLoopbackCapture {
     let tx = appAudioTx.clone();
 
     tokio::spawn(async move {
-      println!("System audio monitor recording started");
       loop {
         if !listening.load(Ordering::SeqCst) {
-          println!("System audio monitor recording stopped");
           break;
         }
 
@@ -329,10 +301,8 @@ impl AudioLoopbackCapture {
           Ok(_) => {
             let samples = unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const i16, 1024) };
 
-            if samples.iter().any(|&x| x.abs() > 10) {
-              if let Err(_) = tx.send(samples.to_vec()) {
-                break;
-              }
+            if samples.iter().any(|&x| x.abs() > 10) && tx.send(samples.to_vec()).is_err() {
+              break;
             }
           }
           Err(e) => {
@@ -345,7 +315,6 @@ impl AudioLoopbackCapture {
       }
     });
 
-    println!("✅ Linux system audio capture started (capturing all output audio)");
     Ok(())
   }
 

@@ -134,17 +134,17 @@ impl AudioCaptureHelper {
     listDevice += &format!("Found {} input devices: ", inputDevices.len());
 
     for (i, device) in inputDevices.iter().enumerate() {
-      if let Ok(name) = device.name() {
+      if let Ok(name) = device.description().map(|d| d.name().to_string()) {
         listDevice += &format!("{}) {} ", i, name);
       }
     }
 
-    self.logger.debug(&format!("{}", listDevice));
+    self.logger.debug(&listDevice.to_string());
 
     let device = if let Some(name) = targetDevice_name {
       let mut found = None;
       for d in inputDevices {
-        if let Ok(d_name) = d.name() {
+        if let Ok(d_name) = d.description().map(|d| d.name().to_string()) {
           if d_name.contains(&name) {
             found = Some(d);
             break;
@@ -159,14 +159,15 @@ impl AudioCaptureHelper {
     };
 
     let deviceName = device
-      .name()
+      .description()
+      .map(|d| d.name().to_string())
       .unwrap_or_else(|_| "Unknown Device".to_string());
 
     self
       .logger
       .debug(&format!("Using microphone device: {}", deviceName));
 
-    let supportedConfigs: Vec<_> = device
+    let _supportedConfigs: Vec<_> = device
       .supported_input_configs()
       .map_err(|e| format!("Error querying audio configs: {}", e))?
       .collect();
@@ -217,7 +218,7 @@ impl AudioCaptureHelper {
             applicationData: None,
           };
 
-          if let Err(_) = audioTx.send(result) {
+          if audioTx.send(result).is_err() {
             break;
           }
         }
@@ -317,7 +318,9 @@ impl AudioCaptureHelper {
     audioTx: &mpsc::UnboundedSender<AudioCaptureResult>,
     _appWhitelist: Option<Vec<String>>,
   ) -> Result<(), String> {
-    println!("🎵 AudioCaptureHelper.startApplicationCapture: Capturing all system audio");
+    self
+      .logger
+      .debug("AudioCaptureHelper: Capturing all system audio");
     self.logger.debug("Starting system-wide audio capture");
 
     let (appTx, mut appRx) = mpsc::unbounded_channel::<Vec<i16>>();
@@ -332,7 +335,7 @@ impl AudioCaptureHelper {
             applicationData: Some(audioChunk),
           };
 
-          if let Err(_) = audioTx.send(result) {
+          if audioTx.send(result).is_err() {
             break;
           }
         }

@@ -7,7 +7,7 @@ use crate::helpers::window::{select_best_window, WindowInfo};
 
 pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
   let which_xdotool = Command::new("which").arg("xdotool").output();
-  if !which_xdotool.is_ok() || !which_xdotool.as_ref().unwrap().status.success() {
+  if which_xdotool.is_err() || !which_xdotool.as_ref().unwrap().status.success() {
     return Err(
       "xdotool is not installed. Please install it with: sudo apt install xdotool".to_string(),
     );
@@ -16,7 +16,7 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
   let mut window_ids: Vec<u32> = Vec::new();
 
   let output = Command::new("xdotool")
-    .args(&["search", "--onlyvisible", "--name", ".*"])
+    .args(["search", "--onlyvisible", "--name", ".*"])
     .output();
 
   if let Ok(output) = output {
@@ -35,7 +35,7 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
 
   if window_ids.is_empty() {
     let output = Command::new("xdotool")
-      .args(&["search", "--onlyvisible", "--class", ".*"])
+      .args(["search", "--onlyvisible", "--class", ".*"])
       .output();
 
     if let Ok(output) = output {
@@ -56,7 +56,7 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
 
   if window_ids.is_empty() {
     let output = Command::new("xdotool")
-      .args(&["search", "--onlyvisible", "--all"])
+      .args(["search", "--onlyvisible", "--all"])
       .output();
 
     if let Ok(output) = output {
@@ -99,10 +99,7 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
       .await
       .unwrap_or_else(|_| "Application".to_string());
 
-    app_windows
-      .entry(app_name)
-      .or_insert(Vec::new())
-      .push((id, title));
+    app_windows.entry(app_name).or_default().push((id, title));
   }
 
   let mut final_window_ids = Vec::new();
@@ -125,7 +122,7 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
       id,
       pid,
       title,
-      app_name: app_name,
+      app_name,
     });
   }
 

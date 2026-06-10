@@ -4,14 +4,14 @@ use crate::helpers::window::{deduplicate_windows, WindowInfo};
 
 pub async fn list_windows_x11_with_wmctrl() -> Result<Vec<WindowInfo>, String> {
   let which_wmctrl = Command::new("which").arg("wmctrl").output();
-  if !which_wmctrl.is_ok() || !which_wmctrl.as_ref().unwrap().status.success() {
+  if which_wmctrl.is_err() || !which_wmctrl.as_ref().unwrap().status.success() {
     return Err(
       "wmctrl is not installed. Please install it with: sudo apt install wmctrl".to_string(),
     );
   }
 
   let output = Command::new("wmctrl")
-    .args(&["-l", "-p"])
+    .args(["-l", "-p"])
     .output()
     .map_err(|e| format!("Failed to execute wmctrl: {}", e))?;
 
@@ -59,7 +59,7 @@ pub async fn list_windows_x11_with_wmctrl() -> Result<Vec<WindowInfo>, String> {
 pub async fn get_window_title(window_id: u32) -> Result<String, String> {
   let mut title = String::new();
   let wm_name_output = Command::new("xprop")
-    .args(&["-id", &window_id.to_string(), "WM_NAME"])
+    .args(["-id", &window_id.to_string(), "WM_NAME"])
     .output();
 
   if let Ok(wm_name_output) = wm_name_output {
@@ -83,7 +83,7 @@ pub async fn get_window_title(window_id: u32) -> Result<String, String> {
 
   if title.is_empty() {
     let title_output = Command::new("xdotool")
-      .args(&["getwindowname", &window_id.to_string()])
+      .args(["getwindowname", &window_id.to_string()])
       .output();
 
     if let Ok(title_output) = title_output {
@@ -105,7 +105,7 @@ pub async fn get_window_title(window_id: u32) -> Result<String, String> {
 
 pub async fn get_window_pid(window_id: u32) -> Option<u32> {
   let output = Command::new("xprop")
-    .args(&["-id", &window_id.to_string(), "_NET_WM_PID"])
+    .args(["-id", &window_id.to_string(), "_NET_WM_PID"])
     .output()
     .ok()?;
 
@@ -127,7 +127,7 @@ pub async fn get_window_pid(window_id: u32) -> Option<u32> {
 
 pub async fn get_app_class_linux(window_id: u32) -> Result<String, String> {
   let output = Command::new("xprop")
-    .args(&["-id", &window_id.to_string(), "WM_CLASS"])
+    .args(["-id", &window_id.to_string(), "WM_CLASS"])
     .output()
     .map_err(|e| format!("Failed to execute xprop: {}", e))?;
 
@@ -166,7 +166,7 @@ pub async fn get_app_class_linux(window_id: u32) -> Result<String, String> {
   }
 
   let role_output = Command::new("xprop")
-    .args(&["-id", &window_id.to_string(), "WM_WINDOW_ROLE"])
+    .args(["-id", &window_id.to_string(), "WM_WINDOW_ROLE"])
     .output();
 
   if let Ok(role_output) = role_output {

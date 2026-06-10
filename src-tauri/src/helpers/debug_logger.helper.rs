@@ -1,5 +1,7 @@
 /* sys lib */
-use tauri::{AppHandle, Emitter};
+use std::io::Write;
+use std::path::PathBuf;
+use tauri::{AppHandle, Emitter, Manager};
 
 /* models */
 use crate::models::log_entry::LogEntry;
@@ -10,6 +12,8 @@ pub struct Logger {
 }
 
 impl Logger {
+  const MAX_LOG_SIZE: u64 = 5 * 1024 * 1024;
+
   pub fn new(app_handle: AppHandle) -> Self {
     Self { app_handle }
   }
@@ -55,5 +59,41 @@ impl Logger {
 
   pub fn success(&self, message: &str) {
     self.log("SUCCESS", message);
+  }
+
+  fn get_log_dir(&self) -> Option<PathBuf> {
+    self
+      .app_handle
+      .path()
+      .app_data_dir()
+      .ok()
+      .map(|p| p.join("logs"))
+  }
+
+  pub fn log_to_file(&self, level: &str, message: &str, data: Option<&str>) {
+    if let Some(log_dir) = self.get_log_dir() {
+      let log_file = log_dir.join("app.log");
+
+      if let Ok(meta) = std::fs::metadata(&log_file) {
+        if meta.len() > Self::MAX_LOG_SIZE {
+          let _ = std::fs::rename(&log_file, log_dir.join("app.log.old"));
+        }
+      }
+
+      let timestamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+      let line = format!(
+        "[{}] {} - {}{}\n",
+        timestamp,
+        level.to_uppercase(),
+        message,
+        data.map(|d| format!(" | {}", d)).unwrap_or_default()
+      );
+
+      let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_file)
+        .and_then(|mut f| f.write_all(line.as_bytes()));
+    }
   }
 }

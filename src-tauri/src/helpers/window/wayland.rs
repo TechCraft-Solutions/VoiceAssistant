@@ -4,12 +4,12 @@ use crate::helpers::window::{deduplicate_windows, WindowInfo};
 
 pub async fn list_windows_hyprland() -> Result<Vec<WindowInfo>, String> {
   let which_hyprctl = Command::new("which").arg("hyprctl").output();
-  if !which_hyprctl.is_ok() || !which_hyprctl.as_ref().unwrap().status.success() {
+  if which_hyprctl.is_err() || !which_hyprctl.as_ref().unwrap().status.success() {
     return Err("hyprctl is not installed. Hyprland must be running.".to_string());
   }
 
   let output = Command::new("hyprctl")
-    .args(&["clients", "-j"])
+    .args(["clients", "-j"])
     .output()
     .map_err(|e| format!("Failed to execute hyprctl: {}", e))?;
 
@@ -48,7 +48,7 @@ pub async fn list_windows_hyprland() -> Result<Vec<WindowInfo>, String> {
         id: numeric_id,
         pid,
         title,
-        app_name: app_name,
+        app_name,
       });
     }
   }
@@ -58,12 +58,12 @@ pub async fn list_windows_hyprland() -> Result<Vec<WindowInfo>, String> {
 
 pub async fn list_windows_sway() -> Result<Vec<WindowInfo>, String> {
   let which_swaymsg = Command::new("which").arg("swaymsg").output();
-  if !which_swaymsg.is_ok() || !which_swaymsg.as_ref().unwrap().status.success() {
+  if which_swaymsg.is_err() || !which_swaymsg.as_ref().unwrap().status.success() {
     return Err("swaymsg is not installed. Sway must be running.".to_string());
   }
 
   let output = Command::new("swaymsg")
-    .args(&["-t", "get_tree"])
+    .args(["-t", "get_tree"])
     .output()
     .map_err(|e| format!("Failed to execute swaymsg: {}", e))?;
 
@@ -110,7 +110,7 @@ fn extract_sway_windows(node: &serde_json::Value, windows: &mut Vec<WindowInfo>)
         id,
         pid,
         title,
-        app_name: app_name,
+        app_name,
       });
     }
   }

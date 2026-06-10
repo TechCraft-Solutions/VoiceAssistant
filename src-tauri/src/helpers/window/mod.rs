@@ -73,7 +73,7 @@ pub fn deduplicate_windows(windows: Vec<WindowInfo>) -> Result<Vec<WindowInfo>, 
   for window in windows {
     app_windows
       .entry(window.app_name.clone())
-      .or_insert(Vec::new())
+      .or_default()
       .push(window);
   }
 
@@ -126,7 +126,7 @@ impl WindowHelper {
     "#;
 
     let output = Command::new("osascript")
-      .args(&["-e", script])
+      .args(["-e", script])
       .output()
       .map_err(|e| format!("Failed to execute osascript: {}", e))?;
 

@@ -18,11 +18,11 @@ where
     if let Some(config_range) = configs.iter().find(|c| {
       let min_sr = c.min_sample_rate();
       let max_sr = c.max_sample_rate();
-      let min: u32 = min_sr.into();
-      let max: u32 = max_sr.into();
+      let min: u32 = min_sr;
+      let max: u32 = max_sr;
       rate >= min && rate <= max && filter(c)
     }) {
-      if let Some(config) = config_range.clone().try_with_sample_rate(rate) {
+      if let Some(config) = (*config_range).try_with_sample_rate(rate) {
         return Some(AudioConfig {
           config,
           sample_rate: rate,
@@ -32,7 +32,7 @@ where
   }
   configs.into_iter().find(|c| filter(c)).map(|c| {
     let config = c.with_max_sample_rate();
-    let sr: u32 = config.sample_rate().into();
+    let sr: u32 = config.sample_rate();
     AudioConfig {
       sample_rate: sr,
       config,

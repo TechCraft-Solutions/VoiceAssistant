@@ -2,7 +2,7 @@ use std::process::Command;
 
 pub async fn is_gui_application_window(window_id: u32) -> bool {
   if let Ok(output) = Command::new("xprop")
-    .args(&["-id", &window_id.to_string(), "WM_STATE"])
+    .args(["-id", &window_id.to_string(), "WM_STATE"])
     .output()
   {
     if output.status.success() {
@@ -18,7 +18,7 @@ pub async fn is_gui_application_window(window_id: u32) -> bool {
   }
 
   if let Ok(output) = Command::new("xprop")
-    .args(&["-id", &window_id.to_string(), "WM_TRANSIENT_FOR"])
+    .args(["-id", &window_id.to_string(), "WM_TRANSIENT_FOR"])
     .output()
   {
     if output.status.success() {
@@ -30,7 +30,7 @@ pub async fn is_gui_application_window(window_id: u32) -> bool {
   }
 
   if let Ok(output) = Command::new("xprop")
-    .args(&["-id", &window_id.to_string(), "_NET_WM_WINDOW_TYPE"])
+    .args(["-id", &window_id.to_string(), "_NET_WM_WINDOW_TYPE"])
     .output()
   {
     if output.status.success() {
@@ -59,7 +59,7 @@ pub async fn is_gui_application_window(window_id: u32) -> bool {
   }
 
   if let Ok(output) = Command::new("xprop")
-    .args(&["-id", &window_id.to_string(), "WM_NAME"])
+    .args(["-id", &window_id.to_string(), "WM_NAME"])
     .output()
   {
     if output.status.success() {

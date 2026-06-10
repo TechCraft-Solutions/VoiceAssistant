@@ -46,7 +46,7 @@ impl HttpClient {
   ) -> Result<String, String> {
     let mut request = self.client.post(url);
     for (key, value) in headers {
-      request = request.header(&key[..], &value[..]);
+      request = request.header(key, &value[..]);
     }
 
     let response = request

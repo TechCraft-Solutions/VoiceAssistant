@@ -8,7 +8,7 @@ impl ScreenshotHelper {
   pub async fn capture_screen() -> Result<String, String> {
     let output = if cfg!(target_os = "macos") {
       Command::new("screencapture")
-        .args(&["-r", "-x", "-t", "png", "/tmp/tauri_screenshot.png"])
+        .args(["-r", "-x", "-t", "png", "/tmp/tauri_screenshot.png"])
         .output()
         .map_err(|e| format!("Failed to execute screencapture: {}", e))?
     } else if cfg!(target_os = "windows") {
@@ -18,7 +18,7 @@ impl ScreenshotHelper {
 
       if output.is_ok() && output.as_ref().unwrap().status.success() {
         Command::new("gnome-screenshot")
-          .args(&["-f", "/tmp/tauri_screenshot.png"])
+          .args(["-f", "/tmp/tauri_screenshot.png"])
           .output()
           .map_err(|e| format!("Failed to execute gnome-screenshot: {}", e))?
       } else {
@@ -28,7 +28,7 @@ impl ScreenshotHelper {
           .map_err(|e| format!("Failed to check for scrot: {}", e))?;
 
         Command::new("scrot")
-          .args(&["/tmp/tauri_screenshot.png"])
+          .args(["/tmp/tauri_screenshot.png"])
           .output()
           .map_err(|e| format!("Failed to execute scrot: {}", e))?
       }
@@ -83,7 +83,7 @@ impl ScreenshotHelper {
         let temp_path = "/tmp/tauri_window_capture.png";
 
         let output = Command::new("bash")
-          .args(&["-c", &format!("import -window {} {}", id, temp_path)])
+          .args(["-c", &format!("import -window {} {}", id, temp_path)])
           .output()
           .map_err(|e| format!("Failed to execute import command: {}", e))?;
 
@@ -121,7 +121,7 @@ impl ScreenshotHelper {
       let temp_path = format!("C:\\temp\\tauri_screenshot_{}.png", timestamp);
 
       let output = std::process::Command::new("powershell")
-        .args(&[
+        .args([
           "-Command",
           &format!("Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing; $bmp = New-Object System.Drawing.Bitmap([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height); $gfx = [System.Drawing.Graphics]::FromImage($bmp); $gfx.CopyFromScreen([System.Drawing.Point]::Empty, [System.Drawing.Point]::Empty, $bmp.Size); $bmp.Save('{}', [System.Drawing.Imaging.ImageFormat]::Png);", temp_path)
         ])
