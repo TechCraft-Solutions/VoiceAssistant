@@ -1,6 +1,5 @@
 /* sys lib */
-import { Injectable } from "@angular/core";
-import { BehaviorSubject } from "rxjs";
+import { Injectable, signal } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
@@ -14,33 +13,17 @@ import { Response } from "@models/generated/response.model";
   providedIn: "root",
 })
 export class VoiceService extends BaseService {
-  readonly isListening$$ = new BehaviorSubject<boolean>(false);
-  readonly isListening$ = this.isListening$$.asObservable();
+  private readonly _isListening = signal(false);
+  readonly isListening = this._isListening.asReadonly();
 
   constructor() {
     super();
     this.setupListener();
   }
 
-  syncListeningState(): Promise<void> {
-    return new Promise(async (resolve) => {
-      try {
-        const response = (await invoke("get_voice_recognition_state")) as Response;
-
-        if (response.data && (response.data as any).is_listening) {
-          this.isListening$$.next(true);
-        }
-        resolve();
-      } catch (error) {
-        console.error("Error syncing listening state:", error);
-        resolve();
-      }
-    });
-  }
-
   private async setupListener() {
     await listen<{ isListening: boolean }>("VoskStateChanged", (event) => {
-      this.isListening$$.next(event.payload.isListening);
+      this._isListening.set(event.payload.isListening);
     });
   }
 
@@ -50,11 +33,11 @@ export class VoiceService extends BaseService {
     try {
       const response: Response = await invoke("start_voice_recognition", invokeArgs);
       if (response.status === "success") {
-        this.isListening$$.next(true);
+        this._isListening.set(true);
       }
       return response;
     } catch (error) {
-      console.error("Error starting voice recognition:", error);
+      this.logger.error("Failed to start voice recognition", "VoiceService", { error });
       return this.handleError<string>(error, "", "Failed to start voice recognition");
     }
   }
@@ -67,11 +50,13 @@ export class VoiceService extends BaseService {
     try {
       const response: Response = await invoke("start_application_only_recognition");
       if (response.status === "success") {
-        this.isListening$$.next(true);
+        this._isListening.set(true);
       }
       return response;
     } catch (error) {
-      console.error("Error starting application-only voice recognition:", error);
+      this.logger.error("Failed to start application-only voice recognition", "VoiceService", {
+        error,
+      });
       return this.handleError<string>(
         error,
         "",
@@ -84,12 +69,35 @@ export class VoiceService extends BaseService {
     try {
       const response: Response = await invoke("stop_voice_recognition");
       if (response.status === "success") {
-        this.isListening$$.next(false);
+        this._isListening.set(false);
       }
       return response;
     } catch (error) {
-      console.error("Error stopping voice recognition:", error);
+      this.logger.error("Failed to stop voice recognition", "VoiceService", { error });
       return this.handleError<string>(error, "", "Failed to stop voice recognition");
+    }
+  }
+
+  async loadSettings(): Promise<any> {
+    try {
+      const response: any = await invoke("load_settings");
+      if (response.status === "success") {
+        return response.data;
+      }
+      throw new Error(response.message || "Failed to load settings");
+    } catch (error) {
+      this.logger.error("Failed to load settings", "VoiceService", { error });
+      throw error;
+    }
+  }
+
+  async saveSettings(settings: any): Promise<Response<void>> {
+    try {
+      const response: Response = await invoke("save_settings", { settings });
+      return response;
+    } catch (error) {
+      this.logger.error("Failed to save settings", "VoiceService", { error });
+      throw error;
     }
   }
 }

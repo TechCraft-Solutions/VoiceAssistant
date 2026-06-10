@@ -1,37 +1,33 @@
-import { Injectable } from "@angular/core";
-import { BehaviorSubject } from "rxjs";
+import { Injectable, signal } from "@angular/core";
 
 @Injectable({
   providedIn: "root",
 })
 export class ThemeService {
-  private currentTheme: "light" | "dark" = "light";
-  private currentTheme$ = new BehaviorSubject<"light" | "dark">("light");
+  private readonly _currentTheme = signal<"light" | "dark">("light");
 
   initializeTheme(theme: "light" | "dark") {
-    this.currentTheme = theme;
-    this.currentTheme$.next(theme);
+    this._currentTheme.set(theme);
     this.applyThemeToDOM(theme);
   }
 
   setTheme(theme: "light" | "dark") {
-    this.currentTheme = theme;
-    this.currentTheme$.next(theme);
+    this._currentTheme.set(theme);
     this.applyThemeToDOM(theme);
   }
 
   toggleTheme(): "light" | "dark" {
-    const newTheme: "light" | "dark" = this.currentTheme === "light" ? "dark" : "light";
+    const newTheme: "light" | "dark" = this._currentTheme() === "light" ? "dark" : "light";
     this.setTheme(newTheme);
     return newTheme;
   }
 
   getCurrentTheme(): "light" | "dark" {
-    return this.currentTheme;
+    return this._currentTheme();
   }
 
   getThemeObservable() {
-    return this.currentTheme$.asObservable();
+    return this._currentTheme.asReadonly();
   }
 
   private applyThemeToDOM(theme: "light" | "dark") {

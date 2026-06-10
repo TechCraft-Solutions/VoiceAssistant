@@ -1,11 +1,12 @@
 /* sys lib */
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import { Command, CommandTemplateExtended, PlatformInfo } from "@models/command.model";
 import { v4 as uuidv4 } from "uuid";
 import { invoke } from "@tauri-apps/api/core";
 
 /* services */
 import { UnifiedStorageService } from "./core/unified-storage.service";
+import { LoggingService } from "./logging.service";
 
 export class CommandError extends Error {
   constructor(
@@ -22,6 +23,7 @@ export class CommandError extends Error {
 })
 export class CommandService {
   private isLoaded = false;
+  private logger = inject(LoggingService);
 
   constructor(private unifiedStorage: UnifiedStorageService) {}
 
@@ -41,7 +43,7 @@ export class CommandService {
       await this.unifiedStorage.loadCommands();
       this.isLoaded = true;
     } catch (error) {
-      console.error("Error loading commands:", error);
+      this.logger.error("Failed to load commands", "CommandService", { error });
       throw new CommandError(`Error loading commands: ${error}`, "LOAD_ERROR");
     }
   }
@@ -53,6 +55,10 @@ export class CommandService {
       console.error("Error saving commands:", error);
       throw new CommandError(`Error saving commands: ${error}`, "SAVE_ERROR");
     }
+  }
+
+  async saveCommandsOrder(commands: Command[]): Promise<void> {
+    await this.saveCommands(commands);
   }
 
   async addCommand(command: Omit<Command, "id">): Promise<Command> {
@@ -134,7 +140,7 @@ export class CommandService {
     try {
       return await invoke<PlatformInfo>("get_current_platform");
     } catch (error) {
-      console.error("Error getting platform:", error);
+      this.logger.error("Failed to get platform", "CommandService", { error });
       throw new CommandError(`Error getting platform: ${error}`, "PLATFORM_ERROR");
     }
   }
@@ -143,7 +149,7 @@ export class CommandService {
     try {
       return await invoke<CommandTemplateExtended[]>("get_command_templates");
     } catch (error) {
-      console.error("Error getting command templates:", error);
+      this.logger.error("Failed to get command templates", "CommandService", { error });
       throw new CommandError(`Error getting command templates: ${error}`, "TEMPLATES_ERROR");
     }
   }

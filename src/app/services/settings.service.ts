@@ -26,7 +26,7 @@ export class SettingsService extends BaseService {
   public debugWindowEnabled: boolean = false;
 
   private stateChangeCallbacks: Array<(key: string, value: boolean) => void> = [];
-  private settingsChangeCallbacks: Array<(settings: any) => void> = [];
+  private settingsChangeCallbacks: Array<(settings: SettingsModel) => void> = [];
 
   async loadSettings(): Promise<SettingsModel> {
     try {
@@ -36,7 +36,7 @@ export class SettingsService extends BaseService {
       }
       return settings;
     } catch (error) {
-      console.error("Error loading settings:", error);
+      this.logger.error("Error loading settings:", "SettingsService", error);
       throw error;
     }
   }
@@ -46,7 +46,7 @@ export class SettingsService extends BaseService {
       await this.unifiedStorage.saveSettings(settings);
       return { status: "success", message: "Settings saved", data: undefined };
     } catch (error) {
-      console.error("Error saving settings:", error);
+      this.logger.error("Error saving settings:", "SettingsService", error);
       throw error;
     }
   }
@@ -56,7 +56,7 @@ export class SettingsService extends BaseService {
       const models: string[] = await invoke("get_ollama_available_models");
       return models;
     } catch (error) {
-      console.error("Error fetching Ollama models:", error);
+      this.logger.error("Error fetching Ollama models:", "SettingsService", error);
       throw error;
     }
   }
@@ -66,7 +66,7 @@ export class SettingsService extends BaseService {
       const devices: string[] = await invoke("get_input_devices");
       return devices;
     } catch (error) {
-      console.error("Error fetching Tauri STT input devices:", error);
+      this.logger.error("Error fetching Tauri STT input devices:", "SettingsService", error);
       throw error;
     }
   }
@@ -76,7 +76,7 @@ export class SettingsService extends BaseService {
       const status: { english: string; russian: string } = await invoke("get_vosk_model_status");
       return status;
     } catch (error) {
-      console.error("Error fetching Vosk model status:", error);
+      this.logger.error("Error fetching Vosk model status:", "SettingsService", error);
       throw error;
     }
   }
@@ -89,7 +89,7 @@ export class SettingsService extends BaseService {
     try {
       await invoke("download_vosk_model", { language, targetPath });
     } catch (error) {
-      console.error("Error downloading Vosk model:", error);
+      this.logger.error("Error downloading Vosk model:", "SettingsService", error);
       throw error;
     }
   }
@@ -99,7 +99,7 @@ export class SettingsService extends BaseService {
       const isValid: boolean = await invoke("validate_model_path", { language, path });
       return isValid;
     } catch (error) {
-      console.error("Error validating model path:", error);
+      this.logger.error("Error validating model path:", "SettingsService", error);
       return false;
     }
   }
@@ -113,10 +113,10 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      console.error("Error listing directory:", response.message);
+      this.logger.error("Error listing directory:", "SettingsService", response.message);
       return [];
     } catch (error) {
-      console.error("Error listing directory:", error);
+      this.logger.error("Error listing directory:", "SettingsService", error);
       return [];
     }
   }
@@ -127,10 +127,10 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      console.error("Error getting default STT path:", response.message);
+      this.logger.error("Error getting default STT path:", "SettingsService", response.message);
       return "";
     } catch (error) {
-      console.error("Error getting default STT path:", error);
+      this.logger.error("Error getting default STT path:", "SettingsService", error);
       return "";
     }
   }
@@ -141,10 +141,10 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      console.error("Error getting default TTS path:", response.message);
+      this.logger.error("Error getting default TTS path:", "SettingsService", response.message);
       return "";
     } catch (error) {
-      console.error("Error getting default TTS path:", error);
+      this.logger.error("Error getting default TTS path:", "SettingsService", error);
       return "";
     }
   }
@@ -154,7 +154,7 @@ export class SettingsService extends BaseService {
       const selected: string | null = await invoke("open_folder_dialog", { defaultPath });
       return selected;
     } catch (error) {
-      console.error("Error opening folder dialog:", error);
+      this.logger.error("Error opening folder dialog:", "SettingsService", error);
       throw error;
     }
   }
@@ -164,7 +164,7 @@ export class SettingsService extends BaseService {
       const selected: string | null = await invoke("open_file_dialog", { defaultPath });
       return selected;
     } catch (error) {
-      console.error("Error opening file dialog:", error);
+      this.logger.error("Error opening file dialog:", "SettingsService", error);
       throw error;
     }
   }
@@ -180,11 +180,11 @@ export class SettingsService extends BaseService {
     }
   }
 
-  addSettingsChangeListener(callback: (settings: any) => void) {
+  addSettingsChangeListener(callback: (settings: SettingsModel) => void) {
     this.settingsChangeCallbacks.push(callback);
   }
 
-  removeSettingsChangeListener(callback: (settings: any) => void) {
+  removeSettingsChangeListener(callback: (settings: SettingsModel) => void) {
     const index = this.settingsChangeCallbacks.indexOf(callback);
     if (index > -1) {
       this.settingsChangeCallbacks.splice(index, 1);

@@ -1,6 +1,6 @@
 /* sys lib */
-import { Injectable, OnDestroy } from "@angular/core";
-import { BehaviorSubject, timer, Subscription } from "rxjs";
+import { Injectable, OnDestroy, signal } from "@angular/core";
+import { timer, Subscription } from "rxjs";
 import { listen } from "@tauri-apps/api/event";
 
 /* models */
@@ -11,7 +11,7 @@ import { Response } from "@models/generated/response.model";
   providedIn: "root",
 })
 export class NotificationService implements OnDestroy {
-  private notifications$ = new BehaviorSubject<Notification[]>([]);
+  private readonly _notifications = signal<Notification[]>([]);
   private dismissSubscriptions: { [id: string]: Subscription } = {};
   private responseSubscription: Subscription = new Subscription();
 
@@ -43,14 +43,14 @@ export class NotificationService implements OnDestroy {
   }
 
   get notifications() {
-    return this.notifications$.asObservable();
+    return this._notifications.asReadonly();
   }
 
   show(notification: Omit<Notification, "id">) {
     const id = Date.now().toString();
     const fullNotification: Notification = { ...notification, id };
-    const current = this.notifications$.value;
-    this.notifications$.next([...current, fullNotification]);
+    const current = this._notifications();
+    this._notifications.set([...current, fullNotification]);
 
     const duration = notification.duration || NOTIFICATION_DEFAULT_DURATION;
     this.dismissSubscriptions[id] = timer(duration).subscribe(() => {
@@ -59,17 +59,11 @@ export class NotificationService implements OnDestroy {
   }
 
   dismiss(id: string) {
-    const current = this.notifications$.value;
-    this.notifications$.next(current.filter((n) => n.id !== id));
+    const current = this._notifications();
+    this._notifications.set(current.filter((n) => n.id !== id));
     if (this.dismissSubscriptions[id]) {
       this.dismissSubscriptions[id].unsubscribe();
       delete this.dismissSubscriptions[id];
     }
-  }
-
-  clearAll() {
-    this.notifications$.next([]);
-    Object.values(this.dismissSubscriptions).forEach((sub) => sub.unsubscribe());
-    this.dismissSubscriptions = {};
   }
 }

@@ -47,14 +47,13 @@ export class UnifiedStorageService {
     }
     const settings = await this.jsonDb.read<SettingsModel>("settings");
     this._settings.set(settings);
-    console.log("[UnifiedStorage] Settings loaded");
+
     return settings;
   }
 
   async saveSettings(settings: SettingsModel): Promise<void> {
     this._settings.set(settings);
     await this.jsonDb.write("settings", settings);
-    console.log("[UnifiedStorage] Settings saved");
   }
 
   async loadCommands(): Promise<Command[]> {
@@ -66,7 +65,6 @@ export class UnifiedStorageService {
   async saveCommands(commands: Command[]): Promise<void> {
     this._commands.set(commands);
     await this.jsonDb.write("commands", { commands });
-    console.log("[UnifiedStorage] Commands saved");
   }
 
   // Chat messages management
