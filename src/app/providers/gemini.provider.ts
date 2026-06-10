@@ -64,15 +64,6 @@ export class GeminiProvider extends BaseProvider {
     return `${endpoint}${path}?${keyParam}${params}`;
   }
 
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    return this.executeComplete(
-      prompt,
-      options,
-      () => this.buildUrl(),
-      (p, o) => this.buildBody(p, o)
-    );
-  }
-
   override stream(prompt: string, options?: AIOptions): Observable<string> {
     if (!this.validateConfig()) {
       return throwError(() => new Error("Gemini provider not properly configured"));

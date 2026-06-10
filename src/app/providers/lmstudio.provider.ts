@@ -1,5 +1,5 @@
 import { BaseProvider } from "./base-provider";
-import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
+import { ProviderConfig, ProviderCapability } from "./types";
 
 export class LMStudioProvider extends BaseProvider {
   readonly config: ProviderConfig;
@@ -28,32 +28,6 @@ export class LMStudioProvider extends BaseProvider {
 
   protected override getChatEndpoint(): string {
     return "/chat/completions";
-  }
-
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    return this.executeComplete(
-      prompt,
-      options,
-      () => `${this.getEndpoint()}${this.getChatEndpoint()}`,
-      (p, o) => this.buildChatBody(p, o)
-    );
-  }
-
-  async listModels(): Promise<string[]> {
-    try {
-      const response = await fetch(`${this.getEndpoint()}/models`, {
-        method: "GET",
-      });
-
-      if (!response.ok) {
-        return [];
-      }
-
-      const data = await response.json();
-      return data.data?.map((m: any) => m.id) || [];
-    } catch {
-      return [];
-    }
   }
 
   override validateConfig(): boolean {

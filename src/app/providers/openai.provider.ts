@@ -21,13 +21,4 @@ export class OpenAIProvider extends BaseProvider {
   protected override getFallbackModel(): string {
     return "gpt-4";
   }
-
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    return this.executeComplete(
-      prompt,
-      options,
-      () => `${this.getEndpoint()}${this.getChatEndpoint()}`,
-      (p, o) => this.buildChatBody(p, o)
-    );
-  }
 }

@@ -72,12 +72,10 @@ export class ProviderRegistry {
         this.providerConfigs.set(module.id, config);
         const provider = module.createProvider(config);
         this.providers.set(module.id, provider);
-        console.log(`[ProviderRegistry] Registered ${module.name} provider`);
       }
     }
 
     this.initialized = true;
-    console.log("[ProviderRegistry] Initialized with", this.providers.size, "providers");
   }
 
   get(id: string): BaseProvider | undefined {
@@ -133,8 +131,6 @@ export class ProviderRegistry {
     const providersConfig = await this.jsonDb.read<Record<string, ProviderConfig>>("aiProviders");
     providersConfig[id] = updated;
     await this.jsonDb.write("aiProviders", providersConfig);
-
-    console.log(`[ProviderRegistry] Updated config for ${id}`);
   }
 
   async setEnabled(id: string, enabled: boolean): Promise<void> {

@@ -54,15 +54,6 @@ export class AnthropicProvider extends BaseProvider {
     return "delta.text";
   }
 
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    return this.executeComplete(
-      prompt,
-      options,
-      () => `${this.getEndpoint()}${this.getChatEndpoint()}`,
-      (p, o) => this.buildChatBody(p, o)
-    );
-  }
-
   override stream(prompt: string, options?: AIOptions): Observable<string> {
     if (!this.validateConfig()) {
       return throwError(() => new Error("Anthropic provider not properly configured"));

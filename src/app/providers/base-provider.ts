@@ -1,12 +1,22 @@
 import { Observable, throwError } from "rxjs";
+import { inject } from "@angular/core";
 import { ProviderCapability, ProviderConfig, AIOptions } from "./types";
 import { createStreamingObservable } from "../services/core/streaming.service";
+import { LoggingService } from "../services/logging.service";
 
 export abstract class BaseProvider implements AIProvider {
   abstract readonly config: ProviderConfig;
   abstract readonly capabilities: ProviderCapability;
+  protected logger = inject(LoggingService);
 
-  abstract complete(prompt: string, options?: AIOptions): Promise<string>;
+  complete(prompt: string, options?: AIOptions): Promise<string> {
+    return this.executeComplete(
+      prompt,
+      options,
+      () => `${this.getEndpoint()}${this.getChatEndpoint()}`,
+      (p, o) => this.buildChatBody(p, o)
+    );
+  }
 
   stream(prompt: string, options?: AIOptions): Observable<string> {
     if (!this.validateConfig()) {
@@ -65,7 +75,7 @@ export abstract class BaseProvider implements AIProvider {
     return headers;
   }
 
-  protected buildChatBody(prompt: string, options?: AIOptions): Record<string, any> {
+  protected buildChatBody(prompt: string, options?: AIOptions): Record<string, unknown> {
     const model = this.getDefaultModel(options);
     return {
       model,
@@ -87,22 +97,32 @@ export abstract class BaseProvider implements AIProvider {
     return "choices[0].delta.content";
   }
 
-  protected parseResponse(data: any): string {
+  protected getStreamingConfig(): {
+    contentPath: string;
+    doneMarker?: string;
+    dataPrefix?: string;
+  } {
+    return {
+      contentPath: this.getStreamingContentPath(),
+    };
+  }
+
+  protected parseResponse(data: unknown): string {
     const path = this.getResponseContentPath();
     const parts = path.split(/[.\[\]]/).filter(Boolean);
-    let result = data;
+    let result: unknown = data;
     for (const part of parts) {
       if (result == null) return "";
-      result = result[part];
+      result = (result as Record<string, unknown>)[part];
     }
-    return result || "";
+    return (result as string) || "";
   }
 
   protected async executeRequest(
     endpoint: string,
     headers: Record<string, string>,
-    body: Record<string, any>
-  ): Promise<any> {
+    body: Record<string, unknown>
+  ): Promise<unknown> {
     const response = await fetch(endpoint, {
       method: "POST",
       headers,
@@ -121,7 +141,7 @@ export abstract class BaseProvider implements AIProvider {
     prompt: string,
     options: AIOptions | undefined,
     buildEndpoint: () => string,
-    buildBody: (prompt: string, options?: AIOptions) => Record<string, any>
+    buildBody: (prompt: string, options?: AIOptions) => Record<string, unknown>
   ): Promise<string> {
     if (!this.validateConfig()) {
       throw new Error(`${this.getProviderName()} provider not properly configured`);
@@ -143,8 +163,12 @@ export abstract class BaseProvider implements AIProvider {
     return this.constructor.name.replace("Provider", "");
   }
 
-  protected logError(context: string, error: any): void {
-    console.error(`[${this.getProviderName()}] ${context} error:`, error);
+  protected logError(context: string, error: unknown): void {
+    this.logger.error(
+      error instanceof Error ? error.message : String(error),
+      this.getProviderName(),
+      error
+    );
   }
 }
 

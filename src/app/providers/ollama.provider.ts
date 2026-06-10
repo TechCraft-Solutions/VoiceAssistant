@@ -49,15 +49,6 @@ export class OllamaProvider extends BaseProvider {
     return "message.content";
   }
 
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    return this.executeComplete(
-      prompt,
-      options,
-      () => `${this.getEndpoint()}${this.getChatEndpoint()}`,
-      (p, o) => this.buildChatBody(p, o)
-    );
-  }
-
   override stream(prompt: string, options?: AIOptions): Observable<string> {
     if (!this.validateConfig()) {
       return throwError(() => new Error("Ollama provider not properly configured"));

@@ -1,5 +1,5 @@
 import { BaseProvider } from "./base-provider";
-import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
+import { ProviderConfig, ProviderCapability } from "./types";
 
 export class QwenProvider extends BaseProvider {
   readonly config: ProviderConfig;
@@ -24,21 +24,5 @@ export class QwenProvider extends BaseProvider {
 
   protected override getChatEndpoint(): string {
     return "/chat/completions";
-  }
-
-  protected override getHeaders(): Record<string, string> {
-    return {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${this.config.apiKey || ""}`,
-    };
-  }
-
-  async complete(prompt: string, options?: AIOptions): Promise<string> {
-    return this.executeComplete(
-      prompt,
-      options,
-      () => `${this.getEndpoint()}${this.getChatEndpoint()}`,
-      (p, o) => this.buildChatBody(p, o)
-    );
   }
 }
