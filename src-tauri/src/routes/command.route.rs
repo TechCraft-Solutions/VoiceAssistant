@@ -20,7 +20,7 @@ pub async fn save_commands(
   let logger = state.logger.clone();
   logger.debug(&format!("Route: Saving {} commands", commands.len()));
 
-  let controller = state.command_controller.lock().await;
+  let controller = state.command_state.controller.lock().await;
   let commandsLen = commands.len();
   let result = controller.save_commands(app, commands).await;
 
@@ -47,7 +47,7 @@ pub async fn load_commands(
   let logger = state.logger.clone();
   logger.debug("Route: Loading commands");
 
-  let controller = state.command_controller.lock().await;
+  let controller = state.command_state.controller.lock().await;
   let result = controller.load_commands(app).await;
 
   if result.status == Status::Success {

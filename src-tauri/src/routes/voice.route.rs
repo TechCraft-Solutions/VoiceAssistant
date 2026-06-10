@@ -20,7 +20,7 @@ pub async fn start_voice_recognition(
     listen_to_app_audio, microphoneEnabled
   ));
 
-  let controller = state.voice_controller.lock().await;
+  let controller = state.voice_state.controller.lock().await;
   let result = controller
     .start_voice_recognition(listen_to_app_audio, microphoneEnabled)
     .await;
@@ -47,7 +47,7 @@ pub async fn start_application_only_recognition(
   let logger = state.logger.clone();
   logger.debug("Route: Starting application-only voice recognition");
 
-  let controller = state.voice_controller.lock().await;
+  let controller = state.voice_state.controller.lock().await;
   let result = controller.start_voice_recognition(true, false).await;
 
   if result.status == Status::Success {
@@ -64,7 +64,7 @@ pub async fn stop_voice_recognition(state: State<'_, AppState>) -> Result<Respon
   let logger = state.logger.clone();
   logger.debug("Route: Stopping voice recognition");
 
-  let controller = state.voice_controller.lock().await;
+  let controller = state.voice_state.controller.lock().await;
   let result = controller.stop_voice_recognition().await;
 
   if result.status == Status::Success {
@@ -84,7 +84,7 @@ pub async fn stop_voice_recognition(state: State<'_, AppState>) -> Result<Respon
 
 #[tauri::command]
 pub async fn get_voice_recognition_state(state: State<'_, AppState>) -> Result<Response, String> {
-  let controller = state.voice_controller.lock().await;
+  let controller = state.voice_state.controller.lock().await;
   let is_listening = controller.is_listening().await;
 
   Ok(Response {

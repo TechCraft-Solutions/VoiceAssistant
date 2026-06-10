@@ -17,7 +17,7 @@ pub async fn load_settings(state: State<'_, AppState>) -> Result<Response<Settin
   let logger = state.logger.clone();
   logger.debug("Route: Loading settings");
 
-  let controller = state.settings_controller.lock().await;
+  let controller = state.settings_state.controller.lock().await;
   let result = controller.load_settings().await;
 
   if result.status == Status::Success {
@@ -47,7 +47,7 @@ pub async fn save_settings(
     settings.debug_window_enabled, settings.character_window_enabled
   ));
 
-  let controller = state.settings_controller.lock().await;
+  let controller = state.settings_state.controller.lock().await;
   logger.debug("[ROUTE] save_settings: calling controller.save_settings()...");
   let result = controller.save_settings(settings).await;
   let status_str = match result.status {
@@ -80,7 +80,7 @@ pub async fn get_ollama_available_models(
   let logger = state.logger.clone();
   logger.debug("Route: Getting Ollama available models");
 
-  let controller = state.settings_controller.lock().await;
+  let controller = state.settings_state.controller.lock().await;
   let result = controller.get_ollama_available_models().await;
 
   match &result {
@@ -202,7 +202,7 @@ pub async fn get_vosk_model_status(
   let logger = state.logger.clone();
   logger.debug("Route: Getting Vosk model status");
 
-  let controller = state.settings_controller.lock().await;
+  let controller = state.settings_state.controller.lock().await;
   let result = controller.get_vosk_model_status().await;
 
   match &result.status {
@@ -210,7 +210,7 @@ pub async fn get_vosk_model_status(
       logger.success("Route: Vosk model status retrieved successfully");
     }
     _ => {
-      logger.error(&format!("Route: Failed to get Vosk model status"));
+      logger.error(&"Route: Failed to get Vosk model status".to_string());
     }
   }
 
@@ -229,7 +229,7 @@ pub async fn download_vosk_model(
     language, targetPath
   ));
 
-  let controller = state.settings_controller.lock().await;
+  let controller = state.settings_state.controller.lock().await;
   let result = controller.download_vosk_model(language, targetPath).await;
 
   match &result.status {
@@ -259,7 +259,7 @@ pub async fn validate_model_path(
     language, path
   ));
 
-  let controller = state.settings_controller.lock().await;
+  let controller = state.settings_state.controller.lock().await;
   let result = controller.validate_model_path(language, path).await;
 
   match &result.status {
@@ -267,7 +267,7 @@ pub async fn validate_model_path(
       logger.success("Route: Model path validated successfully");
     }
     _ => {
-      logger.error(&format!("Route: Failed to validate model path"));
+      logger.error(&"Route: Failed to validate model path".to_string());
     }
   }
 

@@ -50,7 +50,7 @@ pub async fn process_vlm_request(
     prompt.len()
   ));
 
-  let mut vlmService = state.vlm_service.lock().await;
+  let mut vlmService = state.vlm_state.service.lock().await;
   let result = vlmService.generate_with_image(&prompt, &image_data).await;
 
   if result.status == Status::Success {
@@ -80,13 +80,13 @@ pub async fn start_vlm_recognition(
   };
 
   {
-    let vlm_controller = state.vlm_controller.lock().await;
+    let vlm_controller = state.vlm_state.controller.lock().await;
     let _ = vlm_controller
       .set_vlm_capture_state(windowId, captureModeResult)
       .await;
   }
 
-  let vlm_controller = state.vlm_controller.lock().await;
+  let vlm_controller = state.vlm_state.controller.lock().await;
   let result = vlm_controller.start_vlm_recognition().await;
 
   match result.status {
@@ -111,7 +111,7 @@ pub async fn stop_vlm_recognition(
   let logger = state.logger.clone();
   logger.debug("Route: Stopping VLM voice recognition");
 
-  let vlm_controller = state.vlm_controller.lock().await;
+  let vlm_controller = state.vlm_state.controller.lock().await;
   let result = vlm_controller.stop_vlm_recognition().await;
 
   match result.status {
