@@ -11,7 +11,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { ChatService } from "@services/chat.service";
 
 /* models */
-import { UnifiedStorageService } from "@services/core/unified-storage.service";
+import { UnifiedStorageService, ChatMessage } from "@services/core/unified-storage.service";
 
 @Component({
   selector: "app-chat",
@@ -23,8 +23,8 @@ import { UnifiedStorageService } from "@services/core/unified-storage.service";
 export class ChatComponent {
   @ViewChild(CdkVirtualScrollViewport) viewport: CdkVirtualScrollViewport | null = null;
 
-  messages: any[] = [];
-  private autoScroll = true;
+  messages: ChatMessage[] = [];
+  private autoScroll = false;
 
   constructor(
     private chatService: ChatService,

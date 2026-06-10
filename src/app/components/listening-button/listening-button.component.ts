@@ -1,8 +1,13 @@
 /* sys lib */
-import { Component, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  ChangeDetectionStrategy,
+  inject,
+  signal,
+  computed,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { Observable } from "rxjs";
-import { first } from "rxjs/operators";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -14,12 +19,10 @@ import { AppSelectorComponent } from "@components/app-selector/app-selector.comp
 
 /* services */
 import { VoiceService } from "@services/voice.service";
-import { invoke } from "@tauri-apps/api/core";
+import { LoggingService } from "@services/logging.service";
 
-interface Settings {
-  listen_to_app_audio: boolean;
-  listeningMode: "microphone" | "microphone_apps" | "apps_only";
-}
+/* models */
+import { SettingsModel } from "@models/generated/settings.model";
 
 @Component({
   selector: "app-listening-button",
@@ -28,17 +31,14 @@ interface Settings {
   templateUrl: "./listening-button.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ListeningButton implements OnInit {
-  isListening$: Observable<boolean>;
+export class ListeningButtonComponent implements OnInit {
+  private voiceService = inject(VoiceService);
+  private dialog = inject(MatDialog);
+  private logger = inject(LoggingService);
+
+  isListening = computed(() => this.voiceService.isListening());
   listen_to_app_audio: boolean = false;
   listeningMode: "microphone" | "microphone_apps" | "apps_only" = "microphone";
-
-  constructor(
-    private voiceService: VoiceService,
-    private dialog: MatDialog
-  ) {
-    this.isListening$ = this.voiceService.isListening$;
-  }
 
   async ngOnInit() {
     await this.loadSettings();
@@ -46,30 +46,26 @@ export class ListeningButton implements OnInit {
 
   async loadSettings(): Promise<void> {
     try {
-      const response: any = await invoke("load_settings");
-      if (response.status === "success") {
-        const settings: Settings = response.data;
-        this.listen_to_app_audio = settings.listen_to_app_audio || false;
-        this.listeningMode = settings.listeningMode || "microphone";
-      }
+      const settings = await this.voiceService.loadSettings();
+      this.listen_to_app_audio = settings.listen_to_app_audio || false;
+      this.listeningMode = settings.listeningMode || "microphone";
     } catch (error) {
-      console.error("Error loading settings:", error);
+      this.logger.error("Failed to load settings", "ListeningButton", { error });
     }
   }
 
   async toggleListening(): Promise<void> {
-    this.isListening$.pipe(first()).subscribe(async (isListening) => {
-      if (isListening) {
-        await this.voiceService.stopVoiceRecognition();
+    const isListening = this.isListening();
+    if (isListening) {
+      await this.voiceService.stopVoiceRecognition();
+    } else {
+      if (this.listeningMode === "apps_only") {
+        await this.voiceService.startApplicationOnlyRecognition();
       } else {
-        if (this.listeningMode === "apps_only") {
-          await this.voiceService.startApplicationOnlyRecognition();
-        } else {
-          const listen_to_app_audio = this.listeningMode === "microphone_apps";
-          await this.voiceService.startVoiceRecognition(listen_to_app_audio);
-        }
+        const listen_to_app_audio = this.listeningMode === "microphone_apps";
+        await this.voiceService.startVoiceRecognition(listen_to_app_audio);
       }
-    });
+    }
   }
 
   toggleAppAudio(checked: boolean): void {
@@ -84,22 +80,15 @@ export class ListeningButton implements OnInit {
 
   async saveSettings(): Promise<void> {
     try {
-      const response: any = await invoke("load_settings");
-      if (response.status === "success") {
-        const settings: any = response.data;
-        settings.listen_to_app_audio = this.listen_to_app_audio;
-        settings.listeningMode = this.listeningMode;
-        await invoke("save_settings", { settings });
-      }
+      const currentSettings = await this.voiceService.loadSettings();
+      const updatedSettings: SettingsModel = {
+        ...currentSettings,
+        listen_to_app_audio: this.listen_to_app_audio,
+        listening_mode: this.listeningMode,
+      };
+      await this.voiceService.saveSettings(updatedSettings);
     } catch (error) {
-      console.error("Error saving settings:", error);
+      this.logger.error("Failed to save settings", "ListeningButton", { error });
     }
-  }
-
-  openAppSelector(): void {
-    this.dialog.open(AppSelectorComponent, {
-      width: "600px",
-      data: {},
-    });
   }
 }

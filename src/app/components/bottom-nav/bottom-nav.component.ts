@@ -19,7 +19,7 @@ interface BottomNavItem {
   templateUrl: "./bottom-nav.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BottomNav {
+export class BottomNavComponent {
   bottomNavItems: BottomNavItem[] = [
     { url: "/home", icon: "home", label: "Home" },
     { url: "/vlm", icon: "image", label: "VLM" },

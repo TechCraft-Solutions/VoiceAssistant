@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, Inject, OnInit, ChangeDetectionStrategy } from "@angular/core";
+import { Component, Inject, OnInit, ChangeDetectionStrategy, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from "@angular/material/dialog";
 import { ScrollingModule } from "@angular/cdk/scrolling";
@@ -11,9 +11,12 @@ import { MatButtonModule } from "@angular/material/button";
 
 /* models */
 import { DialogData, WindowInfo } from "@models/app-selector.model";
+import { Response } from "@models/generated/response.model";
+import { SettingsModel } from "@models/generated/settings.model";
 
 /* services */
-import { invoke } from "@tauri-apps/api/core";
+import { WindowService } from "@services/window.service";
+import { LoggingService } from "@services/logging.service";
 
 @Component({
   selector: "app-app-selector",
@@ -30,6 +33,9 @@ import { invoke } from "@tauri-apps/api/core";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppSelectorComponent implements OnInit {
+  private windowService = inject(WindowService);
+  private logger = inject(LoggingService);
+
   windows: WindowInfo[] = [];
   filteredWindows: WindowInfo[] = [];
 
@@ -47,42 +53,23 @@ export class AppSelectorComponent implements OnInit {
 
   async loadWindows(): Promise<WindowInfo[]> {
     try {
-      const response: any = await invoke("list_windows");
-      if (response.status !== "success") {
-        console.error("Error loading windows:", response.message);
-        return [];
-      }
-      const windows: any[] = response.data;
-      return windows
-        .filter((window) => window.app_name && window.app_name !== "System")
-        .map((window) => ({
-          id: window.id,
-          pid: window.pid,
-          title: window.title || "Untitled",
-          app_name: window.app_name,
-          is_enabled: false,
-        }))
-        .sort((a, b) => a.app_name.localeCompare(b.app_name));
+      return await this.windowService.loadWindows();
     } catch (error) {
-      console.error("Error loading windows:", error);
+      this.logger.error("Failed to load windows", "AppSelector", { error });
       return [];
     }
   }
 
   async loadEnabledApps(): Promise<void> {
     try {
-      const response: any = await invoke("load_settings");
-      if (response.status !== "success") {
-        console.error("Error loading settings:", response.message);
-        return;
-      }
-      const settings: any = response.data;
+      const response = await this.windowService.loadSettings();
+      const settings: SettingsModel = response.data;
       const enabledApps: string[] = settings.app_audio_whitelist || [];
       this.windows.forEach((window) => {
         window.is_enabled = enabledApps.includes(window.app_name);
       });
     } catch (error) {
-      console.error("Error loading enabled apps:", error);
+      this.logger.error("Failed to load enabled apps", "AppSelector", { error });
     }
   }
 
@@ -95,17 +82,13 @@ export class AppSelectorComponent implements OnInit {
       .filter((window) => window.is_enabled)
       .map((window) => window.app_name);
     try {
-      const response: any = await invoke("load_settings");
-      if (response.status !== "success") {
-        console.error("Error loading settings for save:", response.message);
-        return;
-      }
-      const settings: any = response.data;
+      const response = await this.windowService.loadSettings();
+      const settings: SettingsModel = response.data;
       settings.app_audio_whitelist = [...new Set(enabledApps)];
-      await invoke("save_settings", { settings });
+      await this.windowService.saveSettings(settings);
       this.dialogRef.close();
     } catch (error) {
-      console.error("Error saving app whitelist:", error);
+      this.logger.error("Failed to save app whitelist", "AppSelector", { error });
     }
   }
 

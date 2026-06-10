@@ -1,9 +1,9 @@
 <div class="listening-button-container flex flex-col items-center">
-  @if (!(isListening$ | async)) {
+  @if (!isListening()) {
     <div class="weak-pulse"></div>
   }
 
-  @if (isListening$ | async) {
+  @if (isListening()) {
     <div class="ripples">
       <div class="ripple"></div>
       <div class="ripple"></div>
@@ -16,12 +16,12 @@
     class="glass shadow-lg w-[200px] h-[200px] rounded-full! flex items-center justify-center text-[4rem] z-10 relative"
     [ngClass]="{
       'bg-linear-to-br from-blue-900 to-indigo-900 hover:from-blue-800 hover:to-indigo-800 idle animate-subtlePulse':
-        !(isListening$ | async),
+        !isListening(),
       'bg-linear-to-br from-red-700 to-red-900 hover:from-red-600 hover:to-red-800 listening animate-activePulse':
-        isListening$ | async,
+        isListening(),
     }"
   >
-    @if (isListening$ | async) {
+    @if (isListening()) {
       <mat-icon class="w-12! h-12! text-5xl! text-white!" fontIcon="stop" />
     } @else {
       <mat-icon class="w-12! h-12! text-5xl! text-white!" fontIcon="mic" />
@@ -72,7 +72,6 @@
     @if (listeningMode === "microphone_apps" || listeningMode === "apps_only") {
       <div class="mt-4 flex justify-center">
         <button
-          (click)="openAppSelector()"
           class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center space-x-2"
         >
           <mat-icon fontIcon="apps" class="text-sm" />

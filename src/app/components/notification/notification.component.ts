@@ -1,8 +1,9 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, signal } from "@angular/core";
+import { toObservable } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
 import { NgClass } from "@angular/common";
-import { Subscription, BehaviorSubject } from "rxjs";
+import { Subscription } from "rxjs";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -22,9 +23,9 @@ import { Notification as NotificationModel } from "@models/notification.model";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationComponent implements OnInit, OnDestroy {
-  notifications: NotificationModel[] = [];
-  isFocused: boolean = false;
-  currentTheme$ = new BehaviorSubject<"light" | "dark">("light");
+  notifications = signal<NotificationModel[]>([]);
+  isFocused = signal(false);
+  currentTheme = signal<"light" | "dark">("light");
   private subscription: Subscription = new Subscription();
   private themeSubscription: Subscription = new Subscription();
 
@@ -35,12 +36,12 @@ export class NotificationComponent implements OnInit, OnDestroy {
 
   async ngOnInit() {
     this.subscription.add(
-      this.notificationService.notifications.subscribe((notifications) => {
-        this.notifications = notifications;
+      toObservable(this.notificationService.notifications).subscribe((notifications) => {
+        this.notifications.set(notifications);
       })
     );
 
-    this.currentTheme$.next(this.themeService.getCurrentTheme());
+    this.currentTheme.set(this.themeService.getCurrentTheme());
 
     if ((window as any).__TAURI__) {
       const { listen } = await import("@tauri-apps/api/event");
@@ -48,7 +49,7 @@ export class NotificationComponent implements OnInit, OnDestroy {
       this.themeSubscription.add(
         await listen("theme-change", (event: any) => {
           const newTheme = event.payload.theme || this.themeService.getCurrentTheme();
-          this.currentTheme$.next(newTheme);
+          this.currentTheme.set(newTheme);
         })
       );
     }
@@ -60,11 +61,11 @@ export class NotificationComponent implements OnInit, OnDestroy {
   }
 
   onContainerMouseEnter() {
-    this.isFocused = true;
+    this.isFocused.set(true);
   }
 
   onContainerMouseLeave() {
-    this.isFocused = false;
+    this.isFocused.set(false);
   }
 
   dismiss(id: string) {
