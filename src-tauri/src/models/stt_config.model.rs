@@ -81,7 +81,7 @@ impl SttConfig {
 
     #[cfg(feature = "vosk")]
     {
-      return LocalSTTService::new(voice_config.clone(), logger).ok();
+      LocalSTTService::new(voice_config.clone(), logger).ok()
     }
   }
 

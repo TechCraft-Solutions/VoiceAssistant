@@ -5,22 +5,19 @@ use std::sync::OnceLock;
 use std::sync::{Arc, Mutex};
 use ts_rs::TS;
 
+use crate::errors::MutexResult;
+
 #[cfg(feature = "vosk")]
 use vosk::Model;
 
 #[cfg(feature = "vosk")]
 static MODEL_CACHE: OnceLock<Mutex<HashMap<(Language, String), Arc<Model>>>> = OnceLock::new();
 
-#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash, TS)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash, TS, Default)]
 pub enum Language {
+  #[default]
   English,
   Russian,
-}
-
-impl Default for Language {
-  fn default() -> Self {
-    Language::English
-  }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
@@ -126,8 +123,7 @@ impl VoiceConfig {
     {
       let cache = MODEL_CACHE
         .get_or_init(|| Mutex::new(HashMap::new()))
-        .lock()
-        .unwrap();
+        .lock_result()?;
       if let Some(model) = cache.get(&key) {
         return Ok(Arc::clone(model));
       }
@@ -136,10 +132,13 @@ impl VoiceConfig {
     Model::new(&path)
       .map(|model| {
         let modelArc = Arc::new(model);
-        let mut cache = MODEL_CACHE
+        let mut cache = match MODEL_CACHE
           .get_or_init(|| Mutex::new(HashMap::new()))
-          .lock()
-          .unwrap();
+          .lock_result()
+        {
+          Ok(guard) => guard,
+          Err(_) => return modelArc,
+        };
         cache.insert(key, Arc::clone(&modelArc));
         modelArc
       })
@@ -148,7 +147,6 @@ impl VoiceConfig {
 
   #[cfg(not(feature = "vosk"))]
   pub fn load_vosk_model(&self, language: &Language) -> Result<String, String> {
-    println!("Vosk feature not available");
     Err("Vosk feature not available in this build".to_string())
   }
 }

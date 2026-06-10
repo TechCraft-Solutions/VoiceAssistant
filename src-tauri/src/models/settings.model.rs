@@ -92,7 +92,7 @@ impl Default for SettingsModel {
 
 impl SettingsModel {
   pub fn get_keys(&self) -> [&'static str; 26] {
-    let keys = [
+    [
       "current_theme",
       "selected_ai",
       "selected_vlm",
@@ -119,7 +119,6 @@ impl SettingsModel {
       "character_window_enabled",
       "debug_window_enabled",
       "tauri_stt_use_device",
-    ];
-    keys
+    ]
   }
 }

@@ -41,6 +41,7 @@ macro_rules! generate_api_key_config {
   };
 }
 
+#[allow(dead_code)]
 trait ApiKeyConfigTrait {
   fn to_api_key_config(&self) -> ApiKeyConfig;
 }
