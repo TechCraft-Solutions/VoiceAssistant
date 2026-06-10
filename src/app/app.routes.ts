@@ -5,7 +5,7 @@ export const routes: Routes = [
   { path: "", redirectTo: "/home", pathMatch: "full" },
   {
     path: "home",
-    loadComponent: () => import("@views/home/home.view").then((m) => m.Home),
+    loadComponent: () => import("@views/home/home.view").then((m) => m.HomeView),
   },
   {
     path: "vlm",
@@ -13,7 +13,7 @@ export const routes: Routes = [
   },
   {
     path: "settings",
-    loadComponent: () => import("@views/settings/settings.view").then((m) => m.Settings),
+    loadComponent: () => import("@views/settings/settings.view").then((m) => m.SettingsView),
   },
   {
     path: "command",

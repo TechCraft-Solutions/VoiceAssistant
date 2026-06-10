@@ -2,6 +2,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
 import { RouterOutlet, Router, NavigationEnd } from "@angular/router";
 import { filter } from "rxjs/operators";
+import { Subscription } from "rxjs";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 
 /* materials */
@@ -13,13 +14,13 @@ import { SettingsService } from "@services/settings.service";
 import { ChatService } from "@services/chat.service";
 
 /* components */
-import { BottomNav } from "@components/bottom-nav/bottom-nav.component";
+import { BottomNavComponent } from "@components/bottom-nav/bottom-nav.component";
 import { NotificationComponent } from "@components/notification/notification.component";
 import { ChatComponent } from "@components/chat/chat.component";
 
 @Component({
   selector: "app-root",
-  imports: [RouterOutlet, BottomNav, NotificationComponent, ChatComponent, MatIconModule],
+  imports: [RouterOutlet, BottomNavComponent, NotificationComponent, ChatComponent, MatIconModule],
   templateUrl: "./app.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -39,7 +40,7 @@ export class App implements OnInit, OnDestroy {
     }
   };
 
-  private routerSub: any;
+  private routerSub!: Subscription | null;
   private isOnSubPage = false;
 
   get showDebug() {
