@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use tauri::{AppHandle, Emitter};
 
+use crate::errors::MutexResult;
 use crate::helpers::{common::CommonHelper, debug_logger::Logger, phrase_matching::PhraseMatcher};
 use crate::models::command::Command;
 use crate::services::base_crud_service::BaseCrudService;
@@ -75,7 +76,7 @@ impl CommandService {
 
     let commands = self.repository.load_commands().await?;
     let command_count = commands.len();
-    *self.commands_cache.lock().unwrap() = commands;
+    *self.commands_cache.lock_result()? = commands;
 
     self.logger.success(&format!(
       "Command Service: Initialized with {} commands",
@@ -105,7 +106,6 @@ impl CommandService {
             "Command Service: Failed to execute {}'{}': {}",
             logPrefix, command.name, e
           ));
-          println!("Command execution error: {}", e);
           CommonHelper::emit_user_error(
             &context.app_handle,
             "Failed to execute the command. Please check the command configuration and try again.",
@@ -130,10 +130,6 @@ impl CommandService {
         "Command Service: No executor found for command type: {}",
         command.command_type
       ));
-      println!(
-        "No executor found for command type: {}",
-        command.command_type
-      );
       let _ = self.app_handle.emit(
         "CommandExecutionError",
         serde_json::json!({
@@ -184,7 +180,10 @@ impl CommandService {
     voice_input: &str,
     context: &CommandExecutionContext,
   ) -> (Vec<Command>, Vec<Command>) {
-    let commands = self.commands_cache.lock().unwrap();
+    let commands = match self.commands_cache.lock_result() {
+      Ok(guard) => guard,
+      Err(_) => return (Vec::new(), Vec::new()),
+    };
     let mut programmatic_commands = Vec::new();
     let mut regular_commands = Vec::new();
     let voice_lower = voice_input.to_lowercase();
@@ -231,7 +230,7 @@ impl CommandService {
       phrase.phrase = phrase.phrase.trim().to_lowercase();
     }
 
-    let mut commands = self.commands_cache.lock().unwrap().clone();
+    let mut commands = self.commands_cache.lock_result()?.clone();
     commands.push(command.clone());
 
     if let Err(e) = self.repository.saveCommands(&commands).await {
@@ -241,7 +240,7 @@ impl CommandService {
       ));
       return Err(vec![e]);
     }
-    *self.commands_cache.lock().unwrap() = commands;
+    *self.commands_cache.lock_result()? = commands;
 
     self.logger.success(&format!(
       "Command Service: Successfully added command '{}' with ID {}",
@@ -266,7 +265,7 @@ impl CommandService {
     ));
     self.validator.validate_command(&updated_command).await?;
 
-    let mut commands = self.commands_cache.lock().unwrap().clone();
+    let mut commands = self.commands_cache.lock_result()?.clone();
 
     if let Some(index) = commands.iter().position(|c| c.id == updated_command.id) {
       if commands[index].is_programmatic {
@@ -285,7 +284,7 @@ impl CommandService {
         ));
         return Err(vec![e]);
       }
-      *self.commands_cache.lock().unwrap() = commands;
+      *self.commands_cache.lock_result()? = commands;
 
       self.logger.success(&format!(
         "Command Service: Successfully updated command '{}' with ID {}",
@@ -314,7 +313,7 @@ impl CommandService {
       "Command Service: Deleting command with ID {}",
       command_id
     ));
-    let mut commands = self.commands_cache.lock().unwrap().clone();
+    let mut commands = self.commands_cache.lock_result()?.clone();
 
     if let Some(index) = commands.iter().position(|c| c.id == command_id) {
       let commandName = commands[index].name.clone();
@@ -334,7 +333,7 @@ impl CommandService {
         ));
         return Err(e);
       }
-      *self.commands_cache.lock().unwrap() = commands;
+      *self.commands_cache.lock_result()? = commands;
 
       self.logger.success(&format!(
         "Command Service: Successfully deleted command '{}' with ID {}",
@@ -359,7 +358,10 @@ impl CommandService {
   }
 
   pub fn get_commands(&self) -> Vec<Command> {
-    let commands = self.commands_cache.lock().unwrap().clone();
+    let commands = match self.commands_cache.lock_result() {
+      Ok(guard) => guard.clone(),
+      Err(_) => return Vec::new(),
+    };
     self.logger.debug(&format!(
       "Command Service: Retrieved {} commands from cache",
       commands.len()
@@ -372,13 +374,10 @@ impl CommandService {
       "Command Service: Retrieving command with ID {}",
       id
     ));
-    let command = self
-      .commands_cache
-      .lock()
-      .unwrap()
-      .iter()
-      .find(|c| c.id == id)
-      .cloned();
+    let command = match self.commands_cache.lock_result() {
+      Ok(guard) => guard.iter().find(|c| c.id == id).cloned(),
+      Err(_) => None,
+    };
 
     match &command {
       Some(cmd) => {
@@ -404,7 +403,7 @@ impl CommandService {
       .debug("Command Service: Reloading commands from repository");
     let commands = self.repository.load_commands().await?;
     let command_count = commands.len();
-    *self.commands_cache.lock().unwrap() = commands;
+    *self.commands_cache.lock_result()? = commands;
 
     self.logger.success(&format!(
       "Command Service: Successfully reloaded {} commands from repository",
@@ -458,7 +457,7 @@ impl CommandService {
       return Err(e);
     }
 
-    *self.commands_cache.lock().unwrap() = commands.clone();
+    *self.commands_cache.lock_result()? = commands.clone();
 
     self.logger.success(&format!(
       "Command Service: Successfully saved all {} commands",

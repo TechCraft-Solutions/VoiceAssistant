@@ -1,12 +1,8 @@
 /* sys lib */
-use tauri::Emitter;
-use tokio::time::Duration;
 
 /* models */
-use crate::models::voice_config::VoiceConfig;
 
 /* services */
-use crate::services::voice::VoiceState;
 
 #[async_trait::async_trait]
 pub trait AudioProcessor: Send + Sync {
@@ -75,7 +71,7 @@ impl ContinuousSpeechProcessor {
     static BUFFER_DEBUG_COUNTER: std::sync::atomic::AtomicU32 =
       std::sync::atomic::AtomicU32::new(0);
     let bufferCounter = BUFFER_DEBUG_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    if bufferCounter % 100 == 0 {
+    if bufferCounter.is_multiple_of(100) {
       println!(
         "📊 Audio buffer status: len={}, minLength={}, maxLength={}",
         self.audioBuffer.len(),

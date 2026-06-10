@@ -46,7 +46,7 @@ pub async fn process_audio_stream(
   };
 
   let mut audioCapture = AudioCaptureHelper::new(logger_clone.clone());
-  println!("🎵 VoiceService: System-wide audio capture enabled (no whitelist filtering)");
+  logger_clone.debug("VoiceService: System-wide audio capture enabled (no whitelist filtering)");
 
   let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
 
@@ -132,7 +132,7 @@ pub async fn process_audio_stream(
           std::sync::atomic::AtomicU32::new(0);
         let counter = APP_AUDIO_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
-        if counter % 500 == 0 {
+        if counter.is_multiple_of(500) {
           logger_clone.debug(&format!(
             "🔊 Processing application audio data for speech recognition - samples: {}",
             applicationData.len()

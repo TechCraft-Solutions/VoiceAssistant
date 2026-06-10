@@ -53,7 +53,7 @@ impl SettingsService {
       vlm_service,
       shared_settings,
       base_crud_service,
-      logger: logger,
+      logger,
     }
   }
 

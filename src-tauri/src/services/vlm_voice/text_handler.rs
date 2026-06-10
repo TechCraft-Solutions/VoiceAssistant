@@ -24,7 +24,7 @@ pub async fn handle_recognized_text(
   command_service: &Arc<TokioMutex<CommandService>>,
   logger: &Logger,
 ) -> Result<(), String> {
-  let text_lower = VoiceCommon::normalize_text(text);
+  let _text_lower = VoiceCommon::normalize_text(text);
 
   match state {
     VlmVoiceState::VlmStandby => {

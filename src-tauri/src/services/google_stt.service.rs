@@ -18,6 +18,7 @@ struct SpeechResponse {
 #[derive(Debug, Deserialize)]
 struct Alternative {
   transcript: String,
+  #[allow(dead_code)]
   confidence: f32,
 }
 
@@ -57,8 +58,8 @@ impl GoogleSTTService {
     let channels = 1u16;
     let sampleRate = 16000u32;
     let bitsPerSample = 16u16;
-    let byteRate = (sampleRate * channels as u32 * (bitsPerSample / 8) as u32) as u32;
-    let blockAlign = (channels * (bitsPerSample / 8)) as u16;
+    let byteRate = sampleRate * channels as u32 * (bitsPerSample / 8) as u32;
+    let blockAlign = channels * (bitsPerSample / 8);
     let dataSize = (audio_bytes.len() * 2) as u32;
 
     wavData.extend_from_slice(b"RIFF");
@@ -67,11 +68,11 @@ impl GoogleSTTService {
     wavData.extend_from_slice(b"fmt ");
     wavData.extend_from_slice(&16u32.to_le_bytes());
     wavData.extend_from_slice(&1u16.to_le_bytes());
-    wavData.extend_from_slice(&(channels as u16).to_le_bytes());
-    wavData.extend_from_slice(&(sampleRate as u32).to_le_bytes());
+    wavData.extend_from_slice(&channels.to_le_bytes());
+    wavData.extend_from_slice(&sampleRate.to_le_bytes());
     wavData.extend_from_slice(&byteRate.to_le_bytes());
     wavData.extend_from_slice(&blockAlign.to_le_bytes());
-    wavData.extend_from_slice(&(bitsPerSample as u16).to_le_bytes());
+    wavData.extend_from_slice(&bitsPerSample.to_le_bytes());
     wavData.extend_from_slice(b"data");
     wavData.extend_from_slice(&dataSize.to_le_bytes());
 

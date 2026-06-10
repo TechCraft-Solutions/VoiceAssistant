@@ -9,6 +9,10 @@ use crate::models::voice_config::VoiceConfig;
 use crate::services::command::{CommandExecutionContext, CommandService};
 use crate::services::tts::TtsService;
 
+pub mod base;
+
+pub use base::{BaseVoiceService, VoiceServiceBase};
+
 pub struct VoiceCommon;
 
 impl VoiceCommon {

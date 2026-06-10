@@ -21,6 +21,7 @@ use crate::services::{
   tts::TtsService,
   vlm::VlmService,
   vlm_command::VlmCommandService,
+  voice_common::VoiceCommon,
   voice_helpers::{AudioProcessor, ContinuousSpeechProcessor},
 };
 
@@ -216,7 +217,7 @@ impl VlmVoiceService {
           logger_clone.error(&format!("VLM audio processing error: {}", e));
 
           CommonHelper::emit_user_error(
-            &app_handle,
+           &app_handle,
             "VLM voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
           );
         }
@@ -271,11 +272,9 @@ impl VlmVoiceService {
     command_service: &Arc<TokioMutex<CommandService>>,
     logger: &Logger,
   ) -> Result<(), String> {
-    let textLower = text.to_lowercase();
-
     match state {
       VlmVoiceState::VlmStandby => {
-        if textLower.contains(&config.wake_word.to_lowercase()) {
+        if VoiceCommon::check_wake_word(text, config) {
           *state = VlmVoiceState::VlmChat;
           let tts = tts_service.clone();
           tokio::spawn(async move {

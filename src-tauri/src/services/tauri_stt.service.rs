@@ -135,7 +135,7 @@ pub async fn get_input_devices() -> Result<Vec<String>, String> {
     let host = cpal::host_from_id(host_id).map_err(|e| e.to_string())?;
     if let Ok(devices) = host.input_devices() {
       for device in devices {
-        if let Ok(name) = device.name() {
+        if let Ok(name) = device.description().map(|d| d.name().to_string()) {
           deviceNames.push(name);
         }
       }

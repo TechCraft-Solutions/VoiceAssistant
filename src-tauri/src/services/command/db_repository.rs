@@ -81,8 +81,6 @@ impl CommandRepository for DbCommandRepository {
 
 impl DbCommandRepository {
   pub fn new(base_crud_service: std::sync::Arc<BaseCrudService>) -> Self {
-    Self {
-      base_crud_service: base_crud_service,
-    }
+    Self { base_crud_service }
   }
 }

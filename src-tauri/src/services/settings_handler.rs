@@ -55,6 +55,12 @@ pub struct SettingsHandlerRegistry {
   handlers: HashMap<&'static str, SettingHandler>,
 }
 
+impl Default for SettingsHandlerRegistry {
+  fn default() -> Self {
+    Self::new()
+  }
+}
+
 impl SettingsHandlerRegistry {
   pub fn new() -> Self {
     Self {

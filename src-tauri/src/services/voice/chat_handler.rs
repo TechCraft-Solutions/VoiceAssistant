@@ -11,6 +11,7 @@ use crate::services::ai::AiService;
 use crate::services::command::{CommandExecutionContext, CommandService};
 use crate::services::search::SearchService;
 use crate::services::tts::TtsService;
+use crate::services::voice_common::{ProgrammaticCommands, VoiceModeState};
 
 use super::VoiceState;
 
@@ -39,10 +40,16 @@ pub async fn process_chat_mode(
     .await
     .find_commands_by_phrases(text, &context);
 
+  let mut voice_state: VoiceModeState = match state {
+    VoiceState::Standby => VoiceModeState::Standby,
+    VoiceState::WaitingCommand(_) => VoiceModeState::WaitingCommand,
+    VoiceState::Chat => VoiceModeState::Chat,
+  };
+
   for command in &programmatic_commands {
-    super::programmatic_handler::execute_programmatic_command(
-      command.clone(),
-      state,
+    ProgrammaticCommands::execute_voice_command(
+      command,
+      &mut voice_state,
       app_handle,
       tts_service,
       command_service,
@@ -52,6 +59,12 @@ pub async fn process_chat_mode(
     )
     .await?;
   }
+
+  *state = match voice_state {
+    VoiceModeState::Standby => VoiceState::Standby,
+    VoiceModeState::WaitingCommand => VoiceState::WaitingCommand(tokio::time::Instant::now()),
+    VoiceModeState::Chat => VoiceState::Chat,
+  };
 
   let _ = app_handle.emit(
     "ChatMessage",

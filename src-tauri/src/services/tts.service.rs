@@ -6,6 +6,7 @@ use tauri::{path::BaseDirectory, AppHandle, Manager};
 use tokio::time::{sleep, Duration};
 
 /* models */
+use crate::errors::MutexResult;
 use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
 
 /* helpers */
@@ -121,7 +122,7 @@ impl TtsService {
     match std::env::consts::OS {
       "windows" => match tokio::process::Command::new("powershell")
         .arg("-c")
-        .arg(&format!(
+        .arg(format!(
           "(New-Object Media.SoundPlayer '{}').PlaySync()",
           path.replace("'", "''")
         ))
@@ -129,14 +130,20 @@ impl TtsService {
       {
         Ok(child) => {
           {
-            let mut playback = self.current_playback.lock().unwrap();
+            let mut playback = self.current_playback.lock_result()?;
             *playback = Some(child);
           }
           let logger = self.logger.clone();
           let playback = self.current_playback.clone();
           tokio::spawn(async move {
             let child = {
-              let mut p = playback.lock().unwrap();
+              let mut p = match playback.lock_result() {
+                Ok(guard) => guard,
+                Err(e) => {
+                  logger.error(&format!("Failed to lock playback: {}", e));
+                  return;
+                }
+              };
               p.take()
             };
             if let Some(mut child) = child {
@@ -163,14 +170,20 @@ impl TtsService {
       "macos" => match tokio::process::Command::new("afplay").arg(path).spawn() {
         Ok(child) => {
           {
-            let mut playback = self.current_playback.lock().unwrap();
+            let mut playback = self.current_playback.lock_result()?;
             *playback = Some(child);
           }
           let logger = self.logger.clone();
           let playback = self.current_playback.clone();
           tokio::spawn(async move {
             let child = {
-              let mut p = playback.lock().unwrap();
+              let mut p = match playback.lock_result() {
+                Ok(guard) => guard,
+                Err(e) => {
+                  logger.error(&format!("Failed to lock playback: {}", e));
+                  return;
+                }
+              };
               p.take()
             };
             if let Some(mut child) = child {
@@ -249,14 +262,20 @@ impl TtsService {
                     .logger
                     .debug(&format!("TTS Service: Using {} to play audio", cmd));
                   {
-                    let mut playback = self.current_playback.lock().unwrap();
+                    let mut playback = self.current_playback.lock_result()?;
                     *playback = Some(child);
                   }
                   let logger = self.logger.clone();
                   let playback = self.current_playback.clone();
                   tokio::spawn(async move {
                     let child = {
-                      let mut p = playback.lock().unwrap();
+                      let mut p = match playback.lock_result() {
+                        Ok(guard) => guard,
+                        Err(e) => {
+                          logger.error(&format!("Failed to lock playback: {}", e));
+                          return;
+                        }
+                      };
                       p.take()
                     };
                     if let Some(mut child) = child {
@@ -409,7 +428,15 @@ impl TtsService {
     self.logger.debug("TTS Service: Stopping speech");
     let playback = self.current_playback.clone();
     let childOpt = {
-      let mut p = playback.lock().unwrap();
+      let mut p = match playback.lock_result() {
+        Ok(guard) => guard,
+        Err(e) => {
+          self
+            .logger
+            .error(&format!("Failed to lock playback for stop_speech: {}", e));
+          return;
+        }
+      };
       p.take()
     };
     if let Some(mut child) = childOpt {

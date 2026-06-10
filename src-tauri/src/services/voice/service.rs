@@ -25,6 +25,7 @@ use crate::services::{
   search::SearchService,
   stt::SttService,
   tts::TtsService,
+  voice_common::VoiceCommon,
   voice_helpers::{AudioProcessor, ContinuousSpeechProcessor},
 };
 
@@ -229,7 +230,7 @@ impl VoiceService {
           logger_clone.error(&format!("Audio processing error: {}", e));
 
           CommonHelper::emit_user_error(
-            &app_handle,
+           &app_handle,
             "Voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
           );
         }
@@ -287,11 +288,9 @@ impl VoiceService {
     listening: &Arc<AtomicBool>,
     logger: Logger,
   ) -> Result<(), String> {
-    let textLower = text.to_lowercase();
-
     match state {
       VoiceState::Standby => {
-        if textLower.contains(&config.wake_word.to_lowercase()) {
+        if VoiceCommon::check_wake_word(text, config) {
           *state = VoiceState::WaitingCommand(Instant::now());
           let randomAudio = Self::getRandomAudioFile(&READY_AUDIO_FILES);
           tts_service
@@ -300,11 +299,7 @@ impl VoiceService {
             .play_audio_file(&randomAudio)
             .await?;
 
-          let wakeLower = config.wake_word.to_lowercase();
-          let mut commandPart = textLower.clone();
-          if let Some(pos) = commandPart.find(&wakeLower) {
-            commandPart = commandPart[pos + wakeLower.len()..].trim().to_string();
-          }
+          let commandPart = VoiceCommon::extract_command_after_wake_word(text, config);
           if !commandPart.is_empty() {
             super::command_handler::process_command_mode(
               &commandPart,

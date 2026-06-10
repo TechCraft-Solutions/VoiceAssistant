@@ -442,6 +442,6 @@ pub fn get_platform_info() -> PlatformInfo {
 
   PlatformInfo {
     os: os.to_string(),
-    is_mobile: is_mobile,
+    is_mobile,
   }
 }

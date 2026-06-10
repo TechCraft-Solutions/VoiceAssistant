@@ -1,6 +1,7 @@
 use std::process::Command as OsCommand;
 use std::sync::{Arc, Mutex};
 
+use crate::errors::MutexResult;
 use crate::helpers::debug_logger::Logger;
 use crate::models::voice_config::Language;
 
@@ -23,7 +24,15 @@ impl MusicService {
   pub fn initialize(&self) {
     self.logger.debug("Music Service: Starting initialization");
     self.detect_music_apps();
-    let apps = self.detected_apps.lock().unwrap();
+    let apps = match self.detected_apps.lock_result() {
+      Ok(guard) => guard,
+      Err(e) => {
+        self
+          .logger
+          .error(&format!("Music Service: Failed to lock apps: {}", e));
+        return;
+      }
+    };
     let installed_count = apps.iter().filter(|a| a.installed).count();
     self.logger.success(&format!(
       "Music Service: Initialized, found {} installed music apps",
@@ -47,7 +56,16 @@ impl MusicService {
       apps.push(info);
     }
 
-    let mut detected = self.detected_apps.lock().unwrap();
+    let mut detected = match self.detected_apps.lock_result() {
+      Ok(guard) => guard,
+      Err(e) => {
+        self.logger.error(&format!(
+          "Music Service: Failed to lock detected apps: {}",
+          e
+        ));
+        return;
+      }
+    };
     *detected = apps;
   }
 
@@ -181,11 +199,17 @@ impl MusicService {
   }
 
   pub fn get_available_apps(&self) -> Vec<MusicPlayerInfo> {
-    self.detected_apps.lock().unwrap().clone()
+    match self.detected_apps.lock_result() {
+      Ok(guard) => guard.clone(),
+      Err(_) => Vec::new(),
+    }
   }
 
   pub fn get_preferred_app(&self) -> Option<MusicPlayerInfo> {
-    let apps = self.detected_apps.lock().unwrap();
+    let apps = match self.detected_apps.lock_result() {
+      Ok(guard) => guard,
+      Err(_) => return None,
+    };
 
     let priority = [
       MusicApp::Spotify,
@@ -253,13 +277,11 @@ impl MusicService {
         } else if let Some(path) = &app_info.path {
           if matches!(app_info.app, MusicApp::WebBrowser) {
             OsCommand::new("xdg-open").arg(&search_url).spawn()
-          } else if path.starts_with("flatpak run ") {
-            let app_id = &path[12..];
+          } else if let Some(app_id) = path.strip_prefix("flatpak run ") {
             OsCommand::new("flatpak")
               .args(["run", app_id, &search_url])
               .spawn()
-          } else if path.starts_with("snap run ") {
-            let snap_name = &path[9..];
+          } else if let Some(snap_name) = path.strip_prefix("snap run ") {
             OsCommand::new("snap")
               .args(["run", snap_name, &search_url])
               .spawn()
