@@ -69,6 +69,9 @@ urlencoding = "2.1"
 # Database
 nosql_orm = { git = "https://github.com/rusnakdima/nosql_orm", branch = "main", features = ["json", "validators"] }
 
+# Error handling
+thiserror = "1.0"
+
 # TypeScript bindings
 ts-rs = "12.0.1"
 
