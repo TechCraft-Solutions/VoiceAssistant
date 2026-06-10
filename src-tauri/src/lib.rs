@@ -2,6 +2,7 @@
 pub mod constants;
 pub mod controllers;
 pub mod entities;
+pub mod errors;
 pub mod helpers;
 pub mod models;
 pub mod providers;
@@ -16,9 +17,13 @@ use tauri::AppHandle;
 use tauri::Manager;
 use tokio::sync::Mutex as TokioMutex;
 
+/* error handling */
+use crate::errors::AppError;
+
 /* routes */
 use routes::{
   command::{get_command_templates, get_current_platform, load_commands, save_commands},
+  log::write_log_file,
   settings::{
     download_vosk_model, get_default_stt_model_path, get_default_tts_model_path, get_device_type,
     get_ollama_available_models, get_vosk_model_status, list_directory, load_settings,
@@ -58,22 +63,55 @@ use crate::services::{
 /* nosql_orm */
 use crate::providers::json_provider::JsonProvider;
 
-/* structs */
+/* domain state structs */
+pub struct VoiceState {
+  pub controller: Arc<TokioMutex<VoiceController>>,
+  pub stt_service: Arc<TokioMutex<SttService>>,
+  pub tts_service: Arc<TokioMutex<TtsService>>,
+}
+
+pub struct CommandState {
+  pub controller: Arc<TokioMutex<CommandController>>,
+  pub service: Arc<TokioMutex<CommandService>>,
+}
+
+pub struct SettingsState {
+  pub controller: Arc<TokioMutex<SettingsController>>,
+  pub service: Arc<SettingsService>,
+}
+
+pub struct VlmState {
+  pub controller: Arc<TokioMutex<VlmController>>,
+  pub service: Arc<TokioMutex<VlmService>>,
+}
+
+pub struct MusicState {
+  pub service: Arc<TokioMutex<MusicService>>,
+}
+
+pub struct DebugState {
+  pub window_service: Arc<TokioMutex<DebugWindowService>>,
+  pub character_service: Arc<TokioMutex<CharacterWindowService>>,
+}
+
+/* main app state */
 pub struct AppState {
-  pub settings_controller: Arc<TokioMutex<SettingsController>>,
-  pub voice_controller: Arc<TokioMutex<VoiceController>>,
-  pub command_controller: Arc<TokioMutex<CommandController>>,
-  pub vlm_controller: Arc<TokioMutex<VlmController>>,
-  pub debug_window_service: Arc<TokioMutex<DebugWindowService>>,
-  pub character_window_service: Arc<TokioMutex<CharacterWindowService>>,
-  pub vlm_service: Arc<TokioMutex<VlmService>>,
-  pub music_service: Arc<TokioMutex<MusicService>>,
+  pub voice_state: VoiceState,
+  pub command_state: CommandState,
+  pub settings_state: SettingsState,
+  pub vlm_state: VlmState,
+  pub music_state: MusicState,
+  pub debug_state: DebugState,
   pub search_service: Arc<TokioMutex<SearchService>>,
   pub logger: Logger,
   pub debug_window: Arc<TokioMutex<HashSet<String>>>,
   pub character_window: Arc<TokioMutex<HashSet<String>>>,
   pub app_handle: Arc<TokioMutex<AppHandle>>,
   pub base_crud_service: Arc<BaseCrudService>,
+  pub settings_controller: Arc<TokioMutex<SettingsController>>,
+  pub character_window_service: Arc<TokioMutex<CharacterWindowService>>,
+  pub music_service: Arc<TokioMutex<MusicService>>,
+  pub debug_window_service: Arc<TokioMutex<DebugWindowService>>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -101,12 +139,12 @@ pub fn run() {
       let app_data_dir = app
         .path()
         .app_data_dir()
-        .expect("Failed to get app data directory");
+        .map_err(|e| AppError::Unknown(format!("Failed to get app data directory: {}", e)))?;
       let json_db_path = app_data_dir.join("voice_assistant_db");
       std::fs::create_dir_all(&json_db_path).ok();
 
       let json_provider = tauri::async_runtime::block_on(JsonProvider::new(&json_db_path))
-        .expect("Failed to create JSON provider");
+        .map_err(|e| AppError::Unknown(format!("Failed to create JSON provider: {}", e)))?;
 
       let base_crud_service = Arc::new(BaseCrudService::new(json_provider));
 
@@ -276,20 +314,40 @@ pub fn run() {
       let app_handle_clone = app_handle.clone();
 
       let app_state = AppState {
-        settings_controller,
-        voice_controller,
-        command_controller,
-        vlm_controller,
-        debug_window_service,
-        character_window_service,
-        vlm_service,
-        music_service,
+        voice_state: VoiceState {
+          controller: voice_controller,
+          stt_service,
+          tts_service,
+        },
+        command_state: CommandState {
+          controller: command_controller,
+          service: command_service,
+        },
+        settings_state: SettingsState {
+          controller: settings_controller.clone(),
+          service: settings_service,
+        },
+        vlm_state: VlmState {
+          controller: vlm_controller,
+          service: vlm_service,
+        },
+        music_state: MusicState {
+          service: music_service.clone(),
+        },
+        debug_state: DebugState {
+          window_service: debug_window_service.clone(),
+          character_service: character_window_service.clone(),
+        },
         search_service: search_service.clone(),
         logger,
         debug_window: debug_window.clone(),
         character_window: character_window.clone(),
         app_handle: Arc::new(TokioMutex::new(app_handle.clone())),
         base_crud_service,
+        settings_controller: settings_controller.clone(),
+        character_window_service: character_window_service.clone(),
+        music_service: music_service.clone(),
+        debug_window_service: debug_window_service.clone(),
       };
 
       app.manage(app_state);
@@ -353,7 +411,8 @@ pub fn run() {
       process_vlm_request,
       start_vlm_recognition,
       stop_vlm_recognition,
+      write_log_file,
     ])
     .run(tauri::generate_context!())
-    .expect("error while running tauri application");
+    .map_err(|e| AppError::Unknown(format!("error while running tauri application: {}", e)));
 }
