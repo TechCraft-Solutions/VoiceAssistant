@@ -72,6 +72,7 @@
     @if (listeningMode === "microphone_apps" || listeningMode === "apps_only") {
       <div class="mt-4 flex justify-center">
         <button
+          (click)="openAppSelector()"
           class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center space-x-2"
         >
           <mat-icon fontIcon="apps" class="text-sm" />

@@ -1,5 +1,13 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+  inject,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
+import { LoggingService } from "@services/logging.service";
 
 @Component({
   selector: "app-button",
@@ -9,13 +17,20 @@ import { CommonModule } from "@angular/common";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ButtonComponent {
+  private logger = inject(LoggingService);
+
   @Input() variant: "primary" | "secondary" | "danger" = "primary";
   @Input() size: "sm" | "md" | "lg" = "md";
   @Input() disabled = false;
   @Output() clicked = new EventEmitter<void>();
 
+  constructor() {
+    this.logger.debug("ButtonComponent: Initialized", "ButtonComponent");
+  }
+
   onClick(event: MouseEvent): void {
     if (!this.disabled) {
+      this.logger.debug("Button clicked", "ButtonComponent", { variant: this.variant });
       this.clicked.emit();
     }
   }

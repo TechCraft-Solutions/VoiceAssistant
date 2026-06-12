@@ -1,5 +1,12 @@
 /* sys lib */
-import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from "@angular/core";
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ChangeDetectionStrategy,
+  inject,
+} from "@angular/core";
 import { CommonModule } from "@angular/common";
 
 /* materials */
@@ -9,6 +16,7 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 /* models */
 import { Command, Language } from "@models/command.model";
+import { LoggingService } from "@services/logging.service";
 
 @Component({
   selector: "app-command-item",
@@ -18,6 +26,8 @@ import { Command, Language } from "@models/command.model";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandItemComponent {
+  private logger = inject(LoggingService);
+
   @Input() command: Command = {
     id: "",
     name: "",
@@ -33,6 +43,10 @@ export class CommandItemComponent {
   @Output() edit = new EventEmitter<Command>();
   @Output() delete = new EventEmitter<string>();
   @Output() toggleEnabled = new EventEmitter<{ id: string; enabled: boolean }>();
+
+  constructor() {
+    this.logger.debug("CommandItemComponent: Initialized", "CommandItemComponent");
+  }
 
   getPhrase(): string {
     return (

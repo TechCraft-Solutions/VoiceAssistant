@@ -7,6 +7,7 @@ import {
   OnChanges,
   SimpleChanges,
   ChangeDetectionStrategy,
+  inject,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { DragDropModule, CdkDragDrop } from "@angular/cdk/drag-drop";
@@ -16,6 +17,7 @@ import { MatIconModule } from "@angular/material/icon";
 
 /* models */
 import { Command, Language } from "@models/command.model";
+import { LoggingService } from "@services/logging.service";
 
 /* components */
 import { CommandItemComponent } from "@components/command-item/command-item.component";
@@ -28,6 +30,8 @@ import { CommandItemComponent } from "@components/command-item/command-item.comp
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandListComponent implements OnChanges {
+  private logger = inject(LoggingService);
+
   @Input() commands: Command[] = [];
   @Input() selectedLanguage: Language = "English";
   @Input() selectedIds: string[] = [];
@@ -40,6 +44,10 @@ export class CommandListComponent implements OnChanges {
   selectedCommandIds: Set<string> = new Set();
   lastClickedIndex: number = -1;
 
+  constructor() {
+    this.logger.debug("CommandListComponent: Initialized", "CommandListComponent");
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["selectedIds"]) {
       this.selectedCommandIds.clear();
@@ -51,18 +59,25 @@ export class CommandListComponent implements OnChanges {
   }
 
   onEdit(command: Command): void {
+    this.logger.debug("Edit command requested", "CommandListComponent", { commandId: command.id });
     this.edit.emit(command);
   }
 
   onDelete(id: string): void {
+    this.logger.debug("Delete command requested", "CommandListComponent", { commandId: id });
     this.delete.emit(id);
   }
 
   onDrop(event: CdkDragDrop<Command[]>): void {
+    this.logger.debug("Command dropped", "CommandListComponent", {
+      previousIndex: event.previousIndex,
+      currentIndex: event.currentIndex,
+    });
     this.dropped.emit(event);
   }
 
   onToggleEnabled(event: { id: string; enabled: boolean }): void {
+    this.logger.debug("Toggle command enabled", "CommandListComponent", event);
     this.toggleEnabled.emit(event);
   }
 

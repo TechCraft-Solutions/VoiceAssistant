@@ -1,5 +1,6 @@
-import { Component, Input, ChangeDetectionStrategy } from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
+import { LoggingService } from "@services/logging.service";
 
 @Component({
   selector: "app-card",
@@ -9,9 +10,15 @@ import { CommonModule } from "@angular/common";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardComponent {
+  private logger = inject(LoggingService);
+
   @Input() variant: "default" | "glass" | "section" = "default";
   @Input() padding = true;
   @Input() hoverable = false;
+
+  constructor() {
+    this.logger.debug("CardComponent: Initialized", "CardComponent");
+  }
 
   getCardClasses(): string {
     const base =

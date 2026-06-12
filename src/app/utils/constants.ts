@@ -1,3 +1,6 @@
+import { inject } from "@angular/core";
+import { LoggingService } from "@services/logging.service";
+
 // Timeouts
 export const IDLE_TIMEOUT_MS = 3000;
 export const DB_TIMEOUT_MS = 30;

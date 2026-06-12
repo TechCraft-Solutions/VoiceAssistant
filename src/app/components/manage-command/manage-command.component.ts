@@ -7,6 +7,7 @@ import {
   OnChanges,
   SimpleChanges,
   ChangeDetectionStrategy,
+  inject,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -25,6 +26,7 @@ import {
   PlatformInfo,
   PlaceholderDefinition,
 } from "@models/command.model";
+import { LoggingService } from "@services/logging.service";
 
 @Component({
   selector: "app-manage-command",
@@ -42,6 +44,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManageCommandComponent implements OnChanges {
+  private logger = inject(LoggingService);
+
   @Input() showModal: boolean = false;
   @Input() isEditing: boolean = false;
   @Input() editingProgrammatic: boolean = false;
@@ -63,6 +67,10 @@ export class ManageCommandComponent implements OnChanges {
   russianPhrase: string = "";
   selectedTemplate: CommandTemplateExtended | null = null;
   placeholderValues: { [key: string]: string } = {};
+
+  constructor() {
+    this.logger.debug("ManageCommandComponent: Initialized", "ManageCommandComponent");
+  }
 
   get isCustom(): boolean {
     return this.selectedTemplate === null;
@@ -196,14 +204,20 @@ export class ManageCommandComponent implements OnChanges {
       this.currentCommand.command_type = "programmatic";
     }
 
+    this.logger.debug("Command save requested", "ManageCommandComponent", {
+      name: this.currentCommand.name,
+      isEditing: this.isEditing,
+    });
     this.save.emit(this.currentCommand);
   }
 
   onClose(): void {
+    this.logger.debug("Modal close requested", "ManageCommandComponent");
     this.closeModal.emit();
   }
 
   onCancel(): void {
+    this.logger.debug("Modal cancel requested", "ManageCommandComponent");
     this.closeModal.emit();
   }
 }

@@ -91,4 +91,11 @@ export class ListeningButtonComponent implements OnInit {
       this.logger.error("Failed to save settings", "ListeningButton", { error });
     }
   }
+
+  openAppSelector(): void {
+    this.dialog.open(AppSelectorComponent, {
+      width: "600px",
+      maxHeight: "80vh",
+    });
+  }
 }

@@ -1,5 +1,5 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy } from "@angular/core";
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from "@angular/core";
 import { RouterOutlet, Router, NavigationEnd } from "@angular/router";
 import { filter } from "rxjs/operators";
 import { Subscription } from "rxjs";
@@ -12,6 +12,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { ChatService } from "@services/chat.service";
+import { LoggingService } from "@services/logging.service";
 
 /* components */
 import { BottomNavComponent } from "@components/bottom-nav/bottom-nav.component";
@@ -25,6 +26,8 @@ import { ChatComponent } from "@components/chat/chat.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
+  private logger = inject(LoggingService);
+
   showBottomNav = true;
   showNotifications = true;
   showDebugButton = false;
@@ -60,7 +63,9 @@ export class App implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     private router: Router,
     private chatService: ChatService
-  ) {}
+  ) {
+    this.logger.debug("App: Initialized", "App");
+  }
 
   async ngOnInit() {
     try {
@@ -94,8 +99,10 @@ export class App implements OnInit, OnDestroy {
         .subscribe((event: NavigationEnd) => {
           this.isOnSubPage = event.url === "/debug" || event.url === "/character";
         });
+
+      this.logger.info("App initialization completed", "App");
     } catch (error) {
-      console.error("Failed to load settings for theme initialization:", error);
+      this.logger.error("Failed to load settings for theme initialization:", "App", { error });
       this.themeService.initializeTheme("light");
     }
   }

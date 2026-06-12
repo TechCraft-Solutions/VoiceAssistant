@@ -1,5 +1,12 @@
 /* sys lib */
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, signal } from "@angular/core";
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+  signal,
+  inject,
+} from "@angular/core";
 import { toObservable } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
 import { NgClass } from "@angular/common";
@@ -11,6 +18,7 @@ import { MatIconModule } from "@angular/material/icon";
 /* services */
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
+import { LoggingService } from "@services/logging.service";
 
 /* models */
 import { Notification as NotificationModel } from "@models/notification.model";
@@ -23,6 +31,8 @@ import { Notification as NotificationModel } from "@models/notification.model";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationComponent implements OnInit, OnDestroy {
+  private logger = inject(LoggingService);
+
   notifications = signal<NotificationModel[]>([]);
   isFocused = signal(false);
   currentTheme = signal<"light" | "dark">("light");
@@ -32,7 +42,9 @@ export class NotificationComponent implements OnInit, OnDestroy {
   constructor(
     private notificationService: NotificationService,
     private themeService: ThemeService
-  ) {}
+  ) {
+    this.logger.debug("NotificationComponent: Initialized", "NotificationComponent");
+  }
 
   async ngOnInit() {
     this.subscription.add(
@@ -69,6 +81,7 @@ export class NotificationComponent implements OnInit, OnDestroy {
   }
 
   dismiss(id: string) {
+    this.logger.debug("Notification dismissed", "NotificationComponent", { id });
     this.notificationService.dismiss(id);
   }
 
