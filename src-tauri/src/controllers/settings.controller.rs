@@ -95,7 +95,9 @@ impl SettingsController {
         address: ollama_config.address.clone(),
         model: ollama_config.model.clone(),
       };
-      let result = ollama_settings.get_available_models().await;
+      let result = ollama_settings
+        .get_available_models(self.logger.clone())
+        .await;
       match &result {
         Ok(models) => self.logger.success(&format!(
           "Controller: Successfully retrieved {} Ollama available models",

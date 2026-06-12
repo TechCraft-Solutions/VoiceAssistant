@@ -276,10 +276,13 @@ pub async fn validate_model_path(
 
 #[tauri::command]
 pub async fn list_directory(
+  state: State<'_, AppState>,
   path: String,
   filter_extension: Option<String>,
 ) -> Result<Response<Vec<String>>, String> {
-  let expanded = crate::models::settings::expand_path(&path);
+  let logger = state.logger.clone();
+  logger.debug(&format!("Route: Listing directory '{}'", path));
+  let expanded = crate::models::settings::expand_path(&path, &logger);
 
   if !expanded.exists() {
     return Ok(Response {
@@ -322,9 +325,11 @@ pub async fn list_directory(
 }
 
 #[tauri::command]
-pub fn get_default_stt_model_path() -> Result<Response<String>, String> {
+pub fn get_default_stt_model_path(state: State<'_, AppState>) -> Result<Response<String>, String> {
+  let logger = state.logger.clone();
+  logger.debug("Route: Getting default STT model path");
   let path = crate::models::settings::DEFAULT_STT_MODEL_PATH;
-  let expanded = crate::models::settings::expand_path(path);
+  let expanded = crate::models::settings::expand_path(path, &logger);
   if !expanded.exists() {
     std::fs::create_dir_all(&expanded)
       .map_err(|e| format!("Failed to create default STT directory: {}", e))?;
@@ -337,9 +342,11 @@ pub fn get_default_stt_model_path() -> Result<Response<String>, String> {
 }
 
 #[tauri::command]
-pub fn get_default_tts_model_path() -> Result<Response<String>, String> {
+pub fn get_default_tts_model_path(state: State<'_, AppState>) -> Result<Response<String>, String> {
+  let logger = state.logger.clone();
+  logger.debug("Route: Getting default TTS model path");
   let path = crate::models::settings::DEFAULT_TTS_MODEL_PATH;
-  let expanded = crate::models::settings::expand_path(path);
+  let expanded = crate::models::settings::expand_path(path, &logger);
   if !expanded.exists() {
     std::fs::create_dir_all(&expanded)
       .map_err(|e| format!("Failed to create default TTS directory: {}", e))?;

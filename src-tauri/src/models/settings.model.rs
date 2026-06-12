@@ -3,20 +3,28 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use ts_rs::TS;
 
+use crate::helpers::debug_logger::Logger;
+
 pub const DEFAULT_STT_MODEL_PATH: &str = "~/.vosk/models";
 pub const DEFAULT_TTS_MODEL_PATH: &str = "~/.piper/models";
 
-pub fn expand_path(path: &str) -> PathBuf {
+pub fn expand_path(path: &str, logger: &Logger) -> PathBuf {
+  logger.debug(&format!("SettingsModel: Expanding path '{}'", path));
   let expanded = if path.starts_with("~/") {
     if let Ok(home) = std::env::var("HOME") {
-      path.replacen("~", &home, 1)
+      let result = path.replacen("~", &home, 1);
+      logger.debug(&format!("SettingsModel: Expanded '~' to home '{}'", home));
+      result
     } else {
+      logger.warn("SettingsModel: Could not get HOME env var");
       path.to_string()
     }
   } else {
     path.to_string()
   };
-  PathBuf::from(expanded)
+  let result = PathBuf::from(expanded);
+  logger.debug(&format!("SettingsModel: Expanded path is '{:?}'", result));
+  result
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, TS)]
