@@ -14,6 +14,7 @@ import { Response } from "@models/generated/response.model";
 })
 export class WindowService extends BaseService {
   async loadWindows(): Promise<WindowInfo[]> {
+    this.logger.debug("loadWindows: Loading window list", "WindowService");
     try {
       const response: any = await invoke("list_windows");
       if (response.status !== "success") {
@@ -31,12 +32,13 @@ export class WindowService extends BaseService {
         }))
         .sort((a, b) => a.app_name.localeCompare(b.app_name));
     } catch (error) {
-      console.error("Error loading windows:", error);
+      this.logger.error("loadWindows: Error loading windows", "WindowService", error);
       throw error;
     }
   }
 
   async loadSettings(): Promise<any> {
+    this.logger.debug("loadSettings: Loading settings", "WindowService");
     try {
       const response: any = await invoke("load_settings");
       if (response.status === "success") {
@@ -44,17 +46,18 @@ export class WindowService extends BaseService {
       }
       throw new Error(response.message || "Failed to load settings");
     } catch (error) {
-      console.error("Error loading settings:", error);
+      this.logger.error("loadSettings: Error loading settings", "WindowService", error);
       throw error;
     }
   }
 
   async saveSettings(settings: any): Promise<Response<void>> {
+    this.logger.debug("saveSettings: Saving settings", "WindowService");
     try {
       const response: Response = await invoke("save_settings", { settings });
       return response;
     } catch (error) {
-      console.error("Error saving settings:", error);
+      this.logger.error("saveSettings: Error saving settings", "WindowService", error);
       throw error;
     }
   }

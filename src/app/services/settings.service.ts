@@ -17,6 +17,7 @@ import { listen } from "@tauri-apps/api/event";
 export class SettingsService extends BaseService {
   constructor(private unifiedStorage: UnifiedStorageService) {
     super();
+    this.logger.debug("SettingsService: Initialized", "SettingsService");
   }
 
   private windowStateListeners: Array<() => void> = [];

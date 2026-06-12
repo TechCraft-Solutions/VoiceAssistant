@@ -1,27 +1,34 @@
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import { ProviderRegistry } from "../../providers/registry.service";
 import { UnifiedStorageService } from "../core/unified-storage.service";
 import { invoke } from "@tauri-apps/api/core";
 import { AIOptions } from "../../providers/types";
 import { WindowInfo } from "../../models/app-selector.model";
 import { Response } from "../../models/generated/response.model";
+import { LoggingService } from "../logging.service";
 
 @Injectable({ providedIn: "root" })
 export class VlmService {
+  private logger = inject(LoggingService);
+
   constructor(
     private providerRegistry: ProviderRegistry,
     private unifiedStorage: UnifiedStorageService
-  ) {}
+  ) {
+    this.logger.debug("VlmService: Initialized", "VlmService");
+  }
 
   async processFrame(imageData: string, prompt: string, options?: AIOptions): Promise<string> {
     const providerId = this.unifiedStorage.settings()?.selected_vlm;
 
     if (!providerId) {
+      this.logger.error("No VLM provider selected", "VlmService");
       throw new Error("No VLM provider selected");
     }
 
     const provider = this.providerRegistry.get(providerId);
     if (!provider) {
+      this.logger.error(`VLM provider ${providerId} not found`, "VlmService");
       throw new Error(`VLM provider ${providerId} not found`);
     }
 
@@ -48,7 +55,7 @@ export class VlmService {
       }));
       return { status: "success", data: windows };
     } catch (error) {
-      console.error("[VlmService] List windows failed:", error);
+      this.logger.error("List windows failed", "VlmService", { error });
       return { status: "error", data: [], message: String(error) };
     }
   }
@@ -61,18 +68,20 @@ export class VlmService {
 
   async startVlmRecognition(windowId: number | null, mode: string): Promise<void> {
     try {
+      this.logger.debug("Starting VLM recognition", "VlmService", { windowId, mode });
       await invoke("start_vlm_recognition", { windowId, mode });
     } catch (error) {
-      console.error("[VlmService] Start VLM recognition failed:", error);
+      this.logger.error("Start VLM recognition failed", "VlmService", { error });
       throw error;
     }
   }
 
   async stopVlmRecognition(): Promise<void> {
     try {
+      this.logger.debug("Stopping VLM recognition", "VlmService");
       await invoke("stop_vlm_recognition");
     } catch (error) {
-      console.error("[VlmService] Stop VLM recognition failed:", error);
+      this.logger.error("Stop VLM recognition failed", "VlmService", { error });
       throw error;
     }
   }

@@ -1,7 +1,8 @@
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { appDataDir, join } from "@tauri-apps/api/path";
 import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { LoggingService } from "@services/logging.service";
 
 export interface ConfigFiles {
   settings: string;
@@ -132,11 +133,18 @@ const DEFAULT_CONFIGS = {
 
 @Injectable({ providedIn: "root" })
 export class JsonDbService {
+  private logger = inject(LoggingService);
   private configDir = "";
   private initialized = false;
 
+  constructor() {
+    this.logger.debug("JsonDbService: Initialized", "JsonDbService");
+  }
+
   async initialize(): Promise<void> {
     if (this.initialized) return;
+
+    this.logger.debug("Initializing JSON DB", "JsonDbService");
 
     const appData = await appDataDir();
     this.configDir = await join(appData, "config");
@@ -145,28 +153,20 @@ export class JsonDbService {
     if (!dirExists) {
       await mkdir(this.configDir, { recursive: true });
 
-      // Create providers subdirectory
       const providersDir = await join(this.configDir, "providers");
       await mkdir(providersDir, { recursive: true });
     }
 
-    // Initialize default configs if they don't exist
     await this.initializeDefaults();
 
     this.initialized = true;
+    this.logger.info("JSON DB initialized", "JsonDbService", { configDir: this.configDir });
   }
 
   private async initializeDefaults(): Promise<void> {
-    // Settings
     await this.ensureConfig("settings", DEFAULT_CONFIGS.settings);
-
-    // UI config
     await this.ensureConfig("ui", DEFAULT_CONFIGS.ui);
-
-    // Providers
     await this.ensureConfig("aiProviders", DEFAULT_CONFIGS.providers);
-
-    // Commands
     await this.ensureConfig("commands", DEFAULT_CONFIGS.commands);
   }
 
@@ -176,6 +176,7 @@ export class JsonDbService {
 
     if (!fileExists) {
       await writeTextFile(filePath, JSON.stringify(defaultData, null, 2));
+      this.logger.debug("Created default config", "JsonDbService", { key });
     }
   }
 

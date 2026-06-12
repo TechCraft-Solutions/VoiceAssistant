@@ -18,6 +18,7 @@ export class VoiceService extends BaseService {
 
   constructor() {
     super();
+    this.logger.debug("VoiceService: Initialized", "VoiceService");
     this.setupListener();
   }
 
