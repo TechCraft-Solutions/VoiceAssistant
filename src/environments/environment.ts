@@ -12,4 +12,16 @@ export const environment = {
       url: "https://github.com/rusnakdima",
     },
   ],
+  logging: {
+    enabled: true,
+    levels: {
+      debug: true,
+      info: true,
+      warn: true,
+      error: true,
+      success: true,
+    },
+    consoleOutput: true,
+    fileOutput: true,
+  },
 };
