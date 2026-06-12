@@ -12,6 +12,7 @@ export class DeepSeekProvider extends BaseProvider {
   constructor(config: ProviderConfig) {
     super();
     this.config = { ...config, enabled: config.enabled ?? false };
+    this.logger.debug("DeepSeekProvider: Initialized", "DeepSeekProvider");
   }
 
   protected getDefaultEndpoint(): string {

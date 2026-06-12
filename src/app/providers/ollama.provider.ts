@@ -14,6 +14,7 @@ export class OllamaProvider extends BaseProvider {
   constructor(config: ProviderConfig) {
     super();
     this.config = { ...config, enabled: config.enabled ?? true };
+    this.logger.debug("OllamaProvider: Initialized", "OllamaProvider");
   }
 
   protected getDefaultEndpoint(): string {
@@ -50,7 +51,9 @@ export class OllamaProvider extends BaseProvider {
   }
 
   override stream(prompt: string, options?: AIOptions): Observable<string> {
+    this.logger.debug("stream: Starting streaming request", "OllamaProvider");
     if (!this.validateConfig()) {
+      this.logger.error("stream: Provider not properly configured", "OllamaProvider");
       return throwError(() => new Error("Ollama provider not properly configured"));
     }
 
@@ -71,6 +74,7 @@ export class OllamaProvider extends BaseProvider {
   }
 
   async listModels(): Promise<string[]> {
+    this.logger.debug("listModels: Fetching available models", "OllamaProvider");
     try {
       const endpoint = `${this.getEndpoint()}/api/tags`;
       const response = await fetch(endpoint, {
@@ -79,12 +83,16 @@ export class OllamaProvider extends BaseProvider {
       });
 
       if (!response.ok) {
+        this.logger.error(`listModels: HTTP error ${response.status}`, "OllamaProvider");
         return [];
       }
 
       const data = await response.json();
-      return data.models?.map((m: any) => m.name) || [];
-    } catch {
+      const models = data.models?.map((m: any) => m.name) || [];
+      this.logger.debug(`listModels: Found ${models.length} models`, "OllamaProvider");
+      return models;
+    } catch (error) {
+      this.logger.error("listModels: Failed to fetch models", "OllamaProvider", error);
       return [];
     }
   }

@@ -12,6 +12,7 @@ export class GrokProvider extends BaseProvider {
   constructor(config: ProviderConfig) {
     super();
     this.config = { ...config, enabled: config.enabled ?? false };
+    this.logger.debug("GrokProvider: Initialized", "GrokProvider");
   }
 
   protected getDefaultEndpoint(): string {

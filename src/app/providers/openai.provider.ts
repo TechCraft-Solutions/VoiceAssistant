@@ -12,6 +12,7 @@ export class OpenAIProvider extends BaseProvider {
   constructor(config: ProviderConfig) {
     super();
     this.config = { ...config, enabled: config.enabled ?? false };
+    this.logger.debug("OpenAIProvider: Initialized", "OpenAIProvider");
   }
 
   protected getDefaultEndpoint(): string {

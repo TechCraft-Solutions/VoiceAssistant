@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, ProviderType } from "./types";
 import { OpenAIProvider } from "./openai.provider";
@@ -10,6 +10,7 @@ import { QwenProvider } from "./qwen.provider";
 import { OllamaProvider } from "./ollama.provider";
 import { LMStudioProvider } from "./lmstudio.provider";
 import { JsonDbService } from "../services/core/json-db.service";
+import { LoggingService } from "@services/logging.service";
 
 export interface ProviderModule {
   id: string;
@@ -23,6 +24,7 @@ export class ProviderRegistry {
   private providers = new Map<string, BaseProvider>();
   private providerConfigs = new Map<string, ProviderConfig>();
   private initialized = false;
+  private logger = inject(LoggingService);
 
   private readonly providerModules: ProviderModule[] = [
     { id: "openai", name: "OpenAI", type: "ai", createProvider: (c) => new OpenAIProvider(c) },
@@ -55,17 +57,18 @@ export class ProviderRegistry {
     },
   ];
 
-  constructor(private jsonDb: JsonDbService) {}
+  constructor(private jsonDb: JsonDbService) {
+    this.logger.debug("ProviderRegistry: Initialized", "ProviderRegistry");
+  }
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
+    this.logger.debug("initialize: Loading provider configs", "ProviderRegistry");
     await this.jsonDb.initialize();
 
-    // Load provider configs from JSON
     const providersConfig = await this.jsonDb.read<Record<string, ProviderConfig>>("aiProviders");
 
-    // Initialize each provider
     for (const module of this.providerModules) {
       const config = providersConfig[module.id];
       if (config) {
@@ -76,6 +79,7 @@ export class ProviderRegistry {
     }
 
     this.initialized = true;
+    this.logger.debug("initialize: Providers initialized", "ProviderRegistry");
   }
 
   get(id: string): BaseProvider | undefined {
@@ -115,29 +119,30 @@ export class ProviderRegistry {
   }
 
   async updateProviderConfig(id: string, config: Partial<ProviderConfig>): Promise<void> {
+    this.logger.debug(`updateProviderConfig: Updating ${id}`, "ProviderRegistry");
     const current = this.providerConfigs.get(id);
     if (!current) return;
 
     const updated = { ...current, ...config };
     this.providerConfigs.set(id, updated);
 
-    // Re-create provider with new config
     const module = this.providerModules.find((m) => m.id === id);
     if (module) {
       this.providers.set(id, module.createProvider(updated));
     }
 
-    // Persist to JSON
     const providersConfig = await this.jsonDb.read<Record<string, ProviderConfig>>("aiProviders");
     providersConfig[id] = updated;
     await this.jsonDb.write("aiProviders", providersConfig);
   }
 
   async setEnabled(id: string, enabled: boolean): Promise<void> {
+    this.logger.debug(`setEnabled: ${id} = ${enabled}`, "ProviderRegistry");
     await this.updateProviderConfig(id, { enabled });
   }
 
   async testProvider(id: string): Promise<boolean> {
+    this.logger.debug(`testProvider: Testing ${id}`, "ProviderRegistry");
     const provider = this.providers.get(id);
     if (!provider) return false;
 
@@ -149,6 +154,7 @@ export class ProviderRegistry {
   }
 
   async refreshProviders(): Promise<void> {
+    this.logger.debug("refreshProviders: Clearing and reinitializing", "ProviderRegistry");
     this.providers.clear();
     this.providerConfigs.clear();
     this.initialized = false;

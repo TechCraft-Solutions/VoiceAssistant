@@ -14,6 +14,7 @@ export class AnthropicProvider extends BaseProvider {
   constructor(config: ProviderConfig) {
     super();
     this.config = { ...config, enabled: config.enabled ?? false };
+    this.logger.debug("AnthropicProvider: Initialized", "AnthropicProvider");
   }
 
   protected getDefaultEndpoint(): string {
@@ -55,7 +56,9 @@ export class AnthropicProvider extends BaseProvider {
   }
 
   override stream(prompt: string, options?: AIOptions): Observable<string> {
+    this.logger.debug("stream: Starting streaming request", "AnthropicProvider");
     if (!this.validateConfig()) {
+      this.logger.error("stream: Provider not properly configured", "AnthropicProvider");
       return throwError(() => new Error("Anthropic provider not properly configured"));
     }
 

@@ -14,6 +14,7 @@ export class GeminiProvider extends BaseProvider {
   constructor(config: ProviderConfig) {
     super();
     this.config = { ...config, enabled: config.enabled ?? false };
+    this.logger.debug("GeminiProvider: Initialized", "GeminiProvider");
   }
 
   protected getDefaultEndpoint(): string {

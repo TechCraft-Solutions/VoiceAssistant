@@ -12,6 +12,7 @@ export class QwenProvider extends BaseProvider {
   constructor(config: ProviderConfig) {
     super();
     this.config = { ...config, enabled: config.enabled ?? false };
+    this.logger.debug("QwenProvider: Initialized", "QwenProvider");
   }
 
   protected getDefaultEndpoint(): string {

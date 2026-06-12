@@ -12,6 +12,7 @@ export class LMStudioProvider extends BaseProvider {
   constructor(config: ProviderConfig) {
     super();
     this.config = { ...config, enabled: config.enabled ?? false };
+    this.logger.debug("LMStudioProvider: Initialized", "LMStudioProvider");
   }
 
   protected getDefaultEndpoint(): string {
