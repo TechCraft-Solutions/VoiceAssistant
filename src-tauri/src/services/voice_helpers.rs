@@ -1,4 +1,5 @@
 /* sys lib */
+use crate::helpers::debug_logger::Logger;
 
 /* models */
 
@@ -18,15 +19,21 @@ pub struct ContinuousSpeechProcessor {
   isCommandMode: bool,
   isWakeWordMode: bool,
   isApplicationOnly: bool,
+  logger: Logger,
 }
 
 impl ContinuousSpeechProcessor {
-  pub fn new(sampleRate: u32, isCommandMode: bool) -> Self {
-    Self::newWithSource(sampleRate, isCommandMode, false)
+  pub fn new(sampleRate: u32, isCommandMode: bool, logger: Logger) -> Self {
+    Self::newWithSource(sampleRate, isCommandMode, false, logger)
   }
 
-  pub fn newWithSource(sampleRate: u32, isCommandMode: bool, isApplicationOnly: bool) -> Self {
-    Self::newWithModes(sampleRate, isCommandMode, false, isApplicationOnly)
+  pub fn newWithSource(
+    sampleRate: u32,
+    isCommandMode: bool,
+    isApplicationOnly: bool,
+    logger: Logger,
+  ) -> Self {
+    Self::newWithModes(sampleRate, isCommandMode, false, isApplicationOnly, logger)
   }
 
   pub fn newWithModes(
@@ -34,6 +41,7 @@ impl ContinuousSpeechProcessor {
     isCommandMode: bool,
     isWakeWordMode: bool,
     isApplicationOnly: bool,
+    logger: Logger,
   ) -> Self {
     let maxAudioLength = (sampleRate * 5) as usize;
     let minAudioLength = (sampleRate / 5) as usize;
@@ -45,6 +53,7 @@ impl ContinuousSpeechProcessor {
       isCommandMode,
       isWakeWordMode,
       isApplicationOnly,
+      logger,
     }
   }
 
@@ -72,22 +81,22 @@ impl ContinuousSpeechProcessor {
       std::sync::atomic::AtomicU32::new(0);
     let bufferCounter = BUFFER_DEBUG_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     if bufferCounter.is_multiple_of(100) {
-      println!(
-        "📊 Audio buffer status: len={}, minLength={}, maxLength={}",
+      self.logger.debug(&format!(
+        "Audio buffer status: len={}, minLength={}, maxLength={}",
         self.audioBuffer.len(),
         self.minAudioLength,
         self.maxAudioLength
-      );
+      ));
     }
 
     self.audioBuffer.extend_from_slice(audioChunk);
 
     if self.audioBuffer.len() >= self.maxAudioLength {
-      println!(
-        "⏰ Max length reached: buffer length {} >= max {}",
+      self.logger.debug(&format!(
+        "Max length reached: buffer length {} >= max {}",
         self.audioBuffer.len(),
         self.maxAudioLength
-      );
+      ));
       return Some(&self.audioBuffer);
     }
 

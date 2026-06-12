@@ -13,8 +13,8 @@ use crate::models::{
 
 /* services */
 use crate::services::{
-  ai::AiService, base_crud_service::BaseCrudService, tts::TtsService, vlm::VlmService,
-  voice::VoiceService,
+  ai::AiService, base_crud_service::BaseCrudService, character_window::CharacterWindowService,
+  debug_window::DebugWindowService, tts::TtsService, vlm::VlmService, voice::VoiceService,
 };
 
 /* handlers */
@@ -29,6 +29,8 @@ pub struct SettingsService {
   tts_service: Arc<TokioMutex<TtsService>>,
   ai_service: Arc<TokioMutex<AiService>>,
   vlm_service: Arc<TokioMutex<VlmService>>,
+  character_window_service: Arc<TokioMutex<CharacterWindowService>>,
+  debug_window_service: Arc<TokioMutex<DebugWindowService>>,
   shared_settings: Arc<TokioMutex<SettingsModel>>,
   base_crud_service: Arc<BaseCrudService>,
   logger: Logger,
@@ -41,6 +43,8 @@ impl SettingsService {
     tts_service: Arc<TokioMutex<TtsService>>,
     ai_service: Arc<TokioMutex<AiService>>,
     vlm_service: Arc<TokioMutex<VlmService>>,
+    character_window_service: Arc<TokioMutex<CharacterWindowService>>,
+    debug_window_service: Arc<TokioMutex<DebugWindowService>>,
     shared_settings: Arc<TokioMutex<SettingsModel>>,
     base_crud_service: Arc<BaseCrudService>,
     logger: Logger,
@@ -51,6 +55,8 @@ impl SettingsService {
       tts_service,
       ai_service,
       vlm_service,
+      character_window_service,
+      debug_window_service,
       shared_settings,
       base_crud_service,
       logger,
@@ -171,6 +177,8 @@ impl SettingsService {
       tts_service: self.tts_service.clone(),
       ai_service: self.ai_service.clone(),
       vlm_service: self.vlm_service.clone(),
+      character_window_service: self.character_window_service.clone(),
+      debug_window_service: self.debug_window_service.clone(),
       app_handle: self.app_handle.clone(),
     };
     let registry = build_settings_registry(services, self.logger.clone());

@@ -8,6 +8,7 @@ use crate::helpers::debug_logger::Logger;
 use crate::models::response::Status;
 use crate::models::settings::SettingsModel;
 use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
+use crate::services::{character_window::CharacterWindowService, debug_window::DebugWindowService};
 use crate::AppState;
 
 #[derive(Clone)]
@@ -16,6 +17,8 @@ pub struct HandlerServices {
   pub tts_service: Arc<TokioMutex<TtsService>>,
   pub ai_service: Arc<TokioMutex<AiService>>,
   pub vlm_service: Arc<TokioMutex<VlmService>>,
+  pub character_window_service: Arc<TokioMutex<CharacterWindowService>>,
+  pub debug_window_service: Arc<TokioMutex<DebugWindowService>>,
   pub app_handle: tauri::AppHandle,
 }
 
