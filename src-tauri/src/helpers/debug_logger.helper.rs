@@ -1,10 +1,23 @@
 /* sys lib */
+use serde::{Deserialize, Serialize};
+use std::env;
 use std::io::Write;
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, Manager};
 
 /* models */
 use crate::models::log_entry::LogEntry;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EnhancedLogEntry {
+  pub level: String,
+  pub category: String,
+  pub message: String,
+  pub timestamp: String,
+  pub context: Option<String>,
+  pub operation_id: Option<String>,
+  pub data: Option<String>,
+}
 
 #[derive(Clone)]
 pub struct Logger {
@@ -15,7 +28,41 @@ impl Logger {
   const MAX_LOG_SIZE: u64 = 5 * 1024 * 1024;
 
   pub fn new(app_handle: AppHandle) -> Self {
+    if let Ok(profile) = env::var("PROFILE") {
+      let env_file = format!(".env.{}", profile);
+      dotenv::from_filename(env_file).ok();
+    } else {
+      dotenv::dotenv().ok();
+    }
     Self { app_handle }
+  }
+
+  fn is_enabled(&self) -> bool {
+    if let Ok(enabled) = env::var("LOGGING_ENABLED") {
+      if enabled.to_lowercase() == "false" {
+        return false;
+      }
+    }
+    true
+  }
+
+  fn is_level_enabled(level: &str) -> bool {
+    let env_key = format!("LOG_{}", level.to_uppercase());
+    match env::var(&env_key) {
+      Ok(val) => val.to_lowercase() != "false",
+      Err(_) => true,
+    }
+  }
+
+  fn should_log(&self, level: &str) -> bool {
+    if !self.is_enabled() {
+      return false;
+    }
+    Self::is_level_enabled(level)
+  }
+
+  pub fn is_all_disabled(&self) -> bool {
+    !self.is_enabled()
   }
 
   pub fn log(&self, level: &str, message: &str) {
@@ -23,6 +70,9 @@ impl Logger {
   }
 
   pub fn log_with_target(&self, level: &str, message: &str) {
+    if !self.should_log(level) {
+      return;
+    }
     let log_entry = LogEntry {
       level: level.to_string(),
       message: message.to_string(),
@@ -61,7 +111,68 @@ impl Logger {
     self.log("SUCCESS", message);
   }
 
-  fn get_log_dir(&self) -> Option<PathBuf> {
+  pub fn log_operation(
+    &self,
+    operation_id: &str,
+    operation: &str,
+    context: &str,
+    level: &str,
+    message: &str,
+    data: Option<&str>,
+  ) {
+    if !self.should_log(level) {
+      return;
+    }
+    let log_entry = EnhancedLogEntry {
+      level: level.to_string(),
+      category: context.to_string(),
+      message: format!("[{}] {}", operation, message),
+      timestamp: chrono::Utc::now().to_rfc3339(),
+      context: Some(context.to_string()),
+      operation_id: Some(operation_id.to_string()),
+      data: data.map(|s| s.to_string()),
+    };
+
+    if let Err(e) = self.app_handle.emit("app-log", log_entry.clone()) {
+      eprintln!("Failed to emit log: {}", e);
+    }
+
+    self.log_to_file_internal(level, context, message, data);
+  }
+
+  pub fn log_entry(&self, entry: EnhancedLogEntry) -> Result<(), String> {
+    if !self.should_log(&entry.level) {
+      return Ok(());
+    }
+    if let Err(e) = self.app_handle.emit("app-log", entry.clone()) {
+      eprintln!("Failed to emit log: {}", e);
+    }
+
+    let line = format!(
+      "[{}] [{}] [{}] {} | op={} | data={}\n",
+      entry.timestamp,
+      entry.level.to_uppercase(),
+      entry.category,
+      entry.message,
+      entry.operation_id.unwrap_or_default(),
+      entry.data.unwrap_or_default()
+    );
+
+    if let Some(log_dir) = self.get_log_dir() {
+      let log_file = log_dir.join(format!("{}.log", chrono::Local::now().format("%Y-%m-%d")));
+      std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&log_file)
+        .map_err(|e| format!("Failed to open log file: {}", e))?
+        .write_all(line.as_bytes())
+        .map_err(|e| format!("Failed to write log: {}", e))?;
+    }
+
+    Ok(())
+  }
+
+  pub fn get_log_dir(&self) -> Option<PathBuf> {
     self
       .app_handle
       .path()
@@ -71,22 +182,24 @@ impl Logger {
   }
 
   pub fn log_to_file(&self, level: &str, message: &str, data: Option<&str>) {
+    self.log_to_file_internal(level, "system", message, data);
+  }
+
+  fn log_to_file_internal(&self, level: &str, category: &str, message: &str, data: Option<&str>) {
+    if !self.should_log(level) {
+      return;
+    }
     if let Some(log_dir) = self.get_log_dir() {
-      let log_file = log_dir.join("app.log");
+      let log_file = log_dir.join(format!("{}.log", chrono::Local::now().format("%Y-%m-%d")));
 
-      if let Ok(meta) = std::fs::metadata(&log_file) {
-        if meta.len() > Self::MAX_LOG_SIZE {
-          let _ = std::fs::rename(&log_file, log_dir.join("app.log.old"));
-        }
-      }
-
-      let timestamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
+      let timestamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f");
       let line = format!(
-        "[{}] {} - {}{}\n",
+        "[{}] [{}] [{}] {} | data={}\n",
         timestamp,
         level.to_uppercase(),
+        category,
         message,
-        data.map(|d| format!(" | {}", d)).unwrap_or_default()
+        data.unwrap_or("-")
       );
 
       let _ = std::fs::OpenOptions::new()

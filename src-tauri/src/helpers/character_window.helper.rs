@@ -2,19 +2,26 @@
 use tauri::{AppHandle, Manager};
 
 /* models */
+use crate::helpers::debug_logger::Logger;
 use crate::models::response::Response;
 
 #[derive(Clone)]
 pub struct CharacterAnimationHelper {
   app_handle: AppHandle,
+  logger: Logger,
 }
 
 impl CharacterAnimationHelper {
-  pub fn new(app_handle: AppHandle) -> Self {
-    Self { app_handle }
+  pub fn new(app_handle: AppHandle, logger: Logger) -> Self {
+    logger.debug("CharacterAnimationHelper: Initializing");
+    Self { app_handle, logger }
   }
 
   pub async fn set_character_emotion(&self, emotion: &str) -> Response {
+    self.logger.debug(&format!(
+      "CharacterAnimationHelper: Setting emotion '{}'",
+      emotion
+    ));
     if let Some(window) = self.app_handle.get_webview_window("character") {
       let script = format!(
         r#"if (window.setCharacterEmotion) {{
@@ -24,17 +31,32 @@ impl CharacterAnimationHelper {
       );
 
       match window.eval(&script) {
-        Ok(_) => Response::success(
-          format!("Emotion '{}' set successfully", emotion),
-          serde_json::Value::Null,
-        ),
-        Err(e) => Response::<serde_json::Value>::new(
-          crate::models::response::Status::Error,
-          format!("Failed to execute emotion script: {}", e),
-          serde_json::Value::Null,
-        ),
+        Ok(_) => {
+          self.logger.success(&format!(
+            "CharacterAnimationHelper: Emotion '{}' set successfully",
+            emotion
+          ));
+          Response::success(
+            format!("Emotion '{}' set successfully", emotion),
+            serde_json::Value::Null,
+          )
+        }
+        Err(e) => {
+          self.logger.error(&format!(
+            "CharacterAnimationHelper: Failed to execute emotion script: {}",
+            e
+          ));
+          Response::<serde_json::Value>::new(
+            crate::models::response::Status::Error,
+            format!("Failed to execute emotion script: {}", e),
+            serde_json::Value::Null,
+          )
+        }
       }
     } else {
+      self
+        .logger
+        .warn("CharacterAnimationHelper: Character window does not exist");
       Response::<serde_json::Value>::new(
         crate::models::response::Status::Error,
         "Character window does not exist".to_string(),
@@ -44,6 +66,10 @@ impl CharacterAnimationHelper {
   }
 
   pub async fn play_animation(&self, animation_name: &str) -> Response {
+    self.logger.debug(&format!(
+      "CharacterAnimationHelper: Playing animation '{}'",
+      animation_name
+    ));
     if let Some(window) = self.app_handle.get_webview_window("character") {
       let script = format!(
         r#"if (window.playAnimation) {{
@@ -55,36 +81,72 @@ impl CharacterAnimationHelper {
       );
 
       match window.eval(&script) {
-        Ok(_) => Response::success(
-          format!("Animation '{}' triggered successfully", animation_name),
-          serde_json::Value::Null,
-        ),
-        Err(e) => Response::error(format!("Failed to execute animation script: {}", e)),
+        Ok(_) => {
+          self.logger.success(&format!(
+            "CharacterAnimationHelper: Animation '{}' triggered successfully",
+            animation_name
+          ));
+          Response::success(
+            format!("Animation '{}' triggered successfully", animation_name),
+            serde_json::Value::Null,
+          )
+        }
+        Err(e) => {
+          self.logger.error(&format!(
+            "CharacterAnimationHelper: Failed to execute animation script: {}",
+            e
+          ));
+          Response::error(format!("Failed to execute animation script: {}", e))
+        }
       }
     } else {
+      self
+        .logger
+        .warn("CharacterAnimationHelper: Character window does not exist");
       Response::error("Character window does not exist".to_string())
     }
   }
 
   pub async fn reset_to_idle_animation(&self) -> Response {
+    self
+      .logger
+      .debug("CharacterAnimationHelper: Resetting to idle animation");
     if let Some(window) = self.app_handle.get_webview_window("character") {
       let script = r#"if (window.setCharacterEmotion) {
           window.setCharacterEmotion("idle");
         }"#;
 
       match window.eval(script) {
-        Ok(_) => Response::success(
-          "Idle animation set successfully".to_string(),
-          serde_json::Value::Null,
-        ),
-        Err(e) => Response::error(format!("Failed to execute idle animation script: {}", e)),
+        Ok(_) => {
+          self
+            .logger
+            .success("CharacterAnimationHelper: Idle animation set successfully");
+          Response::success(
+            "Idle animation set successfully".to_string(),
+            serde_json::Value::Null,
+          )
+        }
+        Err(e) => {
+          self.logger.error(&format!(
+            "CharacterAnimationHelper: Failed to execute idle animation script: {}",
+            e
+          ));
+          Response::error(format!("Failed to execute idle animation script: {}", e))
+        }
       }
     } else {
+      self
+        .logger
+        .warn("CharacterAnimationHelper: Character window does not exist");
       Response::error("Character window does not exist".to_string())
     }
   }
 
   pub async fn send_custom_animation_signal(&self, signal: &str, data: Option<&str>) -> Response {
+    self.logger.debug(&format!(
+      "CharacterAnimationHelper: Sending custom animation signal '{}'",
+      signal
+    ));
     if let Some(window) = self.app_handle.get_webview_window("character") {
       let data_str = match data {
         Some(d) => format!("\"{}\"", d),
@@ -101,13 +163,28 @@ impl CharacterAnimationHelper {
       );
 
       match window.eval(&script) {
-        Ok(_) => Response::success(
-          format!("Animation signal '{}' sent successfully", signal),
-          serde_json::Value::Null,
-        ),
-        Err(e) => Response::error(format!("Failed to execute animation signal script: {}", e)),
+        Ok(_) => {
+          self.logger.success(&format!(
+            "CharacterAnimationHelper: Animation signal '{}' sent successfully",
+            signal
+          ));
+          Response::success(
+            format!("Animation signal '{}' sent successfully", signal),
+            serde_json::Value::Null,
+          )
+        }
+        Err(e) => {
+          self.logger.error(&format!(
+            "CharacterAnimationHelper: Failed to execute animation signal script: {}",
+            e
+          ));
+          Response::error(format!("Failed to execute animation signal script: {}", e))
+        }
       }
     } else {
+      self
+        .logger
+        .warn("CharacterAnimationHelper: Character window does not exist");
       Response::error("Character window does not exist".to_string())
     }
   }

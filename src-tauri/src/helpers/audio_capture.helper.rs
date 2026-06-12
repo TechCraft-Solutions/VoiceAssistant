@@ -187,6 +187,7 @@ impl AudioCaptureHelper {
               SampleFormat::I16 | SampleFormat::F32 | SampleFormat::U16
             )
         },
+        &self.logger,
       )
       .ok_or("No compatible audio configuration found")?;
 
@@ -343,7 +344,7 @@ impl AudioCaptureHelper {
       }
     });
 
-    let mut loopbackCapture = AudioLoopbackCapture::new()?;
+    let mut loopbackCapture = AudioLoopbackCapture::new(self.logger.clone())?;
     loopbackCapture.setListeningFlag(self.listening.clone());
     loopbackCapture.startCaptureWithHost(host, appTx)?;
 
