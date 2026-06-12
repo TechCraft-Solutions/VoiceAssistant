@@ -5,6 +5,7 @@
   "windows": ["main", "character"],
   "permissions": [
     "core:default",
+    "mcp-bridge:default",
     "opener:default",
     "core:window:allow-create",
     "core:window:allow-set-size",
