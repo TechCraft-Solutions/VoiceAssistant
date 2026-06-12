@@ -58,6 +58,7 @@ export interface SettingsFormState {
   listening_timeout_seconds: number;
   listen_to_app_audio: boolean;
   listening_mode: "microphone" | "microphone_apps" | "apps_only";
+  app_audio_whitelist: string[];
   character_window_enabled: boolean;
   debug_window_enabled: boolean;
   tauri_stt_use_device: string;
@@ -128,6 +129,7 @@ export function createInitialFormState(): SettingsFormState {
     listening_timeout_seconds: 30,
     listen_to_app_audio: false,
     listening_mode: "microphone",
+    app_audio_whitelist: [],
     character_window_enabled: false,
     debug_window_enabled: false,
     tauri_stt_use_device: "",

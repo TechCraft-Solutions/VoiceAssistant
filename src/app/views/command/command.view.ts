@@ -6,6 +6,7 @@ import {
   HostListener,
   effect,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   inject,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
@@ -69,6 +70,7 @@ export class CommandView implements OnInit, OnDestroy {
   constructor(
     private commandService: CommandService,
     private settingsService: SettingsService,
+    private cdr: ChangeDetectorRef,
     logger: LoggingService
   ) {
     this.logger = logger;
@@ -77,6 +79,7 @@ export class CommandView implements OnInit, OnDestroy {
       this.commands = commands;
       this.filteredCommands = commands;
       this.isLoading = false;
+      this.cdr.markForCheck();
     });
   }
 
@@ -96,6 +99,7 @@ export class CommandView implements OnInit, OnDestroy {
     }
 
     await this.loadCommands();
+    this.filteredCommands = this.commands;
   }
 
   ngOnDestroy(): void {

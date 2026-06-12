@@ -1,5 +1,6 @@
-import { Component, ChangeDetectionStrategy } from "@angular/core";
+import { Component, ChangeDetectionStrategy, inject } from "@angular/core";
 import { ListeningButtonComponent } from "@components/listening-button/listening-button.component";
+import { LoggingService } from "@services/logging.service";
 
 @Component({
   selector: "app-home",
@@ -8,4 +9,10 @@ import { ListeningButtonComponent } from "@components/listening-button/listening
   templateUrl: "./home.view.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeView {}
+export class HomeView {
+  private logger = inject(LoggingService);
+
+  constructor() {
+    this.logger.debug("HomeView: Initialized", "HomeView");
+  }
+}

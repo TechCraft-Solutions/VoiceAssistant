@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { GLTFResult } from "@models/three-js.model";
+import { inject } from "@angular/core";
+import { LoggingService } from "@services/logging.service";
 
 export interface ModelLoadResult {
   model: THREE.Object3D;
@@ -10,18 +12,21 @@ export interface ModelLoadResult {
 }
 
 export class ModelLoaderService {
+  private logger = inject(LoggingService);
+
   async loadModel(
     scene: THREE.Scene,
     path: string,
     onProgress?: (loading: boolean) => void
   ): Promise<ModelLoadResult | null> {
+    this.logger.debug(`loadModel: Loading model from ${path}`, "ModelLoaderService");
     return new Promise((resolve) => {
       const loader = new GLTFLoader();
 
       loader.load(
         path,
         (gltf: GLTFResult) => {
-          // TODO: type gltf properly using three/examples/jsm/loaders/GLTFLoader
+          this.logger.debug("loadModel: Model loaded successfully", "ModelLoaderService");
           onProgress?.(false);
 
           const model = gltf.scene as THREE.Group;
@@ -68,7 +73,7 @@ export class ModelLoaderService {
         },
         undefined,
         (error: unknown) => {
-          console.error("Error loading model:", error);
+          this.logger.error("loadModel: Error loading model", "ModelLoaderService", error);
           onProgress?.(false);
           resolve(null);
         }
@@ -91,7 +96,6 @@ export class ModelLoaderService {
 
   private adjustModelPose(model: THREE.Object3D): void {
     model.traverse((child: unknown) => {
-      // TODO: type child properly - could be Bone, Mesh, etc.
       if ((child as THREE.Bone).isBone) {
         const bone = child as THREE.Bone;
         if (

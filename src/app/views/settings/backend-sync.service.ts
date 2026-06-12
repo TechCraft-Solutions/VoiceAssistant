@@ -1,15 +1,25 @@
+import { inject } from "@angular/core";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
+import { LoggingService } from "@services/logging.service";
 import { SettingsFormState, VoskModelStatus } from "./form-state";
 import { SettingsModel } from "@models/generated/settings.model";
 
 export class BackendSyncService {
+  private logger = inject(LoggingService);
+
   constructor(
     private settingsService: SettingsService,
     private themeService: ThemeService
-  ) {}
+  ) {
+    this.logger.debug("BackendSyncService: Initialized", "BackendSyncService");
+  }
 
   mapSettingsToFormState(settings: SettingsModel, state: SettingsFormState): void {
+    this.logger.debug(
+      "mapSettingsToFormState: Mapping settings to form state",
+      "BackendSyncService"
+    );
     state.current_theme = settings.current_theme as "light" | "dark";
     state.selected_ai = settings.selected_ai;
     state.selected_vlm = settings.selected_vlm || state.available_vlms[0];
@@ -33,6 +43,7 @@ export class BackendSyncService {
     state.listen_to_app_audio = settings.listen_to_app_audio;
     state.listening_mode =
       (settings.listening_mode as "microphone" | "microphone_apps" | "apps_only") || "microphone";
+    state.app_audio_whitelist = settings.app_audio_whitelist || [];
     state.character_window_enabled = settings.character_window_enabled;
     state.debug_window_enabled = settings.debug_window_enabled || false;
     state.tauri_stt_use_device = settings.tauri_stt_use_device || "";
@@ -40,6 +51,10 @@ export class BackendSyncService {
   }
 
   mapFormStateToSettings(state: SettingsFormState): SettingsModel {
+    this.logger.debug(
+      "mapFormStateToSettings: Mapping form state to settings",
+      "BackendSyncService"
+    );
     return {
       current_theme: state.current_theme,
       selected_ai: state.selected_ai,
@@ -63,7 +78,7 @@ export class BackendSyncService {
       listening_timeout_seconds: state.listening_timeout_seconds,
       listen_to_app_audio: state.listen_to_app_audio,
       listening_mode: state.listening_mode,
-      app_audio_whitelist: [],
+      app_audio_whitelist: state.app_audio_whitelist || [],
       character_window_enabled: state.character_window_enabled,
       debug_window_enabled: state.debug_window_enabled,
       tauri_stt_use_device: state.tauri_stt_use_device,
@@ -71,6 +86,7 @@ export class BackendSyncService {
   }
 
   updateIndices(state: SettingsFormState): void {
+    this.logger.debug("updateIndices: Updating form indices", "BackendSyncService");
     state.selected_ai_index = state.available_ais.indexOf(state.selected_ai);
     if (state.selected_ai_index === -1) {
       state.selected_ai_index = 0;

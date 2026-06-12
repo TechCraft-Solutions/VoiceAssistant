@@ -1,126 +1,397 @@
 <div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 flex flex-col h-screen">
+  <!-- Header -->
   <div
-    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 mb-6 flex items-center justify-between"
+    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 mb-4"
   >
-    <div class="flex items-center">
-      @if (isMobile) {
-        <button
-          (click)="onBack()"
-          class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 mr-4"
-        >
-          Back
-        </button>
-      }
-      <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Debug Console</h1>
-        <p class="text-gray-600 dark:text-gray-400">Real-time application logs</p>
+    <div class="flex items-center justify-between">
+      <div class="flex items-center">
+        @if (isMobile) {
+          <button
+            (click)="onBack()"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200 mr-4"
+          >
+            Back
+          </button>
+        }
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Debug Console</h1>
+          <p class="text-gray-600 dark:text-gray-400">Application logs with operation tracking</p>
+        </div>
       </div>
-    </div>
-    <div class="flex items-center space-x-4">
-      <mat-icon fontIcon="bug_report" class="text-red-500" />
+      <div class="flex items-center space-x-4">
+        <span class="text-sm text-gray-500 dark:text-gray-400">
+          {{ logs.length }} logs | {{ problemCount() }} problems
+        </span>
+        <mat-icon fontIcon="bug_report" class="text-red-500" />
+      </div>
     </div>
   </div>
 
-  <div class="flex justify-between items-center mb-4">
-    <div class="flex space-x-4">
-      <button
-        id="clear-btn"
-        (click)="onClearLogs()"
-        class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-      >
-        Clear
-      </button>
-      <button
-        id="copy-btn"
-        (click)="onCopyLogs()"
-        class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-      >
-        Copy Logs
-      </button>
+  <!-- Tabs -->
+  <div class="flex border-b border-gray-200 dark:border-gray-700 mb-4">
+    <button
+      (click)="activeTab = 'all'"
+      [class]="
+        activeTab === 'all'
+          ? 'border-b-2 border-blue-500 text-blue-600'
+          : 'text-gray-500 hover:text-gray-700'
+      "
+      class="px-6 py-3 font-medium transition-colors"
+    >
+      All Logs
+    </button>
+    <button
+      (click)="activeTab = 'problems'"
+      [class]="
+        activeTab === 'problems'
+          ? 'border-b-2 border-red-500 text-red-600'
+          : 'text-gray-500 hover:text-gray-700'
+      "
+      class="px-6 py-3 font-medium transition-colors relative"
+    >
+      Problems
+      @if (problemCount() > 0) {
+        <span
+          class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
+        >
+          {{ problemCount() > 99 ? "99+" : problemCount() }}
+        </span>
+      }
+    </button>
+    <button
+      (click)="activeTab = 'operations'"
+      [class]="
+        activeTab === 'operations'
+          ? 'border-b-2 border-green-500 text-green-600'
+          : 'text-gray-500 hover:text-gray-700'
+      "
+      class="px-6 py-3 font-medium transition-colors"
+    >
+      Operations
+    </button>
+  </div>
+
+  <!-- Controls -->
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <!-- Search -->
+    <div class="flex-1 min-w-[200px]">
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        (input)="onSearchChange()"
+        placeholder="Search logs..."
+        class="w-full px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white"
+      />
     </div>
 
+    <!-- Category Filter -->
+    <select
+      [(ngModel)]="categoryFilter"
+      (change)="onFilterChange()"
+      class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white"
+    >
+      <option value="all">All Categories</option>
+      <option value="api">API</option>
+      <option value="service">Service</option>
+      <option value="component">Component</option>
+      <option value="system">System</option>
+      <option value="rust">Rust</option>
+    </select>
+
+    <!-- Level Filters -->
     <div class="flex items-center space-x-2">
-      @let debugFilters = getLogVisibility();
       <button
         (click)="toggleFilter('debug')"
         [class]="
-          debugFilters['debug']
-            ? 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 border-cyan-300 dark:border-cyan-600'
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'
+          getLogVisibility()['debug']
+            ? 'bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-300 border-cyan-300'
+            : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300'
         "
-        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all"
       >
         DEBUG
       </button>
       <button
         (click)="toggleFilter('info')"
         [class]="
-          debugFilters['info']
-            ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-600'
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'
+          getLogVisibility()['info']
+            ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-300'
+            : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300'
         "
-        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all"
       >
         INFO
       </button>
       <button
         (click)="toggleFilter('warn')"
         [class]="
-          debugFilters['warn']
-            ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-300 dark:border-yellow-600'
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'
+          getLogVisibility()['warn']
+            ? 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 border-yellow-300'
+            : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300'
         "
-        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all"
       >
         WARN
       </button>
       <button
         (click)="toggleFilter('error')"
         [class]="
-          debugFilters['error']
-            ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300 dark:border-red-600'
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'
+          getLogVisibility()['error']
+            ? 'bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300'
+            : 'bg-gray-100 dark:bg-gray-800 text-gray-500 border-gray-300'
         "
-        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
+        class="px-3 py-1 rounded-full text-xs font-medium border transition-all"
       >
         ERROR
       </button>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center space-x-2">
       <button
-        (click)="toggleFilter('success')"
-        [class]="
-          debugFilters['success']
-            ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-300 dark:border-green-600'
-            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-600'
-        "
-        class="px-3 py-1 rounded-full text-xs font-medium border transition-all duration-200 hover:shadow-sm"
+        (click)="onClearLogs()"
+        class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-md transition-all"
+        title="Clear all logs"
       >
-        SUCCESS
+        Clear
+      </button>
+      <button
+        (click)="copyLogs()"
+        class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg shadow-md transition-all"
+        title="Copy logs to clipboard"
+      >
+        Copy
+      </button>
+
+      <!-- Export dropdown -->
+      <div class="relative">
+        <button
+          (click)="toggleExportMenu()"
+          class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg shadow-md transition-all flex items-center"
+        >
+          Export
+          <mat-icon fontIcon="expand_more" class="ml-1" />
+        </button>
+        @if (exportMenuOpen) {
+          <div
+            class="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-10"
+          >
+            <button
+              (click)="exportLogs('json')"
+              class="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 text-sm"
+            >
+              Export as JSON
+            </button>
+            <button
+              (click)="exportLogs('csv')"
+              class="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 text-sm"
+            >
+              Export as CSV
+            </button>
+          </div>
+        }
+      </div>
+
+      <button
+        (click)="shareLogs()"
+        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md transition-all flex items-center"
+        title="Share logs summary"
+      >
+        <mat-icon fontIcon="share" class="mr-1" />
+        Share
       </button>
     </div>
   </div>
 
+  <!-- Problems Summary (shown on problems tab) -->
+  @if (activeTab === "problems") {
+    <div
+      class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-4"
+    >
+      <h3 class="font-semibold text-red-700 dark:text-red-400 mb-2">Problems Summary</h3>
+      <div class="grid grid-cols-3 gap-4">
+        <div class="text-center">
+          <div class="text-2xl font-bold text-red-600">{{ problemSummary().errors }}</div>
+          <div class="text-sm text-gray-500">Errors</div>
+        </div>
+        <div class="text-center">
+          <div class="text-2xl font-bold text-yellow-600">{{ problemSummary().warnings }}</div>
+          <div class="text-sm text-gray-500">Warnings</div>
+        </div>
+        <div class="text-center">
+          <div class="text-2xl font-bold text-red-600">{{ problemSummary().total }}</div>
+          <div class="text-sm text-gray-500">Total</div>
+        </div>
+      </div>
+      @if (hasProblemContext()) {
+        <div class="mt-3 pt-3 border-t border-red-200 dark:border-red-800">
+          <span class="text-sm font-medium text-gray-500">By Context:</span>
+          <div class="flex flex-wrap gap-2 mt-1">
+            @for (entry of problemSummary().byContext | keyvalue; track entry.key) {
+              <span
+                class="px-2 py-1 bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300 rounded text-xs"
+              >
+                {{ entry.key }}: {{ entry.value }}
+              </span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Log List -->
   <cdk-virtual-scroll-viewport
-    itemSize="32"
+    itemSize="40"
     class="flex-1 overflow-y-auto p-2 font-mono text-sm bg-gray-100 dark:bg-gray-800 rounded-lg"
   >
-    <div
-      *cdkVirtualFor="let log of displayedLogs; trackBy: trackByLogId"
-      class="debug-log-entry flex items-start py-1 px-2 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 group"
-    >
-      <span class="debug-log-timestamp mr-2">{{ log.timestamp | date: "HH:mm:ss" }}</span>
-      <span class="debug-log-level {{ log.level.toLowerCase() }}-color mr-2">{{ log.level }}</span>
-      <span class="debug-log-message flex-1">{{ log.message }}</span>
-      <button
-        class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-2 cursor-pointer"
-        (click)="copyLogMessage(log.message)"
-        title="Copy message"
-        type="button"
+    @for (log of filteredLogs; track trackByLogId($index, log)) {
+      <div
+        class="debug-log-entry flex items-start py-2 px-3 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-700 group cursor-pointer"
+        (click)="selectLog(log)"
       >
-        <mat-icon
-          fontIcon="content_copy"
-          class="w-5! h-5! text-lg! text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-        />
-      </button>
-    </div>
+        <span class="debug-log-timestamp mr-3 text-gray-500 text-xs min-w-[70px]">{{
+          log.timestamp | date: "HH:mm:ss.SSS"
+        }}</span>
+        <span
+          class="debug-log-level mr-3 text-xs font-bold min-w-[60px] text-center py-0.5 rounded"
+          [class]="getLevelClass(log.level)"
+        >
+          {{ log.level.toUpperCase() }}
+        </span>
+        <span class="debug-log-category mr-3 text-xs text-gray-400 min-w-[80px]">
+          [{{ log.category }}]
+        </span>
+        <span class="debug-log-context mr-3 text-xs text-blue-600 dark:text-blue-400 min-w-[100px]">
+          {{ log.context }}
+        </span>
+        <span class="debug-log-message flex-1 text-gray-900 dark:text-gray-100">{{
+          log.message
+        }}</span>
+        @if (log.duration) {
+          <span class="debug-log-duration mr-3 text-xs text-gray-400">{{ log.duration }}ms</span>
+        }
+        @if (log.error) {
+          <mat-icon fontIcon="error" class="text-red-500 mr-2" title="Has error details" />
+        }
+        <button
+          class="opacity-0 group-hover:opacity-100 transition-opacity ml-2 cursor-pointer"
+          (click)="copyLogMessage(log); $event.stopPropagation()"
+          title="Copy message"
+        >
+          <mat-icon fontIcon="content_copy" class="w-4! h-4! text-sm!" />
+        </button>
+      </div>
+    }
   </cdk-virtual-scroll-viewport>
+
+  <!-- Log Detail Panel -->
+  @if (selectedLog) {
+    <div
+      class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+      (click)="selectedLog = null"
+    >
+      <div
+        class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden m-4"
+        (click)="$event.stopPropagation()"
+      >
+        <div
+          class="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between"
+        >
+          <h3 class="font-semibold text-lg">Log Details</h3>
+          <button
+            (click)="selectedLog = null"
+            class="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
+          >
+            <mat-icon fontIcon="close" />
+          </button>
+        </div>
+        <div class="p-4 overflow-y-auto max-h-[60vh]">
+          <div class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <span class="font-medium text-gray-500">ID:</span>
+              <span class="ml-2 font-mono text-xs">{{ selectedLog.id }}</span>
+            </div>
+            <div>
+              <span class="font-medium text-gray-500">Level:</span>
+              <span class="ml-2" [class]="getLevelClass(selectedLog.level)">{{
+                selectedLog.level
+              }}</span>
+            </div>
+            <div>
+              <span class="font-medium text-gray-500">Category:</span>
+              <span class="ml-2">{{ selectedLog.category }}</span>
+            </div>
+            <div>
+              <span class="font-medium text-gray-500">Context:</span>
+              <span class="ml-2">{{ selectedLog.context }}</span>
+            </div>
+            <div>
+              <span class="font-medium text-gray-500">Timestamp:</span>
+              <span class="ml-2">{{
+                selectedLog.timestamp | date: "yyyy-MM-dd HH:mm:ss.SSS"
+              }}</span>
+            </div>
+            @if (selectedLog.duration) {
+              <div>
+                <span class="font-medium text-gray-500">Duration:</span>
+                <span class="ml-2">{{ selectedLog.duration }}ms</span>
+              </div>
+            }
+            @if (selectedLog.operationId) {
+              <div>
+                <span class="font-medium text-gray-500">Operation ID:</span>
+                <span class="ml-2 font-mono text-xs">{{ selectedLog.operationId }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="mt-4">
+            <span class="font-medium text-gray-500">Message:</span>
+            <pre
+              class="mt-1 p-3 bg-gray-100 dark:bg-gray-900 rounded text-sm whitespace-pre-wrap"
+              >{{ selectedLog.message }}</pre
+            >
+          </div>
+
+          @if (selectedLog.data) {
+            <div class="mt-4">
+              <span class="font-medium text-gray-500">Data:</span>
+              <pre class="mt-1 p-3 bg-gray-100 dark:bg-gray-900 rounded text-sm overflow-x-auto">{{
+                selectedLog.data | json
+              }}</pre>
+            </div>
+          }
+
+          @if (selectedLog.error) {
+            <div class="mt-4">
+              <span class="font-medium text-red-500">Error:</span>
+              <pre
+                class="mt-1 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded text-sm overflow-x-auto"
+                >{{ selectedLog.error | json }}</pre
+              >
+            </div>
+          }
+
+          @if (selectedLog.stackTrace) {
+            <div class="mt-4">
+              <span class="font-medium text-gray-500">Stack Trace:</span>
+              <pre
+                class="mt-1 p-3 bg-gray-100 dark:bg-gray-900 rounded text-xs overflow-x-auto whitespace-pre"
+                >{{ selectedLog.stackTrace }}</pre
+              >
+            </div>
+          }
+        </div>
+        <div class="p-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+          <button
+            (click)="copyLogDetails()"
+            class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all"
+          >
+            Copy Details
+          </button>
+        </div>
+      </div>
+    </div>
+  }
 </div>
