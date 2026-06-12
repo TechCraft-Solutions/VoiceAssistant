@@ -106,7 +106,8 @@ impl CommandService {
             "Command Service: Failed to execute {}'{}': {}",
             logPrefix, command.name, e
           ));
-          CommonHelper::emit_user_error(
+          let common_helper = CommonHelper::new(self.logger.clone());
+          common_helper.emit_user_error(
             &context.app_handle,
             "Failed to execute the command. Please check the command configuration and try again.",
           );
@@ -195,10 +196,12 @@ impl CommandService {
 
       for phrase in &command.trigger_phrases {
         if phrase.language == context.language
-          && PhraseMatcher::matches_phrase_optimized(&phrase.phrase, &voice_lower)
+          && PhraseMatcher::matches_phrase_optimized(&phrase.phrase, &voice_lower, &self.logger)
         {
           let mut command_clone = command.clone();
-          if let Some(message) = PhraseMatcher::extract_message(&phrase.phrase, &voice_lower) {
+          if let Some(message) =
+            PhraseMatcher::extract_message(&phrase.phrase, &voice_lower, &self.logger)
+          {
             command_clone.target = command_clone.target.replace("${message}", &message);
           }
 

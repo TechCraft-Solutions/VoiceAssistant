@@ -74,6 +74,7 @@ pub async fn process_chat_mode(
   let ai_service_clone = ai_service.clone();
   let tts_service_clone = tts_service.clone();
   let app_handle_clone = app_handle.clone();
+  let logger_for_spawn = logger.clone();
   let user_query = text.to_string();
 
   tokio::spawn(async move {
@@ -93,7 +94,8 @@ pub async fn process_chat_mode(
         );
 
         if super::VoiceEnabled.load(Ordering::SeqCst) {
-          let cleaned_text = CommonHelper::clean_markdown_for_tts(text_response);
+          let common_helper = CommonHelper::new(logger_for_spawn.clone());
+          let cleaned_text = common_helper.clean_markdown_for_tts(text_response);
           let mut tts_lock = tts_service_clone.lock().await;
           let _ = tts_lock.speak(&cleaned_text, "text").await;
         }

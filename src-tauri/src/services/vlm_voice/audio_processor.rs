@@ -43,7 +43,8 @@ pub async fn process_audio_stream(
   logger_clone.debug("VLM audio recognition started");
 
   let mut state = initial_state;
-  let mut audioProcessor = ContinuousSpeechProcessor::newWithSource(16000, true, false);
+  let mut audioProcessor =
+    ContinuousSpeechProcessor::newWithSource(16000, true, false, logger_clone.clone());
 
   while listening.load(Ordering::SeqCst) {
     if let Ok(audioResult) = audioRx.try_recv() {

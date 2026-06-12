@@ -107,11 +107,14 @@ pub async fn process_vlm_chat_query(
   vlm_capture_state: super::VlmCaptureState,
   logger: &Logger,
 ) -> Result<(), String> {
+  let screenshot_helper = ScreenshotHelper::new(logger.clone());
   let image_data = match vlm_capture_state.capture_mode {
     CaptureMode::SpecificWindow => {
-      ScreenshotHelper::capture_window(vlm_capture_state.window_id).await?
+      screenshot_helper
+        .capture_window(vlm_capture_state.window_id)
+        .await?
     }
-    CaptureMode::EntireScreen => ScreenshotHelper::capture_screen().await?,
+    CaptureMode::EntireScreen => screenshot_helper.capture_screen().await?,
   };
 
   logger.debug(&format!("Processing VLM chat query: '{}'", text));
@@ -119,6 +122,7 @@ pub async fn process_vlm_chat_query(
   let vlm_service_clone = vlm_service.clone();
   let vlm_command_service_clone = vlm_command_service.clone();
   let tts_service_clone = tts_service.clone();
+  let logger_clone = logger.clone();
   let user_query = text.to_string();
   let image_data = image_data.clone();
 
@@ -135,7 +139,8 @@ pub async fn process_vlm_chat_query(
           .await;
 
         if VLM_VOICE_ENABLED.load(Ordering::SeqCst) {
-          let cleaned_text = CommonHelper::clean_markdown_for_tts(&text_response);
+          let common_helper = CommonHelper::new(logger_clone.clone());
+          let cleaned_text = common_helper.clean_markdown_for_tts(&text_response);
           let mut tts_lock = tts_service_clone.lock().await;
           let _ = tts_lock.speak(&cleaned_text, "text").await;
         }

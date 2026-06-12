@@ -75,7 +75,13 @@ impl VoiceService {
       command_service: Some(command_service),
       search_service: None,
       stt_service: Some(stt_service),
-      audio_processor: ContinuousSpeechProcessor::newWithModes(16000, false, true, false),
+      audio_processor: ContinuousSpeechProcessor::newWithModes(
+        16000,
+        false,
+        true,
+        false,
+        logger.clone(),
+      ),
       logger,
     }
   }
@@ -228,8 +234,8 @@ impl VoiceService {
         {
           eprintln!("Audio processing error: {}", e);
           logger_clone.error(&format!("Audio processing error: {}", e));
-
-          CommonHelper::emit_user_error(
+          let common_helper = CommonHelper::new(logger_clone.clone());
+          common_helper.emit_user_error(
            &app_handle,
             "Voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
           );

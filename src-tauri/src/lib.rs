@@ -10,8 +10,12 @@ pub mod routes;
 pub mod services;
 pub mod traits;
 
+/* routes imports */
+use routes::log::{get_log_files, read_log_file, write_enhanced_log, write_log_file};
+
 /* sys lib */
 use std::collections::HashSet;
+use std::env;
 use std::sync::Arc;
 use tauri::AppHandle;
 use tauri::Manager;
@@ -23,7 +27,6 @@ use crate::errors::AppError;
 /* routes */
 use routes::{
   command::{get_command_templates, get_current_platform, load_commands, save_commands},
-  log::write_log_file,
   settings::{
     download_vosk_model, get_default_stt_model_path, get_default_tts_model_path, get_device_type,
     get_ollama_available_models, get_vosk_model_status, list_directory, load_settings,
@@ -131,7 +134,15 @@ pub fn run() {
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_stt::init())
+    .plugin(tauri_plugin_mcp_bridge::init())
     .setup(move |app| {
+      if let Ok(profile) = env::var("PROFILE") {
+        let env_file = format!(".env.{}", profile);
+        dotenv::from_filename(env_file).ok();
+      } else {
+        dotenv::dotenv().ok();
+      }
+
       let app_handle = app.handle().clone();
 
       let logger = Logger::new(app_handle.clone());
@@ -146,7 +157,7 @@ pub fn run() {
       let json_provider = tauri::async_runtime::block_on(JsonProvider::new(&json_db_path))
         .map_err(|e| AppError::Unknown(format!("Failed to create JSON provider: {}", e)))?;
 
-      let base_crud_service = Arc::new(BaseCrudService::new(json_provider));
+      let base_crud_service = Arc::new(BaseCrudService::new(json_provider, logger.clone()));
 
       let command_service = Arc::new(TokioMutex::new(CommandService::new(
         app_handle.clone(),
@@ -162,7 +173,8 @@ pub fn run() {
           let service = command_service_clone.lock().await;
           if let Err(e) = service.initialize().await {
             logger_clone.error(&format!("Failed to initialize command service: {}", e));
-            CommonHelper::emit_user_error(
+            let common_helper = CommonHelper::new(logger_clone.clone());
+            common_helper.emit_user_error(
               &app_handle_clone,
               "Failed to initialize voice commands. Some features may not work properly.",
             );
@@ -176,7 +188,8 @@ pub fn run() {
         Ok(None) => SettingsModel::default(),
         Err(e) => {
           logger.error(&format!("Failed to load settings from database: {}", e));
-          CommonHelper::emit_user_error(
+          let common_helper = CommonHelper::new(logger.clone());
+          common_helper.emit_user_error(
             &app_handle,
             "Unable to load your settings. Using default settings instead.",
           );
@@ -289,6 +302,8 @@ pub fn run() {
         tts_service.clone(),
         ai_service.clone(),
         vlm_service.clone(),
+        character_window_service.clone(),
+        debug_window_service.clone(),
         settings.clone(),
         base_crud_service.clone(),
         logger.clone(),
@@ -411,7 +426,6 @@ pub fn run() {
       process_vlm_request,
       start_vlm_recognition,
       stop_vlm_recognition,
-      write_log_file,
     ])
     .run(tauri::generate_context!())
     .map_err(|e| AppError::Unknown(format!("error while running tauri application: {}", e)));

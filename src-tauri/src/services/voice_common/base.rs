@@ -27,7 +27,11 @@ impl VoiceServiceBase {
       listening: Arc::new(AtomicBool::new(false)),
       app_handle: None,
       tts_service: None,
-      audio_processor: crate::services::voice_helpers::ContinuousSpeechProcessor::new(16000, false),
+      audio_processor: crate::services::voice_helpers::ContinuousSpeechProcessor::new(
+        16000,
+        false,
+        logger.clone(),
+      ),
       logger,
     }
   }

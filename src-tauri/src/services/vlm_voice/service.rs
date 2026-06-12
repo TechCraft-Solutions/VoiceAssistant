@@ -82,7 +82,7 @@ impl VlmVoiceService {
         window_id: None,
         capture_mode: CaptureMode::EntireScreen,
       })),
-      audio_processor: ContinuousSpeechProcessor::newWithSource(16000, true, false),
+      audio_processor: ContinuousSpeechProcessor::newWithSource(16000, true, false, logger.clone()),
       logger,
     }
   }
@@ -215,8 +215,8 @@ impl VlmVoiceService {
         {
           eprintln!("VLM audio processing error: {}", e);
           logger_clone.error(&format!("VLM audio processing error: {}", e));
-
-          CommonHelper::emit_user_error(
+          let common_helper = CommonHelper::new(logger_clone.clone());
+          common_helper.emit_user_error(
            &app_handle,
             "VLM voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
           );

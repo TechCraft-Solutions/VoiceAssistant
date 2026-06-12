@@ -19,7 +19,7 @@ pub struct GenericAiProvider<T: ProviderSettings> {
 impl<T: ProviderSettings> GenericAiProvider<T> {
   pub fn new(settings: T, logger: crate::helpers::debug_logger::Logger) -> Self {
     Self {
-      client: crate::helpers::http_client::HttpClient::new(),
+      client: crate::helpers::http_client::HttpClient::new(logger.clone()),
       settings,
       logger,
     }
@@ -306,8 +306,11 @@ pub struct OllamaSettings {
 }
 
 impl OllamaSettings {
-  pub async fn get_available_models(&self) -> Result<Vec<String>, String> {
-    let client = crate::helpers::http_client::HttpClient::new();
+  pub async fn get_available_models(
+    &self,
+    logger: crate::helpers::debug_logger::Logger,
+  ) -> Result<Vec<String>, String> {
+    let client = crate::helpers::http_client::HttpClient::new(logger);
     let url = format!("{}/api/tags", self.address.trim_end_matches('/'));
     let json_str = client.get(&url).await?;
     let json_response: Value = serde_json::from_str(&json_str)
