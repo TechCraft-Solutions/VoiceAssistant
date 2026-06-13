@@ -1,7 +1,23 @@
-import { Observable, throwError } from "rxjs";
+import { throwError } from "rxjs";
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
 import { createStreamingObservable } from "../services/core/streaming.service";
+
+interface GeminiPart {
+  text: string;
+}
+
+interface GeminiContent {
+  parts: GeminiPart[];
+}
+
+export interface GeminiBody {
+  contents: GeminiContent[];
+  generationConfig?: {
+    temperature?: number;
+    maxOutputTokens?: number;
+  };
+}
 
 export class GeminiProvider extends BaseProvider {
   readonly config: ProviderConfig;
@@ -33,7 +49,7 @@ export class GeminiProvider extends BaseProvider {
     return { "Content-Type": "application/json" };
   }
 
-  protected buildBody(prompt: string, options?: AIOptions): Record<string, any> {
+  protected buildBody(prompt: string, options?: AIOptions): GeminiBody {
     const model = this.getDefaultModel(options);
     return {
       contents: [{ parts: [{ text: prompt }] }],

@@ -1,4 +1,4 @@
-import { Observable, throwError } from "rxjs";
+import { throwError } from "rxjs";
 import { inject } from "@angular/core";
 import { ProviderCapability, ProviderConfig, AIOptions } from "./types";
 import { createStreamingObservable } from "../services/core/streaming.service";

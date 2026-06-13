@@ -1,7 +1,19 @@
-import { Observable, throwError } from "rxjs";
+import { throwError } from "rxjs";
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
 import { createStreamingObservable } from "../services/core/streaming.service";
+
+interface AnthropicMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AnthropicBody {
+  model: string;
+  messages: AnthropicMessage[];
+  max_tokens: number;
+  temperature?: number;
+}
 
 export class AnthropicProvider extends BaseProvider {
   readonly config: ProviderConfig;
@@ -33,7 +45,7 @@ export class AnthropicProvider extends BaseProvider {
     };
   }
 
-  protected override buildChatBody(prompt: string, options?: AIOptions): Record<string, any> {
+  protected override buildChatBody(prompt: string, options?: AIOptions): AnthropicBody {
     const model = this.getDefaultModel(options);
     return {
       model,

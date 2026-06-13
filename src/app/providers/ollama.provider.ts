@@ -1,7 +1,18 @@
-import { Observable, throwError } from "rxjs";
+import { throwError } from "rxjs";
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
 import { createStreamingObservable } from "../services/core/streaming.service";
+
+interface OllamaMessage {
+  role: "user" | "assistant" | "system";
+  content: string;
+}
+
+export interface OllamaChatBody {
+  model: string;
+  messages: OllamaMessage[];
+  stream: boolean;
+}
 
 export class OllamaProvider extends BaseProvider {
   readonly config: ProviderConfig;
@@ -29,7 +40,7 @@ export class OllamaProvider extends BaseProvider {
     return { "Content-Type": "application/json" };
   }
 
-  protected override buildChatBody(prompt: string, options?: AIOptions): Record<string, any> {
+  protected override buildChatBody(prompt: string, options?: AIOptions): OllamaChatBody {
     const model = this.getDefaultModel(options);
     return {
       model,
@@ -88,7 +99,7 @@ export class OllamaProvider extends BaseProvider {
       }
 
       const data = await response.json();
-      const models = data.models?.map((m: any) => m.name) || [];
+      const models = data.models?.map((m: OllamaModelInfo) => m.name) || [];
       this.logger.debug(`listModels: Found ${models.length} models`, "OllamaProvider");
       return models;
     } catch (error) {
