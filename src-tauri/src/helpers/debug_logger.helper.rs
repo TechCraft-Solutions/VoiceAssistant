@@ -3,6 +3,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use log::{debug, error, info, warn};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -93,6 +94,15 @@ impl Logger {
         },
       );
     }
+
+    match level {
+      "DEBUG" => debug!("{}", message),
+      "INFO" => info!("{}", message),
+      "WARN" => warn!("{}", message),
+      "ERROR" => error!("{}", message),
+      "SUCCESS" => info!("✓ {}", message),
+      _ => info!("{}", message),
+    }
   }
 
   pub fn debug(&self, message: &str) {
@@ -138,7 +148,7 @@ impl Logger {
     };
 
     if let Err(e) = self.app_handle.emit("app-log", log_entry.clone()) {
-      eprintln!("Failed to emit log: {}", e);
+      error!("Failed to emit log: {}", e);
     }
 
     self.log_to_file_internal(level, context, message, data);
@@ -149,7 +159,7 @@ impl Logger {
       return Ok(());
     }
     if let Err(e) = self.app_handle.emit("app-log", entry.clone()) {
-      eprintln!("Failed to emit log: {}", e);
+      error!("Failed to emit log: {}", e);
     }
 
     let line = format!(
