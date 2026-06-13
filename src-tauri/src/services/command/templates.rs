@@ -8,7 +8,7 @@ use crate::models::{
 
 pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
   vec![
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-stop-listening",
       "Stop Listening",
       "Stop voice recognition and listening",
@@ -25,7 +25,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-stop",
       "Stop All",
       "Stop speech output and AI processing",
@@ -42,7 +42,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-switch-chat",
       "Switch to Chat",
       "Switch to chat mode",
@@ -59,7 +59,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-switch-vlm-chat",
       "Switch to Vision Chat",
       "Switch to vision (VLM) chat mode",
@@ -76,7 +76,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-exit-chat",
       "Exit from Chat",
       "Exit from current chat mode",
@@ -93,7 +93,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-switch-to-vlm-mode",
       "Switch to Vision Mode",
       "Switch to vision mode",
@@ -110,7 +110,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-switch-to-normal-mode",
       "Switch to Normal Mode",
       "Switch to normal (non-vision) mode",
@@ -127,7 +127,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-show-character",
       "Show Character",
       "Show the character on screen",
@@ -144,7 +144,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-hide-character",
       "Hide Character",
       "Hide the character from screen",
@@ -161,7 +161,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-character-happy",
       "Character Happy Emotion",
       "Make character show happiness",
@@ -182,7 +182,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-character-sad",
       "Character Sad Emotion",
       "Make character show sadness",
@@ -199,7 +199,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-character-surprised",
       "Character Surprised Emotion",
       "Make character show surprise",
@@ -216,7 +216,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createProgrammaticTemplate(
+    create_programmatic_template(
       "programmatic-character-thinking",
       "Character Thinking Emotion",
       "Make character show thinking",
@@ -233,7 +233,7 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
       ],
       vec![],
     ),
-    createTemplateWithPlaceholder(
+    create_template_with_placeholder(
       "programmatic-music-play",
       "Play Music",
       "Play a music track",
@@ -255,13 +255,13 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
         description: "Name of the song or artist to play".to_string(),
       },
     ),
-    createOpenApplicationTemplate(),
-    createCloseApplicationTemplate(),
-    createRunCommandTemplate(),
+    create_open_application_template(),
+    create_close_application_template(),
+    create_run_command_template(),
   ]
 }
 
-fn createProgrammaticTemplate(
+fn create_programmatic_template(
   id: &str,
   name: &str,
   description: &str,
@@ -289,7 +289,7 @@ fn createProgrammaticTemplate(
   }
 }
 
-fn createTemplateWithPlaceholder(
+fn create_template_with_placeholder(
   id: &str,
   name: &str,
   description: &str,
@@ -318,7 +318,7 @@ fn createTemplateWithPlaceholder(
   }
 }
 
-fn createOpenApplicationTemplate() -> CommandTemplateExtended {
+fn create_open_application_template() -> CommandTemplateExtended {
   CommandTemplateExtended {
     template: CommandTemplate {
       id: "template-open-application".to_string(),
@@ -352,7 +352,7 @@ fn createOpenApplicationTemplate() -> CommandTemplateExtended {
   }
 }
 
-fn createCloseApplicationTemplate() -> CommandTemplateExtended {
+fn create_close_application_template() -> CommandTemplateExtended {
   CommandTemplateExtended {
     template: CommandTemplate {
       id: "template-close-application".to_string(),
@@ -394,7 +394,7 @@ fn createCloseApplicationTemplate() -> CommandTemplateExtended {
   }
 }
 
-fn createRunCommandTemplate() -> CommandTemplateExtended {
+fn create_run_command_template() -> CommandTemplateExtended {
   CommandTemplateExtended {
     template: CommandTemplate {
       id: "template-run-command".to_string(),

@@ -28,10 +28,10 @@ impl CommandValidator for CommandValidatorImpl {
     }
 
     for phrase in &command.trigger_phrases {
-      if let Err(phraseErrors) = self.validateTriggerPhrase(phrase).await {
+      if let Err(phrase_errors) = self.validate_trigger_phrase(phrase).await {
         errors.push(format!(
           "Trigger phrase validation failed: {}",
-          phraseErrors
+          phrase_errors
         ));
       }
     }
@@ -43,7 +43,7 @@ impl CommandValidator for CommandValidatorImpl {
     }
   }
 
-  async fn validateTriggerPhrase(&self, phrase: &TriggerPhrase) -> Result<(), String> {
+  async fn validate_trigger_phrase(&self, phrase: &TriggerPhrase) -> Result<(), String> {
     if phrase.phrase.trim().is_empty() {
       return Err("Trigger phrase cannot be empty".to_string());
     }

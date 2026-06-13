@@ -18,7 +18,7 @@ impl CommandExecutor for OpenCommandExecutor {
     command: &Command,
     _app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
-    let startTime = std::time::Instant::now();
+    let start_time = std::time::Instant::now();
 
     let result = match std::env::consts::OS {
       "windows" => OsCommand::new("cmd")
@@ -34,14 +34,14 @@ impl CommandExecutor for OpenCommandExecutor {
       _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
     };
 
-    let executionTime = startTime.elapsed().as_millis() as u64;
+    let execution_time = start_time.elapsed().as_millis() as u64;
 
     match result {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Successfully opened {}: {}", command.name, command.target),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
@@ -50,7 +50,7 @@ impl CommandExecutor for OpenCommandExecutor {
           command.name, command.target, e
         ),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
     }
   }
@@ -65,7 +65,7 @@ impl CommandExecutor for CloseCommandExecutor {
     command: &Command,
     _app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
-    let startTime = std::time::Instant::now();
+    let start_time = std::time::Instant::now();
 
     let result = match std::env::consts::OS {
       "windows" => OsCommand::new("taskkill")
@@ -85,14 +85,14 @@ impl CommandExecutor for CloseCommandExecutor {
       _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
     };
 
-    let executionTime = startTime.elapsed().as_millis() as u64;
+    let execution_time = start_time.elapsed().as_millis() as u64;
 
     match result {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Successfully closed {}: {}", command.name, command.target),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
@@ -101,7 +101,7 @@ impl CommandExecutor for CloseCommandExecutor {
           command.name, command.target, e
         ),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
     }
   }
@@ -116,7 +116,7 @@ impl CommandExecutor for OtherCommandExecutor {
     command: &Command,
     _app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
-    let startTime = std::time::Instant::now();
+    let start_time = std::time::Instant::now();
 
     let result = match std::env::consts::OS {
       "windows" => OsCommand::new("cmd").arg("/C").arg(&command.target).spawn(),
@@ -127,14 +127,14 @@ impl CommandExecutor for OtherCommandExecutor {
       _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
     };
 
-    let executionTime = startTime.elapsed().as_millis() as u64;
+    let execution_time = start_time.elapsed().as_millis() as u64;
 
     match result {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Successfully executed {}: {}", command.name, command.target),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
@@ -143,7 +143,7 @@ impl CommandExecutor for OtherCommandExecutor {
           command.name, command.target, e
         ),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
     }
   }
@@ -158,7 +158,7 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
     command: &Command,
     app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
-    let startTime = std::time::Instant::now();
+    let start_time = std::time::Instant::now();
 
     use crate::models::response::Status;
 
@@ -209,20 +209,20 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
       _ => Err(format!("Unknown programmatic command: {}", command.target)),
     };
 
-    let executionTime = startTime.elapsed().as_millis() as u64;
+    let execution_time = start_time.elapsed().as_millis() as u64;
 
     match result {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Programmatic command executed: {}", command.name),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
         message: format!("Programmatic command failed: {}", e),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
     }
   }
@@ -237,7 +237,7 @@ impl CommandExecutor for MusicCommandExecutor {
     command: &Command,
     app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
-    let startTime = std::time::Instant::now();
+    let start_time = std::time::Instant::now();
 
     let state = app_handle.state::<AppState>();
     let music_service = state.music_service.lock().await;
@@ -256,19 +256,19 @@ impl CommandExecutor for MusicCommandExecutor {
       };
 
       if let Some(app) = music_service.get_preferred_app() {
-        let mut musicQuery = MusicSearchQuery {
+        let mut music_query = MusicSearchQuery {
           query: query.to_string(),
-          songTitle: Some(query.to_string()),
+          song_title: Some(query.to_string()),
           artist: None,
           album: None,
         };
 
         if matches!(app.app, crate::services::music::MusicApp::YouTubeMusic) {
           if let Some(direct_link) = search_service.find_youtube_link(query).await {
-            musicQuery.query = direct_link;
+            music_query.query = direct_link;
           }
         }
-        music_service.play_music(&musicQuery, &app)
+        music_service.play_music(&music_query, &app)
       } else {
         Err("No music application installed".to_string())
       }
@@ -276,20 +276,20 @@ impl CommandExecutor for MusicCommandExecutor {
       Err(format!("Unknown music command: {}", command.target))
     };
 
-    let executionTime = startTime.elapsed().as_millis() as u64;
+    let execution_time = start_time.elapsed().as_millis() as u64;
 
     match result {
       Ok(_) => Ok(CommandExecutionResult {
         success: true,
         message: format!("Music command executed: {}", command.name),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
       Err(e) => Ok(CommandExecutionResult {
         success: false,
         message: format!("Music command failed: {}", e),
         command_id: command.id.clone(),
-        execution_time_ms: executionTime,
+        execution_time_ms: execution_time,
       }),
     }
   }

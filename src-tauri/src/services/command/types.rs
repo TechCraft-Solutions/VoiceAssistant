@@ -27,13 +27,13 @@ pub trait CommandExecutor: Send + Sync {
 #[async_trait]
 pub trait CommandRepository: Send + Sync {
   async fn load_commands(&self) -> Result<Vec<Command>, String>;
-  async fn saveCommands(&self, commands: &[Command]) -> Result<(), String>;
+  async fn save_commands(&self, commands: &[Command]) -> Result<(), String>;
 }
 
 #[async_trait]
 pub trait CommandValidator: Send + Sync {
   async fn validate_command(&self, command: &Command) -> Result<(), Vec<String>>;
-  async fn validateTriggerPhrase(&self, phrase: &TriggerPhrase) -> Result<(), String>;
+  async fn validate_trigger_phrase(&self, phrase: &TriggerPhrase) -> Result<(), String>;
 }
 
 pub struct CommandExecutionContext {

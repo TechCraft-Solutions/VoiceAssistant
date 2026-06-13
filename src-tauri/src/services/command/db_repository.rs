@@ -4,7 +4,6 @@ use crate::entities::command_entity::CommandEntity;
 use crate::models::command::Command;
 use crate::services::base_crud_service::BaseCrudService;
 
-use super::presets::getProgrammaticCommands;
 use super::types::CommandRepository;
 
 pub struct DbCommandRepository {
@@ -16,7 +15,7 @@ impl CommandRepository for DbCommandRepository {
   async fn load_commands(&self) -> Result<Vec<Command>, String> {
     let entities = self.base_crud_service.get_commands().await?;
 
-    let mut commands: Vec<Command> = entities
+    let commands: Vec<Command> = entities
       .into_iter()
       .map(|e| Command {
         id: e.id.unwrap_or_default(),
@@ -40,18 +39,10 @@ impl CommandRepository for DbCommandRepository {
       })
       .collect();
 
-    let programmatic_commands = getProgrammaticCommands();
-    for progCmd in &programmatic_commands {
-      let exists = commands.iter().any(|c| c.id == progCmd.id);
-      if !exists {
-        commands.push(progCmd.clone());
-      }
-    }
-
     Ok(commands)
   }
 
-  async fn saveCommands(&self, commands: &[Command]) -> Result<(), String> {
+  async fn save_commands(&self, commands: &[Command]) -> Result<(), String> {
     let entities: Vec<CommandEntity> = commands
       .iter()
       .map(|c| CommandEntity {

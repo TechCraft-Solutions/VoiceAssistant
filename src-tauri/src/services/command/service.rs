@@ -86,25 +86,25 @@ impl CommandService {
     Ok(())
   }
 
-  async fn executeCommandInternal(
+  async fn execute_command_internal(
     &self,
     command: &Command,
     context: &CommandExecutionContext,
-    logPrefix: &str,
+    log_prefix: &str,
   ) -> Option<CommandExecutionResult> {
     if let Some(executor) = self.executors.get(&command.command_type) {
       match executor.execute(command, &context.app_handle).await {
         Ok(result) => {
           self.logger.success(&format!(
             "Command Service: Successfully executed {}'{}', success: {}",
-            logPrefix, command.name, result.success
+            log_prefix, command.name, result.success
           ));
           Some(result)
         }
         Err(e) => {
           self.logger.error(&format!(
             "Command Service: Failed to execute {}'{}': {}",
-            logPrefix, command.name, e
+            log_prefix, command.name, e
           ));
           let common_helper = CommonHelper::new(self.logger.clone());
           common_helper.emit_user_error(
@@ -147,17 +147,17 @@ impl CommandService {
     }
   }
 
-  pub async fn executeSpecificCommand(
+  pub async fn execute_specific_command(
     &self,
     command: &Command,
     context: CommandExecutionContext,
   ) -> Option<CommandExecutionResult> {
     self
-      .executeCommandInternal(command, &context, "specific command ")
+      .execute_command_internal(command, &context, "specific command ")
       .await
   }
 
-  pub async fn executeMultipleCommands(
+  pub async fn execute_multiple_commands(
     &self,
     commands: &[Command],
     context: &CommandExecutionContext,
@@ -166,7 +166,7 @@ impl CommandService {
 
     for command in commands {
       if let Some(result) = self
-        .executeCommandInternal(command, context, "command ")
+        .execute_command_internal(command, context, "command ")
         .await
       {
         results.push(result);
@@ -236,7 +236,7 @@ impl CommandService {
     let mut commands = self.commands_cache.lock_result()?.clone();
     commands.push(command.clone());
 
-    if let Err(e) = self.repository.saveCommands(&commands).await {
+    if let Err(e) = self.repository.save_commands(&commands).await {
       self.logger.error(&format!(
         "Command Service: Failed to save commands after adding '{}': {}",
         command.name, e
@@ -254,7 +254,7 @@ impl CommandService {
       "CommandAdded",
       serde_json::json!({
         "command_id": command.id,
-        "commandName": command.name
+        "command_name": command.name
       }),
     );
 
@@ -280,7 +280,7 @@ impl CommandService {
       }
 
       commands[index] = updated_command.clone();
-      if let Err(e) = self.repository.saveCommands(&commands).await {
+      if let Err(e) = self.repository.save_commands(&commands).await {
         self.logger.error(&format!(
           "Command Service: Failed to save commands after updating '{}': {}",
           updated_command.name, e
@@ -319,20 +319,20 @@ impl CommandService {
     let mut commands = self.commands_cache.lock_result()?.clone();
 
     if let Some(index) = commands.iter().position(|c| c.id == command_id) {
-      let commandName = commands[index].name.clone();
+      let command_name = commands[index].name.clone();
       if commands[index].is_programmatic {
         self.logger.warn(&format!(
           "Command Service: Attempted to delete programmatic command '{}' with ID {}",
-          commandName, command_id
+          command_name, command_id
         ));
         return Err("Cannot delete programmatic commands".to_string());
       }
 
       commands.remove(index);
-      if let Err(e) = self.repository.saveCommands(&commands).await {
+      if let Err(e) = self.repository.save_commands(&commands).await {
         self.logger.error(&format!(
           "Command Service: Failed to save commands after deleting '{}': {}",
-          commandName, e
+          command_name, e
         ));
         return Err(e);
       }
@@ -340,7 +340,7 @@ impl CommandService {
 
       self.logger.success(&format!(
         "Command Service: Successfully deleted command '{}' with ID {}",
-        commandName, command_id
+        command_name, command_id
       ));
 
       let _ = self.app_handle.emit(
@@ -452,7 +452,7 @@ impl CommandService {
       commands.len()
     ));
 
-    if let Err(e) = self.repository.saveCommands(&commands).await {
+    if let Err(e) = self.repository.save_commands(&commands).await {
       self.logger.error(&format!(
         "Command Service: Failed to save all commands: {}",
         e
