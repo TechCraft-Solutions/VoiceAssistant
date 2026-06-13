@@ -89,7 +89,7 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
     }
   }
 
-  let mut app_windows: HashMap<String, Vec<(u32, String)>> = HashMap::new();
+  let mut app_windows: HashMap<String, Vec<WindowInfo>> = HashMap::new();
 
   for id in valid_windows {
     let title = get_window_title(id)
@@ -99,30 +99,31 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
       .await
       .unwrap_or_else(|_| "Application".to_string());
 
-    app_windows.entry(app_name).or_default().push((id, title));
+    app_windows
+      .entry(app_name.clone())
+      .or_default()
+      .push(WindowInfo {
+        id,
+        pid: None,
+        title,
+        app_name,
+      });
   }
 
-  let mut final_window_ids = Vec::new();
+  let mut final_windows = Vec::new();
   for (_app, windows) in app_windows {
-    if let Some(best_id) = select_best_window(windows) {
-      final_window_ids.push(best_id);
+    if let Some(best) = select_best_window(windows) {
+      final_windows.push(best);
     }
   }
 
-  for id in final_window_ids {
-    let title = get_window_title(id)
-      .await
-      .unwrap_or_else(|_| format!("Window {}", id));
-    let app_name = get_app_class_linux(id)
-      .await
-      .unwrap_or_else(|_| "Application".to_string());
-    let pid = crate::helpers::window::x11::get_window_pid(id).await;
-
+  for best in final_windows {
+    let pid = crate::helpers::window::x11::get_window_pid(best.id).await;
     windows.push(WindowInfo {
-      id,
+      id: best.id,
       pid,
-      title,
-      app_name,
+      title: best.title,
+      app_name: best.app_name,
     });
   }
 

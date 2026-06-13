@@ -16,10 +16,10 @@ impl PhraseMatcher {
       return false;
     }
 
-    if let Some(placeholderPos) = phrase.find("${message}") {
-      let prefix = &phrase[..placeholderPos];
+    if let Some(placeholder_pos) = phrase.find("${message}") {
+      let prefix = &phrase[..placeholder_pos];
       if prefix.is_empty() {
-        let result = voice_lower.len() > placeholderPos;
+        let result = voice_lower.len() > placeholder_pos;
         logger.debug(&format!(
           "PhraseMatcher: Empty prefix match result: {}",
           result
@@ -27,8 +27,8 @@ impl PhraseMatcher {
         return result;
       }
 
-      let prefixLower = prefix.to_lowercase();
-      let result = voice_lower.starts_with(&prefixLower) && voice_lower.len() > prefixLower.len();
+      let prefix_lower = prefix.to_lowercase();
+      let result = voice_lower.starts_with(&prefix_lower) && voice_lower.len() > prefix_lower.len();
       logger.debug(&format!("PhraseMatcher: Prefix match result: {}", result));
       result
     } else {
@@ -52,12 +52,12 @@ impl PhraseMatcher {
       "PhraseMatcher: Extracting message from phrase '{}'",
       phrase
     ));
-    if let Some(placeholderPos) = phrase.find("${message}") {
-      let prefix = &phrase[..placeholderPos];
-      let prefixLower = prefix.to_lowercase();
+    if let Some(placeholder_pos) = phrase.find("${message}") {
+      let prefix = &phrase[..placeholder_pos];
+      let prefix_lower = prefix.to_lowercase();
 
-      if voice_lower.starts_with(&prefixLower) && voice_lower.len() > prefixLower.len() {
-        let message = voice_lower[prefixLower.len()..].to_string();
+      if voice_lower.starts_with(&prefix_lower) && voice_lower.len() > prefix_lower.len() {
+        let message = voice_lower[prefix_lower.len()..].to_string();
         logger.debug(&format!("PhraseMatcher: Extracted message '{}'", message));
         return Some(message);
       }

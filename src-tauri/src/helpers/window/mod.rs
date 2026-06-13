@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::process::Command;
 
 pub use detection::{
-  detectDesktopEnvironment, detectDisplayServer, detectPlatform, DesktopEnvironment, DisplayServer,
-  Platform,
+  detect_desktop_environment, detect_display_server, detect_platform, DesktopEnvironment,
+  DisplayServer, Platform,
 };
 
 pub mod detection;
@@ -28,22 +28,7 @@ fn window_score(title: &str) -> i32 {
   }
 }
 
-pub fn select_best_window<T: AsRef<str>>(windows: Vec<(u32, T)>) -> Option<u32> {
-  if windows.is_empty() {
-    return None;
-  }
-
-  windows
-    .into_iter()
-    .map(|(id, title)| {
-      let title = title.as_ref();
-      (id, window_score(title))
-    })
-    .max_by_key(|&(_, score)| score)
-    .map(|(id, _)| id)
-}
-
-pub fn select_best_window_info(windows: Vec<WindowInfo>) -> Option<WindowInfo> {
+pub fn select_best_window(windows: Vec<WindowInfo>) -> Option<WindowInfo> {
   if windows.is_empty() {
     return None;
   }
@@ -79,7 +64,7 @@ pub fn deduplicate_windows(windows: Vec<WindowInfo>) -> Result<Vec<WindowInfo>, 
 
   let mut result = Vec::new();
   for (_app, app_wins) in app_windows {
-    if let Some(best) = select_best_window_info(app_wins) {
+    if let Some(best) = select_best_window(app_wins) {
       result.push(best);
     }
   }
@@ -167,8 +152,8 @@ impl WindowHelper {
   }
 
   async fn list_windows_linux() -> Result<Vec<WindowInfo>, String> {
-    let display_server = detectDisplayServer();
-    let desktop_env = detectDesktopEnvironment();
+    let display_server = detect_display_server();
+    let desktop_env = detect_desktop_environment();
 
     match (display_server, desktop_env) {
       (DisplayServer::X11, DesktopEnvironment::Gnome) => x11::list_windows_x11_with_wmctrl().await,

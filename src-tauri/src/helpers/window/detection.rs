@@ -22,7 +22,7 @@ pub enum Platform {
   Linux,
 }
 
-pub fn detectDisplayServer() -> DisplayServer {
+pub fn detect_display_server() -> DisplayServer {
   if env::var("WAYLAND_DISPLAY").is_ok()
     || env::var("XDG_SESSION_TYPE").unwrap_or_default() == "wayland"
   {
@@ -32,7 +32,7 @@ pub fn detectDisplayServer() -> DisplayServer {
   }
 }
 
-pub fn detectDesktopEnvironment() -> DesktopEnvironment {
+pub fn detect_desktop_environment() -> DesktopEnvironment {
   let desktop = env::var("XDG_CURRENT_DESKTOP")
     .unwrap_or_default()
     .to_lowercase();
@@ -49,7 +49,7 @@ pub fn detectDesktopEnvironment() -> DesktopEnvironment {
   }
 }
 
-pub fn detectPlatform() -> Platform {
+pub fn detect_platform() -> Platform {
   if cfg!(target_os = "windows") {
     Platform::Windows
   } else if cfg!(target_os = "macos") {

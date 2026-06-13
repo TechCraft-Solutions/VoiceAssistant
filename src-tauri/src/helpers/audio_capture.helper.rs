@@ -1,4 +1,3 @@
-/* sys lib */
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{SampleFormat, StreamConfig};
 use std::sync::{
@@ -7,7 +6,6 @@ use std::sync::{
 };
 use tokio::sync::mpsc;
 
-/* helpers */
 use crate::helpers::{audio_loopback::AudioLoopbackCapture, audio_utils, debug_logger::Logger};
 
 #[derive(Debug, Clone)]
@@ -19,13 +17,13 @@ pub enum AudioCaptureMode {
 
 #[derive(Debug)]
 pub struct AudioCaptureResult {
-  pub microphoneData: Option<Vec<i16>>,
-  pub applicationData: Option<Vec<i16>>,
+  pub microphone_data: Option<Vec<i16>>,
+  pub application_data: Option<Vec<i16>>,
 }
 
 pub struct AudioCaptureHelper {
-  microphoneStream: Option<cpal::Stream>,
-  applicationCapture: Option<crate::helpers::audio_loopback::AudioLoopbackCapture>,
+  microphone_stream: Option<cpal::Stream>,
+  application_capture: Option<crate::helpers::audio_loopback::AudioLoopbackCapture>,
   listening: Arc<AtomicBool>,
   logger: Logger,
 }
@@ -33,22 +31,22 @@ pub struct AudioCaptureHelper {
 impl AudioCaptureHelper {
   pub fn new(logger: Logger) -> Self {
     Self {
-      microphoneStream: None,
-      applicationCapture: None,
+      microphone_stream: None,
+      application_capture: None,
       listening: Arc::new(AtomicBool::new(false)),
       logger,
     }
   }
 
-  pub async fn startCapture(
+  pub async fn start_capture(
     &mut self,
     mode: AudioCaptureMode,
-    audioTx: mpsc::UnboundedSender<AudioCaptureResult>,
-    targetDevice: Option<String>,
+    audio_tx: mpsc::UnboundedSender<AudioCaptureResult>,
+    target_device: Option<String>,
   ) -> Result<(), String> {
     self.logger.debug(&format!(
       "Starting audio capture with mode: {:?}, target device: {:?}",
-      mode, targetDevice
+      mode, target_device
     ));
 
     self.listening.store(true, Ordering::SeqCst);
@@ -60,10 +58,10 @@ impl AudioCaptureHelper {
     }
 
     let host = cpal::default_host();
-    let availableHosts = cpal::available_hosts();
+    let available_hosts = cpal::available_hosts();
     self
       .logger
-      .debug(&format!("Available CPAL hosts: {:?}", availableHosts));
+      .debug(&format!("Available CPAL hosts: {:?}", available_hosts));
     self.logger.debug(&format!("Using host: {:?}", host.id()));
 
     if matches!(
@@ -71,7 +69,7 @@ impl AudioCaptureHelper {
       AudioCaptureMode::MicrophoneOnly | AudioCaptureMode::MicrophoneAndApplication
     ) {
       self
-        .startMicrophoneCapture(&host, &audioTx, targetDevice)
+        .start_microphone_capture(&host, &audio_tx, target_device)
         .await?;
     }
 
@@ -79,7 +77,9 @@ impl AudioCaptureHelper {
       mode,
       AudioCaptureMode::ApplicationOnly | AudioCaptureMode::MicrophoneAndApplication
     ) {
-      self.startApplicationCapture(&host, &audioTx, None).await?;
+      self
+        .start_application_capture(&host, &audio_tx, None)
+        .await?;
     }
 
     self.logger.debug("Audio capture started successfully");
@@ -87,63 +87,63 @@ impl AudioCaptureHelper {
     Ok(())
   }
 
-  pub fn stopCapture(&mut self) {
+  pub fn stop_capture(&mut self) {
     self.logger.debug("Stopping audio capture");
 
     self.listening.store(false, Ordering::SeqCst);
 
-    if let Some(stream) = &self.microphoneStream {
+    if let Some(stream) = &self.microphone_stream {
       let _ = stream.pause();
     }
 
-    if let Some(capture) = &self.applicationCapture {
-      capture.stopListening();
-      capture.cleanupModules();
+    if let Some(capture) = &self.application_capture {
+      capture.stop_listening();
+      capture.cleanup_modules();
     }
 
-    self.microphoneStream = None;
-    self.applicationCapture = None;
+    self.microphone_stream = None;
+    self.application_capture = None;
 
     self.logger.debug("Audio capture stopped");
   }
 
-  pub fn isCapturing(&self) -> bool {
+  pub fn is_capturing(&self) -> bool {
     self.listening.load(Ordering::SeqCst)
   }
 
-  async fn startMicrophoneCapture(
+  async fn start_microphone_capture(
     &mut self,
     host: &cpal::Host,
-    audioTx: &mpsc::UnboundedSender<AudioCaptureResult>,
-    targetDevice_name: Option<String>,
+    audio_tx: &mpsc::UnboundedSender<AudioCaptureResult>,
+    target_device_name: Option<String>,
   ) -> Result<(), String> {
     self.logger.debug("Starting microphone capture");
 
-    let mut inputDevices = Vec::new();
+    let mut input_devices = Vec::new();
     for host_id in cpal::available_hosts() {
       if let Ok(host) = cpal::host_from_id(host_id) {
         if let Ok(devices) = host.input_devices() {
           for device in devices {
-            inputDevices.push(device);
+            input_devices.push(device);
           }
         }
       }
     }
 
-    let mut listDevice: String = "".to_string();
-    listDevice += &format!("Found {} input devices: ", inputDevices.len());
+    let mut list_device: String = "".to_string();
+    list_device += &format!("Found {} input devices: ", input_devices.len());
 
-    for (i, device) in inputDevices.iter().enumerate() {
+    for (i, device) in input_devices.iter().enumerate() {
       if let Ok(name) = device.description().map(|d| d.name().to_string()) {
-        listDevice += &format!("{}) {} ", i, name);
+        list_device += &format!("{}) {} ", i, name);
       }
     }
 
-    self.logger.debug(&listDevice.to_string());
+    self.logger.debug(&list_device.to_string());
 
-    let device = if let Some(name) = targetDevice_name {
+    let device = if let Some(name) = target_device_name {
       let mut found = None;
-      for d in inputDevices {
+      for d in input_devices {
         if let Ok(d_name) = d.description().map(|d| d.name().to_string()) {
           if d_name.contains(&name) {
             found = Some(d);
@@ -158,21 +158,21 @@ impl AudioCaptureHelper {
         .ok_or("No default input device found")?
     };
 
-    let deviceName = device
+    let device_name = device
       .description()
       .map(|d| d.name().to_string())
       .unwrap_or_else(|_| "Unknown Device".to_string());
 
     self
       .logger
-      .debug(&format!("Using microphone device: {}", deviceName));
+      .debug(&format!("Using microphone device: {}", device_name));
 
-    let _supportedConfigs: Vec<_> = device
+    let _supported_configs: Vec<_> = device
       .supported_input_configs()
       .map_err(|e| format!("Error querying audio configs: {}", e))?
       .collect();
 
-    let (supportedConfig, actualSampleRate) = {
+    let (supported_config, actual_sample_rate) = {
       const PREFERRED_SAMPLE_RATES: [u32; 6] = [16000, 44100, 48000, 8000, 22050, 32000];
 
       let audio_config = audio_utils::select_preferred_audio_config(
@@ -196,30 +196,30 @@ impl AudioCaptureHelper {
 
     self.logger.debug(&format!(
       "Selected audio config: {}Hz, {} channels, {:?}",
-      actualSampleRate,
-      supportedConfig.channels(),
-      supportedConfig.sample_format()
+      actual_sample_rate,
+      supported_config.channels(),
+      supported_config.sample_format()
     ));
 
-    let audioConfig = StreamConfig {
-      channels: supportedConfig.channels(),
-      sample_rate: actualSampleRate,
+    let audio_config = StreamConfig {
+      channels: supported_config.channels(),
+      sample_rate: actual_sample_rate,
       buffer_size: cpal::BufferSize::Default,
     };
 
-    let (micTx, mut micRx) = mpsc::unbounded_channel::<Vec<i16>>();
+    let (mic_tx, mut mic_rx) = mpsc::unbounded_channel::<Vec<i16>>();
     let listening = self.listening.clone();
-    let audioTx = audioTx.clone();
+    let audio_tx = audio_tx.clone();
 
     tokio::spawn(async move {
       while listening.load(Ordering::SeqCst) {
-        if let Ok(audioChunk) = micRx.try_recv() {
+        if let Ok(audio_chunk) = mic_rx.try_recv() {
           let result = AudioCaptureResult {
-            microphoneData: Some(audioChunk),
-            applicationData: None,
+            microphone_data: Some(audio_chunk),
+            application_data: None,
           };
 
-          if audioTx.send(result).is_err() {
+          if audio_tx.send(result).is_err() {
             break;
           }
         }
@@ -227,18 +227,18 @@ impl AudioCaptureHelper {
       }
     });
 
-    let stream = match supportedConfig.sample_format() {
+    let stream = match supported_config.sample_format() {
       SampleFormat::I16 => {
-        let micTxClone = micTx.clone();
+        let mic_tx_clone = mic_tx.clone();
         let listening = self.listening.clone();
 
         device
           .build_input_stream(
-            &audioConfig,
+            &audio_config,
             move |data: &[i16], _: &cpal::InputCallbackInfo| {
               if listening.load(Ordering::SeqCst) {
-                let audioData = data.to_vec();
-                micTxClone.send(audioData).ok();
+                let audio_data = data.to_vec();
+                mic_tx_clone.send(audio_data).ok();
               }
             },
             {
@@ -252,19 +252,19 @@ impl AudioCaptureHelper {
           .map_err(|e| format!("Failed to build I16 microphone stream: {}", e))?
       }
       SampleFormat::F32 => {
-        let micTxClone = micTx.clone();
+        let mic_tx_clone = mic_tx.clone();
         let listening = self.listening.clone();
 
         device
           .build_input_stream(
-            &audioConfig,
+            &audio_config,
             move |data: &[f32], _: &cpal::InputCallbackInfo| {
               if listening.load(Ordering::SeqCst) {
-                let audioData: Vec<i16> = data
+                let audio_data: Vec<i16> = data
                   .iter()
                   .map(|&s| (s * i16::MAX as f32).clamp(i16::MIN as f32, i16::MAX as f32) as i16)
                   .collect();
-                micTxClone.send(audioData).ok();
+                mic_tx_clone.send(audio_data).ok();
               }
             },
             {
@@ -278,16 +278,17 @@ impl AudioCaptureHelper {
           .map_err(|e| format!("Failed to build F32 microphone stream: {}", e))?
       }
       SampleFormat::U16 => {
-        let micTxClone = micTx.clone();
+        let mic_tx_clone = mic_tx.clone();
         let listening = self.listening.clone();
 
         device
           .build_input_stream(
-            &audioConfig,
+            &audio_config,
             move |data: &[u16], _: &cpal::InputCallbackInfo| {
               if listening.load(Ordering::SeqCst) {
-                let audioData: Vec<i16> = data.iter().map(|&s| (s as i32 - 32768) as i16).collect();
-                micTxClone.send(audioData).ok();
+                let audio_data: Vec<i16> =
+                  data.iter().map(|&s| (s as i32 - 32768) as i16).collect();
+                mic_tx_clone.send(audio_data).ok();
               }
             },
             {
@@ -307,36 +308,36 @@ impl AudioCaptureHelper {
       .play()
       .map_err(|e| format!("Failed to start microphone stream: {}", e))?;
 
-    self.microphoneStream = Some(stream);
+    self.microphone_stream = Some(stream);
     self.logger.debug("Microphone capture started successfully");
 
     Ok(())
   }
 
-  async fn startApplicationCapture(
+  async fn start_application_capture(
     &mut self,
     host: &cpal::Host,
-    audioTx: &mpsc::UnboundedSender<AudioCaptureResult>,
-    _appWhitelist: Option<Vec<String>>,
+    audio_tx: &mpsc::UnboundedSender<AudioCaptureResult>,
+    _app_whitelist: Option<Vec<String>>,
   ) -> Result<(), String> {
     self
       .logger
       .debug("AudioCaptureHelper: Capturing all system audio");
     self.logger.debug("Starting system-wide audio capture");
 
-    let (appTx, mut appRx) = mpsc::unbounded_channel::<Vec<i16>>();
+    let (app_tx, mut app_rx) = mpsc::unbounded_channel::<Vec<i16>>();
     let listening = self.listening.clone();
-    let audioTx = audioTx.clone();
+    let audio_tx = audio_tx.clone();
 
     tokio::spawn(async move {
       while listening.load(Ordering::SeqCst) {
-        if let Ok(audioChunk) = appRx.try_recv() {
+        if let Ok(audio_chunk) = app_rx.try_recv() {
           let result = AudioCaptureResult {
-            microphoneData: None,
-            applicationData: Some(audioChunk),
+            microphone_data: None,
+            application_data: Some(audio_chunk),
           };
 
-          if audioTx.send(result).is_err() {
+          if audio_tx.send(result).is_err() {
             break;
           }
         }
@@ -344,11 +345,11 @@ impl AudioCaptureHelper {
       }
     });
 
-    let mut loopbackCapture = AudioLoopbackCapture::new(self.logger.clone())?;
-    loopbackCapture.setListeningFlag(self.listening.clone());
-    loopbackCapture.startCaptureWithHost(host, appTx)?;
+    let mut loopback_capture = AudioLoopbackCapture::new(self.logger.clone())?;
+    loopback_capture.set_listening_flag(self.listening.clone());
+    loopback_capture.start_capture_with_host(host, app_tx)?;
 
-    self.applicationCapture = Some(loopbackCapture);
+    self.application_capture = Some(loopback_capture);
     self
       .logger
       .debug("System-wide audio capture started successfully");

@@ -1,8 +1,9 @@
-/* sys lib */
-use serde::{Deserialize, Serialize};
 use std::env;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::Arc;
+
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 
 /* models */
@@ -21,10 +22,11 @@ pub struct EnhancedLogEntry {
 
 #[derive(Clone)]
 pub struct Logger {
-  pub app_handle: AppHandle,
+  pub app_handle: Arc<AppHandle>,
 }
 
 impl Logger {
+  #[allow(dead_code)]
   const MAX_LOG_SIZE: u64 = 5 * 1024 * 1024;
 
   pub fn new(app_handle: AppHandle) -> Self {
@@ -34,7 +36,9 @@ impl Logger {
     } else {
       dotenv::dotenv().ok();
     }
-    Self { app_handle }
+    Self {
+      app_handle: Arc::new(app_handle),
+    }
   }
 
   fn is_enabled(&self) -> bool {

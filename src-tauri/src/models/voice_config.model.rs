@@ -131,16 +131,16 @@ impl VoiceConfig {
 
     Model::new(&path)
       .map(|model| {
-        let modelArc = Arc::new(model);
+        let model_arc = Arc::new(model);
         let mut cache = match MODEL_CACHE
           .get_or_init(|| Mutex::new(HashMap::new()))
           .lock_result()
         {
           Ok(guard) => guard,
-          Err(_) => return modelArc,
+          Err(_) => return model_arc,
         };
-        cache.insert(key, Arc::clone(&modelArc));
-        modelArc
+        cache.insert(key, Arc::clone(&model_arc));
+        model_arc
       })
       .ok_or(format!("Failed to load vosk model from {}", path))
   }
