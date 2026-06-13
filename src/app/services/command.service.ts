@@ -52,7 +52,7 @@ export class CommandService {
     try {
       await this.unifiedStorage.saveCommands(commands);
     } catch (error) {
-      console.error("Error saving commands:", error);
+      this.logger.error("Error saving commands:", "CommandService", { error });
       throw new CommandError(`Error saving commands: ${error}`, "SAVE_ERROR");
     }
   }

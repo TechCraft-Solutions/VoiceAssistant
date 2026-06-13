@@ -1,6 +1,5 @@
 import { Injectable, inject } from "@angular/core";
-import { Observable, from, of, throwError } from "rxjs";
-import { catchError, tap, map } from "rxjs/operators";
+
 import { invoke } from "@tauri-apps/api/core";
 import { SettingsStore } from "@stores/settings.store";
 import { CommandStore } from "@stores/command.store";

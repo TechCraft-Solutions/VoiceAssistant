@@ -34,7 +34,7 @@ export class ThemeService {
     return this._currentTheme();
   }
 
-  getThemeObservable() {
+  getThemeSignal() {
     return this._currentTheme.asReadonly();
   }
 

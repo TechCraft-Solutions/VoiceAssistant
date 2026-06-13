@@ -1,7 +1,7 @@
 import { Injectable, inject } from "@angular/core";
 import { ProviderRegistry } from "../../providers/registry.service";
 import { UnifiedStorageService } from "../core/unified-storage.service";
-import { invoke } from "@tauri-apps/api/core";
+import { TauriApiService } from "@app/api/tauri-api.service";
 import { AIOptions } from "../../providers/types";
 import { WindowInfo } from "../../models/app-selector.model";
 import { Response } from "../../models/generated/response.model";
@@ -13,7 +13,8 @@ export class VlmService {
 
   constructor(
     private providerRegistry: ProviderRegistry,
-    private unifiedStorage: UnifiedStorageService
+    private unifiedStorage: UnifiedStorageService,
+    private tauriApi: TauriApiService
   ) {
     this.logger.debug("VlmService: Initialized", "VlmService");
   }
@@ -43,9 +44,9 @@ export class VlmService {
   async listWindows(): Promise<{ status: string; data: WindowInfo[]; message?: string }> {
     try {
       const response =
-        await invoke<Response<Array<{ id: number; title: string; app_name: string }>>>(
-          "list_windows"
-        );
+        await this.tauriApi.invoke<
+          Response<Array<{ id: number; title: string; app_name: string }>>
+        >("list_windows");
       const windows: WindowInfo[] = response.data.map((w) => ({
         id: w.id,
         pid: null,
@@ -69,7 +70,7 @@ export class VlmService {
   async startVlmRecognition(windowId: number | null, mode: string): Promise<void> {
     try {
       this.logger.debug("Starting VLM recognition", "VlmService", { windowId, mode });
-      await invoke("start_vlm_recognition", { windowId, mode });
+      await this.tauriApi.invoke("start_vlm_recognition", { windowId, mode });
     } catch (error) {
       this.logger.error("Start VLM recognition failed", "VlmService", { error });
       throw error;
@@ -79,7 +80,7 @@ export class VlmService {
   async stopVlmRecognition(): Promise<void> {
     try {
       this.logger.debug("Stopping VLM recognition", "VlmService");
-      await invoke("stop_vlm_recognition");
+      await this.tauriApi.invoke("stop_vlm_recognition");
     } catch (error) {
       this.logger.error("Stop VLM recognition failed", "VlmService", { error });
       throw error;

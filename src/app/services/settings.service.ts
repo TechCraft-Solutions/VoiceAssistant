@@ -1,10 +1,10 @@
 /* sys lib */
 import { Injectable } from "@angular/core";
-import { invoke } from "@tauri-apps/api/core";
 
 /* services */
 import { BaseService } from "@services/base.service";
 import { UnifiedStorageService } from "./core/unified-storage.service";
+import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* models */
 import { Response } from "@models/generated/response.model";
@@ -16,7 +16,10 @@ import { listen } from "@tauri-apps/api/event";
   providedIn: "root",
 })
 export class SettingsService extends BaseService {
-  constructor(private unifiedStorage: UnifiedStorageService) {
+  constructor(
+    private unifiedStorage: UnifiedStorageService,
+    private tauriApi: TauriApiService
+  ) {
     super();
     this.logger.debug("SettingsService: Initialized", "SettingsService");
   }
@@ -55,7 +58,7 @@ export class SettingsService extends BaseService {
 
   async getOllamaAvailableModels(): Promise<string[]> {
     try {
-      const models: string[] = await invoke("get_ollama_available_models");
+      const models: string[] = await this.tauriApi.invoke("get_ollama_available_models");
       return models;
     } catch (error) {
       this.logger.error("Error fetching Ollama models:", "SettingsService", error);
@@ -65,7 +68,7 @@ export class SettingsService extends BaseService {
 
   async getTauriSttInputDevices(): Promise<string[]> {
     try {
-      const devices: string[] = await invoke("get_input_devices");
+      const devices: string[] = await this.tauriApi.invoke("get_input_devices");
       return devices;
     } catch (error) {
       this.logger.error("Error fetching Tauri STT input devices:", "SettingsService", error);
@@ -75,7 +78,8 @@ export class SettingsService extends BaseService {
 
   async getVoskModelStatus(): Promise<{ english: string; russian: string }> {
     try {
-      const status: { english: string; russian: string } = await invoke("get_vosk_model_status");
+      const status: { english: string; russian: string } =
+        await this.tauriApi.invoke("get_vosk_model_status");
       return status;
     } catch (error) {
       this.logger.error("Error fetching Vosk model status:", "SettingsService", error);
@@ -89,7 +93,7 @@ export class SettingsService extends BaseService {
     onProgress?: (progress: number) => void
   ): Promise<void> {
     try {
-      await invoke("download_vosk_model", { language, targetPath });
+      await this.tauriApi.invoke("download_vosk_model", { language, targetPath });
     } catch (error) {
       this.logger.error("Error downloading Vosk model:", "SettingsService", error);
       throw error;
@@ -98,7 +102,10 @@ export class SettingsService extends BaseService {
 
   async validateModelPath(language: string, path: string): Promise<boolean> {
     try {
-      const isValid: boolean = await invoke("validate_model_path", { language, path });
+      const isValid: boolean = await this.tauriApi.invoke("validate_model_path", {
+        language,
+        path,
+      });
       return isValid;
     } catch (error) {
       this.logger.error("Error validating model path:", "SettingsService", error);
@@ -108,7 +115,7 @@ export class SettingsService extends BaseService {
 
   async listDirectory(path: string, filterExtension?: string): Promise<string[]> {
     try {
-      const response = await invoke<Response<string[]>>("list_directory", {
+      const response = await this.tauriApi.invoke<Response<string[]>>("list_directory", {
         path,
         filterExtension,
       });
@@ -125,7 +132,7 @@ export class SettingsService extends BaseService {
 
   async getDefaultSttModelPath(): Promise<string> {
     try {
-      const response = await invoke<Response<string>>("get_default_stt_model_path");
+      const response = await this.tauriApi.invoke<Response<string>>("get_default_stt_model_path");
       if (response.status === "success" && response.data) {
         return response.data;
       }
@@ -139,7 +146,7 @@ export class SettingsService extends BaseService {
 
   async getDefaultTtsModelPath(): Promise<string> {
     try {
-      const response = await invoke<Response<string>>("get_default_tts_model_path");
+      const response = await this.tauriApi.invoke<Response<string>>("get_default_tts_model_path");
       if (response.status === "success" && response.data) {
         return response.data;
       }
@@ -153,7 +160,9 @@ export class SettingsService extends BaseService {
 
   async openFolderDialog(defaultPath?: string): Promise<string | null> {
     try {
-      const selected: string | null = await invoke("open_folder_dialog", { defaultPath });
+      const selected: string | null = await this.tauriApi.invoke("open_folder_dialog", {
+        defaultPath,
+      });
       return selected;
     } catch (error) {
       this.logger.error("Error opening folder dialog:", "SettingsService", error);
@@ -163,7 +172,9 @@ export class SettingsService extends BaseService {
 
   async openFileDialog(defaultPath?: string): Promise<string | null> {
     try {
-      const selected: string | null = await invoke("open_file_dialog", { defaultPath });
+      const selected: string | null = await this.tauriApi.invoke("open_file_dialog", {
+        defaultPath,
+      });
       return selected;
     } catch (error) {
       this.logger.error("Error opening file dialog:", "SettingsService", error);

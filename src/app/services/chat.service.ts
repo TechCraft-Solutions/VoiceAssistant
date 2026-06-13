@@ -1,5 +1,5 @@
 /* sys lib */
-import { Injectable, inject } from "@angular/core";
+import { Injectable, inject, signal } from "@angular/core";
 
 /* models */
 import { listen } from "@tauri-apps/api/event";
@@ -13,10 +13,10 @@ export class ChatService {
   private logger = inject(LoggingService);
   private unifiedStorage = inject(UnifiedStorageService);
 
-  messages$;
+  readonly messages = signal<ChatMessage[]>([]);
 
   constructor() {
-    this.messages$ = this.unifiedStorage.chatMessages;
+    this.messages = this.unifiedStorage.chatMessages;
   }
 
   async init() {

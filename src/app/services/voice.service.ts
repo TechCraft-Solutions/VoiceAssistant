@@ -1,10 +1,10 @@
 /* sys lib */
 import { Injectable, signal } from "@angular/core";
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
 /* services */
 import { BaseService } from "@services/base.service";
+import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* models */
 import { Response } from "@models/generated/response.model";
@@ -17,7 +17,7 @@ export class VoiceService extends BaseService {
   private readonly _isListening = signal(false);
   readonly isListening = this._isListening.asReadonly();
 
-  constructor() {
+  constructor(private tauriApi: TauriApiService) {
     super();
     this.logger.debug("VoiceService: Initialized", "VoiceService");
     this.setupListener();
@@ -33,7 +33,7 @@ export class VoiceService extends BaseService {
     listenToAppAudio: boolean;
   }): Promise<Response> {
     try {
-      const response: Response = await invoke("start_voice_recognition", invokeArgs);
+      const response: Response = await this.tauriApi.invoke("start_voice_recognition", invokeArgs);
       if (response.status === "success") {
         this._isListening.set(true);
       }
@@ -50,7 +50,7 @@ export class VoiceService extends BaseService {
 
   async startApplicationOnlyRecognition(): Promise<Response> {
     try {
-      const response: Response = await invoke("start_application_only_recognition");
+      const response: Response = await this.tauriApi.invoke("start_application_only_recognition");
       if (response.status === "success") {
         this._isListening.set(true);
       }
@@ -69,7 +69,7 @@ export class VoiceService extends BaseService {
 
   async stopVoiceRecognition(): Promise<Response> {
     try {
-      const response: Response = await invoke("stop_voice_recognition");
+      const response: Response = await this.tauriApi.invoke("stop_voice_recognition");
       if (response.status === "success") {
         this._isListening.set(false);
       }
@@ -83,7 +83,7 @@ export class VoiceService extends BaseService {
   async loadSettings(): Promise<SettingsModel> {
     try {
       const response: { status: string; message?: string; data: SettingsModel } =
-        await invoke("load_settings");
+        await this.tauriApi.invoke("load_settings");
       if (response.status === "success") {
         return response.data;
       }
@@ -96,7 +96,7 @@ export class VoiceService extends BaseService {
 
   async saveSettings(settings: SettingsModel): Promise<Response<void>> {
     try {
-      const response: Response = await invoke("save_settings", { settings });
+      const response: Response = await this.tauriApi.invoke("save_settings", { settings });
       return response;
     } catch (error) {
       this.logger.error("Failed to save settings", "VoiceService", { error });

@@ -1,4 +1,5 @@
 import { Observable } from "rxjs";
+import { LoggingService } from "@app/services/logging.service";
 
 export interface StreamingOptions {
   endpoint: string;
@@ -9,11 +10,14 @@ export interface StreamingOptions {
   dataPrefix?: string;
 }
 
-function getNestedValue(obj: any, path: string): any {
+function getNestedValue(obj: object, path: string): unknown {
   return path.split(".").reduce((acc, part) => acc?.[part], obj);
 }
 
-export function createStreamingObservable(options: StreamingOptions): Observable<string> {
+export function createStreamingObservable(
+  options: StreamingOptions,
+  loggingService?: LoggingService
+): Observable<string> {
   const {
     endpoint,
     headers,
@@ -58,7 +62,9 @@ export function createStreamingObservable(options: StreamingOptions): Observable
                       subscriber.next(content);
                     }
                   } catch (e) {
-                    console.warn("[Streaming] Parse error:", e);
+                    loggingService?.warn("[Streaming] Parse error", "StreamingService", {
+                      error: e,
+                    });
                   }
                 }
               }

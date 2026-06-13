@@ -170,7 +170,7 @@ export class JsonDbService {
     await this.ensureConfig("commands", DEFAULT_CONFIGS.commands);
   }
 
-  private async ensureConfig(key: keyof ConfigFiles, defaultData: any): Promise<void> {
+  private async ensureConfig(key: keyof ConfigFiles, defaultData: object): Promise<void> {
     const filePath = await this.getFilePath(key);
     const fileExists = await exists(filePath);
 

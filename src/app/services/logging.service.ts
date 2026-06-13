@@ -1,8 +1,8 @@
 import { Injectable, signal, computed, inject } from "@angular/core";
-import { invoke } from "@tauri-apps/api/core";
 import { v4 as uuidv4 } from "uuid";
 import { environment } from "../../environments/environment";
 import { MAX_LOG_ENTRIES } from "../utils/constants";
+import { TauriApiService } from "@app/api/tauri-api.service";
 
 export type LogLevel = "debug" | "info" | "warn" | "error" | "success" | "off";
 export type LogCategory = "api" | "service" | "component" | "system" | "rust";
@@ -41,6 +41,8 @@ export interface OperationLog {
 
 @Injectable({ providedIn: "root" })
 export class LoggingService {
+  private tauriApi = inject(TauriApiService);
+
   private readonly _levels = signal<Record<LogLevel, boolean>>({
     debug: environment.logging.levels.debug,
     info: environment.logging.levels.info,
@@ -299,14 +301,16 @@ export class LoggingService {
   }
 
   private outputToFile(entry: LogEntry): void {
-    invoke("write_log_file", {
-      level: entry.level,
-      category: entry.category,
-      message: `[${entry.context}] ${entry.message}`,
-      data: entry.data ? JSON.stringify(entry.data) : null,
-      operationId: entry.operationId,
-      timestamp: entry.timestamp.toISOString(),
-    }).catch(() => {});
+    this.tauriApi
+      .invoke("write_log_file", {
+        level: entry.level,
+        category: entry.category,
+        message: `[${entry.context}] ${entry.message}`,
+        data: entry.data ? JSON.stringify(entry.data) : null,
+        operationId: entry.operationId,
+        timestamp: entry.timestamp.toISOString(),
+      })
+      .catch(() => {});
   }
 
   private sanitizeData(data: unknown): unknown {
