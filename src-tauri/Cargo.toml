@@ -61,11 +61,9 @@ zip = "2.2"
 base64 = "0.22"
 dotenv = "0.15"
 rand = "0.9"
-uuid = { version = "1.18.1", features = ["v4"] }
 regex = "1.10"
 image = "0.25"
 lazy_static = "1.4"
-sysinfo = "0.37.2"
 urlencoding = "2.1"
 
 # Database
