@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 /* helpers */
+use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
 use crate::helpers::debug_logger::Logger;
 
 /* models */
@@ -115,10 +116,10 @@ impl Default for AiConfig {
         api_key: String::new(),
       }),
       lm_studio_config: Some(LmStudioConfig {
-        address: "http://127.0.0.1:1234".to_string(),
+        address: format!("http://127.0.0.1:{}", DEFAULT_API_PORT),
       }),
       ollama_config: Some(OllamaConfig {
-        address: "http://127.0.0.1:11434".to_string(),
+        address: format!("http://127.0.0.1:{}", OLLAMA_API_PORT),
         model: "llama3:8b".to_string(),
       }),
     }

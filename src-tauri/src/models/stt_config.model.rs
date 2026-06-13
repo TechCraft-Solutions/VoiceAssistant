@@ -118,6 +118,7 @@ impl SttConfig {
 }
 
 impl SttServiceFactory for SttConfig {
+  #[allow(dead_code)]
   fn create_service(&self, _logger: Logger) -> Option<Box<dyn SttServiceTrait>> {
     None
   }

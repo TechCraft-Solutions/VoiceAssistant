@@ -2,9 +2,10 @@ use async_trait::async_trait;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::traits::base::ProviderTrait;
 
 #[async_trait]
-pub trait SttServiceTrait: Send + Sync {
+pub trait SttServiceTrait: ProviderTrait + Send + Sync {
   async fn recognize_speech(&self, audio_bytes: &[i16], language: &str) -> Result<String, String>;
   async fn start(&self, _language: &str) -> Result<(), String> {
     Ok(())
@@ -12,7 +13,6 @@ pub trait SttServiceTrait: Send + Sync {
   async fn stop(&self) -> Result<(), String> {
     Ok(())
   }
-  fn get_provider_name(&self) -> &'static str;
 }
 
 pub trait SttServiceFactory: Send + Sync {

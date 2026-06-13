@@ -2,11 +2,11 @@ use async_trait::async_trait;
 
 /* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::traits::base::ProviderTrait;
 
 #[async_trait]
-pub trait TtsServiceTrait: Send + Sync {
+pub trait TtsServiceTrait: ProviderTrait + Send + Sync {
   async fn text_to_speech_file(&mut self, text: &str, output_path: &str) -> Result<(), String>;
-  fn get_provider_name(&self) -> &'static str;
 }
 
 pub trait TtsServiceFactory: Send + Sync {
