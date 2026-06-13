@@ -1,4 +1,3 @@
-/* sys lib */
 use lazy_static::lazy_static;
 use rand::Rng;
 use std::sync::{
@@ -12,13 +11,9 @@ use tokio::time::Instant;
 lazy_static! {
   pub static ref VoiceEnabled: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
 }
-/* helpers */
+
 use crate::helpers::{common::CommonHelper, debug_logger::Logger};
-
-/* models */
 use crate::models::{response::Response, settings::SettingsModel, voice_config::VoiceConfig};
-
-/* services */
 use crate::services::{
   ai::AiService,
   command::CommandService,
@@ -75,7 +70,7 @@ impl VoiceService {
       command_service: Some(command_service),
       search_service: None,
       stt_service: Some(stt_service),
-      audio_processor: ContinuousSpeechProcessor::newWithModes(
+      audio_processor: ContinuousSpeechProcessor::new_with_modes(
         16000,
         false,
         true,
@@ -99,10 +94,10 @@ impl VoiceService {
     self.search_service = Some(search_service);
   }
 
-  pub fn getRandomAudioFile(audioFiles: &[&str]) -> String {
+  pub fn get_random_audio_file(audio_files: &[&str]) -> String {
     let mut rng = rand::rng();
-    let index = rng.random_range(0..audioFiles.len());
-    format!("audio/{}", audioFiles[index])
+    let index = rng.random_range(0..audio_files.len());
+    format!("audio/{}", audio_files[index])
   }
 
   pub fn is_listening(&self) -> bool {
@@ -118,14 +113,14 @@ impl VoiceService {
     self.config.set_from_settings(settings);
 
     if let Some(ref stt) = self.stt_service {
-      if let Ok(mut sttLock) = stt.try_lock() {
-        sttLock.set_from_settings(settings);
+      if let Ok(mut stt_lock) = stt.try_lock() {
+        stt_lock.set_from_settings(settings);
       } else {
-        let sttClone = Arc::clone(stt);
-        let settingsClone = settings.clone();
+        let stt_clone = Arc::clone(stt);
+        let settings_clone = settings.clone();
         tokio::spawn(async move {
-          let mut sttLock = sttClone.lock().await;
-          sttLock.set_from_settings(&settingsClone);
+          let mut stt_lock = stt_clone.lock().await;
+          stt_lock.set_from_settings(&settings_clone);
         });
       }
     }
@@ -200,47 +195,40 @@ impl VoiceService {
     let ai_service = self.ai_service.as_ref().unwrap().clone();
     let command_service = self.command_service.as_ref().unwrap().clone();
     let search_service = self.search_service.as_ref().unwrap().clone();
-    let audioProcessor = self.audio_processor.clone();
+    let audio_processor = self.audio_processor.clone();
 
     let logger_clone = self.logger.clone();
 
     let initial_state = self.state.clone();
-    let targetDevice = self.config.tauri_stt_use_device.clone();
+    let target_device = self.config.tauri_stt_use_device.clone();
 
-    std::thread::spawn(move || {
-      let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .unwrap();
-
-      rt.block_on(async {
-        if let Err(e) = super::audio_processor::process_audio_stream(
-          listening,
-          app_handle.clone(),
-          config,
-          tts_service,
-          ai_service,
-          command_service,
-          search_service,
-          stt_service,
-          initial_state,
-          listen_to_app_audio,
-          microphone_enabled,
-          audioProcessor,
-          logger_clone.clone(),
-          targetDevice,
-        )
-        .await
-        {
-          eprintln!("Audio processing error: {}", e);
-          logger_clone.error(&format!("Audio processing error: {}", e));
-          let common_helper = CommonHelper::new(logger_clone.clone());
-          common_helper.emit_user_error(
-           &app_handle,
-            "Voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
-          );
-        }
-      });
+    tauri::async_runtime::spawn(async move {
+      if let Err(e) = super::audio_processor::process_audio_stream(
+        listening,
+        app_handle.clone(),
+        config,
+        tts_service,
+        ai_service,
+        command_service,
+        search_service,
+        stt_service,
+        initial_state,
+        listen_to_app_audio,
+        microphone_enabled,
+        audio_processor,
+        logger_clone.clone(),
+        target_device,
+      )
+      .await
+      {
+        eprintln!("Audio processing error: {}", e);
+        logger_clone.error(&format!("Audio processing error: {}", e));
+        let common_helper = CommonHelper::new(logger_clone.clone());
+        common_helper.emit_user_error(
+          &app_handle,
+          "Voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
+        );
+      }
     });
 
     self
@@ -282,7 +270,7 @@ impl VoiceService {
     )
   }
 
-  pub async fn handleRecognizedText(
+  pub async fn handle_recognized_text(
     text: &str,
     config: &VoiceConfig,
     state: &mut VoiceState,
@@ -298,17 +286,17 @@ impl VoiceService {
       VoiceState::Standby => {
         if VoiceCommon::check_wake_word(text, config) {
           *state = VoiceState::WaitingCommand(Instant::now());
-          let randomAudio = Self::getRandomAudioFile(&READY_AUDIO_FILES);
+          let random_audio = Self::get_random_audio_file(&READY_AUDIO_FILES);
           tts_service
             .lock()
             .await
-            .play_audio_file(&randomAudio)
+            .play_audio_file(&random_audio)
             .await?;
 
-          let commandPart = VoiceCommon::extract_command_after_wake_word(text, config);
-          if !commandPart.is_empty() {
+          let command_part = VoiceCommon::extract_command_after_wake_word(text, config);
+          if !command_part.is_empty() {
             super::command_handler::process_command_mode(
-              &commandPart,
+              &command_part,
               config,
               state,
               app_handle,

@@ -5,11 +5,14 @@ use tokio::sync::Mutex as TokioMutex;
 
 use crate::helpers::debug_logger::Logger;
 use crate::models::command::Command;
+use crate::models::response::{Response, Status};
 use crate::models::voice_config::VoiceConfig;
 use crate::services::command::{CommandExecutionContext, CommandService};
 use crate::services::search::SearchService;
 use crate::services::tts::TtsService;
-use crate::services::voice_common::{ProgrammaticCommands, VoiceModeState};
+use crate::services::voice_common::VoiceModeState;
+
+use super::ProgrammaticCommands;
 
 use super::VoiceState;
 
@@ -75,21 +78,31 @@ pub async fn process_command_mode(
   }
 
   if programmatic_commands.is_empty() && regular_commands.is_empty() {
-    let textLower = text.to_lowercase();
-    if textLower.starts_with("search ") || textLower.starts_with("find ") {
-      let query = if textLower.starts_with("search ") {
+    let text_lower = text.to_lowercase();
+    if text_lower.starts_with("search ") || text_lower.starts_with("find ") {
+      let query = if text_lower.starts_with("search ") {
         text[7..].trim()
       } else {
         text[5..].trim()
       };
       if !query.is_empty() {
-        super::search_handler::process_search_mode(
-          query,
-          search_service,
-          tts_service,
-          &logger_clone,
-        )
-        .await?;
+        let search = search_service.lock().await;
+        match search.search(query).await {
+          Response {
+            status: Status::Success,
+            data,
+            ..
+          } => {
+            if let Some(answer) = data.as_str() {
+              logger_clone.debug(&format!("Search result: {}", answer));
+              let mut tts = tts_service.lock().await;
+              let _ = tts.speak(answer, "text").await;
+            }
+          }
+          Response { message, .. } => {
+            logger_clone.error(&format!("Search failed: {}", message));
+          }
+        }
       }
     }
   }
@@ -107,7 +120,7 @@ pub async fn execute_regular_commands(
   let results = command_service
     .lock()
     .await
-    .executeMultipleCommands(&commands, context)
+    .execute_multiple_commands(&commands, context)
     .await;
 
   for (command, result) in commands.iter().zip(results.iter()) {

@@ -11,7 +11,9 @@ use crate::services::ai::AiService;
 use crate::services::command::{CommandExecutionContext, CommandService};
 use crate::services::search::SearchService;
 use crate::services::tts::TtsService;
-use crate::services::voice_common::{ProgrammaticCommands, VoiceModeState};
+use crate::services::voice_common::VoiceModeState;
+
+use super::ProgrammaticCommands;
 
 use super::VoiceState;
 

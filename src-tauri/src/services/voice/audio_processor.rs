@@ -14,7 +14,7 @@ use crate::services::stt::SttService;
 use crate::services::tts::TtsService;
 use crate::services::voice_helpers::{AudioProcessor, ContinuousSpeechProcessor};
 
-use super::text_handler::handle_recognized_text;
+use super::service::VoiceService;
 use super::VoiceState;
 
 pub async fn process_audio_stream(
@@ -29,9 +29,9 @@ pub async fn process_audio_stream(
   initial_state: VoiceState,
   listen_to_app_audio: bool,
   microphone_enabled: bool,
-  mut audioProcessor: ContinuousSpeechProcessor,
+  mut audio_processor: ContinuousSpeechProcessor,
   logger: Logger,
-  targetDevice: Option<String>,
+  target_device: Option<String>,
 ) -> Result<(), String> {
   let logger_clone = logger.clone();
 
@@ -45,21 +45,21 @@ pub async fn process_audio_stream(
     return Err("No audio sources enabled".to_string());
   };
 
-  let mut audioCapture = AudioCaptureHelper::new(logger_clone.clone());
+  let mut audio_capture = AudioCaptureHelper::new(logger_clone.clone());
   logger_clone.debug("VoiceService: System-wide audio capture enabled (no whitelist filtering)");
 
-  let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
+  let (audio_tx, mut audio_rx) = unbounded_channel::<AudioCaptureResult>();
 
-  let isTauriStt = {
+  let is_tauri_stt = {
     let stt = stt_service.lock().await;
     stt.get_provider_name() == "Tauri STT"
   };
 
-  if isTauriStt {
+  if is_tauri_stt {
     logger_clone.debug("Tauri STT detected, skipping manual microphone capture in VoiceService");
     if listen_to_app_audio {
-      audioCapture
-        .startCapture(AudioCaptureMode::ApplicationOnly, audioTx, None)
+      audio_capture
+        .start_capture(AudioCaptureMode::ApplicationOnly, audio_tx, None)
         .await
         .map_err(|e| format!("Failed to start application audio capture: {}", e))?;
     }
@@ -67,8 +67,8 @@ pub async fn process_audio_stream(
     let mut stt = stt_service.lock().await;
     stt.start().await?;
   } else {
-    audioCapture
-      .startCapture(capture_mode, audioTx, targetDevice)
+    audio_capture
+      .start_capture(capture_mode, audio_tx, target_device)
       .await
       .map_err(|e| format!("Failed to start audio capture: {}", e))?;
   }
@@ -76,27 +76,27 @@ pub async fn process_audio_stream(
   logger_clone.debug("Audio recognition started");
 
   let mut state = initial_state;
-  let isApplicationOnly = listen_to_app_audio && !microphone_enabled;
-  audioProcessor.setApplicationOnly(isApplicationOnly);
-  audioProcessor.setModes(false, true);
+  let is_application_only = listen_to_app_audio && !microphone_enabled;
+  audio_processor.set_application_only(is_application_only);
+  audio_processor.set_modes(false, true);
 
   while listening.load(Ordering::SeqCst) {
-    if let Ok(audioResult) = audioRx.try_recv() {
-      let isCommandMode = matches!(state, VoiceState::WaitingCommand(_));
-      let isWakeWordMode = matches!(state, VoiceState::Standby);
-      audioProcessor.setModes(isCommandMode, isWakeWordMode);
+    if let Ok(audio_result) = audio_rx.try_recv() {
+      let is_command_mode = matches!(state, VoiceState::WaitingCommand(_));
+      let is_wake_word_mode = matches!(state, VoiceState::Standby);
+      audio_processor.set_modes(is_command_mode, is_wake_word_mode);
 
-      if let Some(microphoneData) = audioResult.microphoneData {
-        match audioProcessor.processAudioChunk(&microphoneData).await {
-          Ok(Some(processedAudio)) => {
+      if let Some(microphone_data) = audio_result.microphone_data {
+        match audio_processor.process_audio_chunk(&microphone_data).await {
+          Ok(Some(processed_audio)) => {
             let mut stt = stt_service.lock().await;
 
-            match stt.recognize_speech(&processedAudio).await {
-              Ok(recognizedText) if !recognizedText.is_empty() => {
-                logger_clone.debug(&format!("🎤 Microphone STT: {}", recognizedText));
+            match stt.recognize_speech(&processed_audio).await {
+              Ok(recognized_text) if !recognized_text.is_empty() => {
+                logger_clone.debug(&format!("Microphone STT: {}", recognized_text));
 
-                if let Err(e) = handle_recognized_text(
-                  &recognizedText,
+                if let Err(e) = VoiceService::handle_recognized_text(
+                  &recognized_text,
                   &config,
                   &mut state,
                   &app_handle,
@@ -127,32 +127,32 @@ pub async fn process_audio_stream(
         }
       }
 
-      if let Some(applicationData) = audioResult.applicationData {
+      if let Some(application_data) = audio_result.application_data {
         static APP_AUDIO_COUNTER: std::sync::atomic::AtomicU32 =
           std::sync::atomic::AtomicU32::new(0);
         let counter = APP_AUDIO_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 
         if counter.is_multiple_of(500) {
           logger_clone.debug(&format!(
-            "🔊 Processing application audio data for speech recognition - samples: {}",
-            applicationData.len()
+            "Processing application audio data for speech recognition - samples: {}",
+            application_data.len()
           ));
         }
 
-        match audioProcessor.processAudioChunk(&applicationData).await {
-          Ok(Some(processedAudio)) => {
+        match audio_processor.process_audio_chunk(&application_data).await {
+          Ok(Some(processed_audio)) => {
             logger_clone.debug(&format!(
               "Processing application audio chunk: {} samples",
-              processedAudio.len()
+              processed_audio.len()
             ));
             let mut stt = stt_service.lock().await;
 
-            match stt.recognize_speech(&processedAudio).await {
-              Ok(recognizedText) if !recognizedText.is_empty() => {
-                logger_clone.debug(&format!("🎙️ Application audio STT: '{}'", recognizedText));
+            match stt.recognize_speech(&processed_audio).await {
+              Ok(recognized_text) if !recognized_text.is_empty() => {
+                logger_clone.debug(&format!("Application audio STT: '{}'", recognized_text));
 
-                if let Err(e) = handle_recognized_text(
-                  &recognizedText,
+                if let Err(e) = VoiceService::handle_recognized_text(
+                  &recognized_text,
                   &config,
                   &mut state,
                   &app_handle,
@@ -189,7 +189,7 @@ pub async fn process_audio_stream(
     tokio::time::sleep(Duration::from_millis(10)).await;
   }
 
-  audioCapture.stopCapture();
+  audio_capture.stop_capture();
   logger_clone.debug("Audio recognition stopped");
 
   Ok(())
