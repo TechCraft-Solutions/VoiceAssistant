@@ -6762,6 +6762,7 @@ dependencies = [
  "lazy_static",
  "libpulse-binding",
  "libpulse-simple-binding",
+ "log",
  "nosql_orm",
  "rand 0.9.2",
  "regex",
