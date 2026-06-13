@@ -3,6 +3,8 @@ use nosql_orm::Validate;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
+
 #[derive(Debug, Clone, Serialize, Deserialize, Model, Validate, TS)]
 #[table_name("settings")]
 #[serde(rename_all = "snake_case")]
@@ -85,9 +87,9 @@ impl Default for SettingsEntity {
       grok_api_key: "".to_string(),
       deepseek_api_key: "".to_string(),
       qwen_api_key: "".to_string(),
-      lm_studio_address: "http://127.0.0.1:1234".to_string(),
-      vlm_lm_studio_address: "http://127.0.0.1:1234".to_string(),
-      ollama_address: "http://127.0.0.1:11434".to_string(),
+      lm_studio_address: format!("http://127.0.0.1:{}", DEFAULT_API_PORT),
+      vlm_lm_studio_address: format!("http://127.0.0.1:{}", DEFAULT_API_PORT),
+      ollama_address: format!("http://127.0.0.1:{}", OLLAMA_API_PORT),
       selected_ollama_model: "llama2".to_string(),
       local_tts_address: "".to_string(),
       local_stt_models: vec![],
