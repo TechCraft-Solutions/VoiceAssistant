@@ -1,42 +1,16 @@
-/* sys lib */
 use crate::AppState;
-use tauri::{Manager, State};
+use tauri::State;
 use tauri_plugin_dialog::DialogExt;
 
-/* helpers */
-use crate::helpers::debug_logger::Logger;
-
-/* models */
 use crate::models::{
   response::{Response, Status},
   settings::SettingsModel,
 };
 
-/* providers */
-use crate::services::ai::generic_provider::OllamaSettings;
-
 #[tauri::command]
 pub async fn load_settings(state: State<'_, AppState>) -> Result<Response<SettingsModel>, String> {
-  let logger = state.logger.clone();
-  logger.debug("Route: Loading settings");
-
   let service = state.settings_state.service.clone();
-  let result = service.load_settings().await;
-
-  if result.status == Status::Success {
-    logger.success("Route: Settings loaded successfully");
-    logger.info(&format!(
-      "[ROUTE] load_settings returned. debug_window_enabled={}, character_window_enabled={}",
-      result.data.debug_window_enabled, result.data.character_window_enabled
-    ));
-  } else {
-    logger.error(&format!(
-      "Route: Failed to load settings - {}",
-      result.message
-    ));
-  }
-
-  Ok(result)
+  Ok(service.load_settings().await)
 }
 
 #[tauri::command]
@@ -44,69 +18,25 @@ pub async fn save_settings(
   state: State<'_, AppState>,
   settings: SettingsModel,
 ) -> Result<Response<()>, String> {
-  let logger = state.logger.clone();
-  logger.info(&format!(
-    "[ROUTE] save_settings called. debug_window_enabled={}, character_window_enabled={}",
-    settings.debug_window_enabled, settings.character_window_enabled
-  ));
-
   let service = state.settings_state.service.clone();
-  let result = service.save_settings(settings).await;
-  let status_str = match result.status {
-    Status::Success => "Success",
-    Status::Info => "Info",
-    Status::Warning => "Warning",
-    Status::Error => "Error",
-  };
-  logger.info(&format!(
-    "[ROUTE] save_settings: service returned. status={}, message={}",
-    status_str, result.message
-  ));
-
-  if result.status == Status::Success {
-    logger.success("Route: Settings saved successfully");
-  } else {
-    logger.error(&format!(
-      "Route: Failed to save settings - {}",
-      result.message
-    ));
-  }
-
-  Ok(result)
+  Ok(service.save_settings(settings).await)
 }
 
 #[tauri::command]
 pub async fn get_ollama_available_models(
   state: State<'_, AppState>,
 ) -> Result<Vec<String>, String> {
-  let logger = state.logger.clone();
-  logger.debug("Route: Getting Ollama available models");
-
   let ai_service = state.ai_state.service.lock().await;
   let config = ai_service.get_ai_config();
 
   if let Some(ollama_config) = &config.ollama_config {
-    logger.debug(&format!(
-      "Route: Using Ollama address: {}",
-      ollama_config.address
-    ));
-
-    let ollama_settings = OllamaSettings {
+    let ollama_settings = crate::services::ai::generic_provider::OllamaSettings {
       address: ollama_config.address.clone(),
       model: ollama_config.model.clone(),
     };
-    let result = ollama_settings.get_available_models(logger.clone()).await;
-    match &result {
-      Ok(models) => logger.success(&format!(
-        "Route: Retrieved {} Ollama available models",
-        models.len()
-      )),
-      Err(e) => logger.error(&format!(
-        "Route: Failed to get Ollama available models - {}",
-        e
-      )),
-    }
-    return result;
+    return ollama_settings
+      .get_available_models(state.logger.clone())
+      .await;
   }
 
   Err("Ollama configuration not found".to_string())
@@ -117,10 +47,6 @@ pub async fn open_folder_dialog(
   app_handle: tauri::AppHandle,
   default_path: Option<String>,
 ) -> Result<Option<String>, String> {
-  if let Some(logger) = app_handle.try_state::<Logger>() {
-    logger.inner().debug("Route: Opening folder dialog");
-  }
-
   let mut dialog = app_handle.dialog().file();
 
   if let Some(path) = default_path {
@@ -132,23 +58,8 @@ pub async fn open_folder_dialog(
   let selected = dialog.set_title("Select a folder").blocking_pick_folder();
 
   match selected {
-    Some(path) => {
-      let path_str = path.to_string();
-
-      if let Some(logger) = app_handle.try_state::<Logger>() {
-        logger
-          .inner()
-          .success(&format!("Route: Folder selected: {}", path_str));
-      }
-
-      Ok(Some(path_str))
-    }
-    None => {
-      if let Some(logger) = app_handle.try_state::<Logger>() {
-        logger.inner().debug("Route: Folder selection cancelled");
-      }
-      Ok(None)
-    }
+    Some(path) => Ok(Some(path.to_string())),
+    None => Ok(None),
   }
 }
 
@@ -157,10 +68,6 @@ pub async fn open_file_dialog(
   app_handle: tauri::AppHandle,
   default_path: Option<String>,
 ) -> Result<Option<String>, String> {
-  if let Some(logger) = app_handle.try_state::<Logger>() {
-    logger.inner().debug("Route: Opening file dialog");
-  }
-
   let mut dialog = app_handle.dialog().file();
 
   if let Some(path) = default_path {
@@ -174,23 +81,8 @@ pub async fn open_file_dialog(
     .blocking_pick_file();
 
   match selected {
-    Some(path) => {
-      let path_str = path.to_string();
-
-      if let Some(logger) = app_handle.try_state::<Logger>() {
-        logger
-          .inner()
-          .success(&format!("Route: File selected: {}", path_str));
-      }
-
-      Ok(Some(path_str))
-    }
-    None => {
-      if let Some(logger) = app_handle.try_state::<Logger>() {
-        logger.inner().debug("Route: File selection cancelled");
-      }
-      Ok(None)
-    }
+    Some(path) => Ok(Some(path.to_string())),
+    None => Ok(None),
   }
 }
 
@@ -214,13 +106,9 @@ pub async fn get_device_type() -> Result<String, String> {
 pub async fn get_vosk_model_status(
   state: State<'_, AppState>,
 ) -> Result<Response<serde_json::Value>, String> {
-  let logger = state.logger.clone();
-  logger.debug("Route: Getting Vosk model status");
-
   let service = state.settings_state.service.clone();
   let result = service.get_vosk_model_status().await;
 
-  logger.success("Route: Vosk model status retrieved successfully");
   Ok(Response::success(
     "Vosk model status retrieved".to_string(),
     serde_json::json!(result),
@@ -233,29 +121,17 @@ pub async fn download_vosk_model(
   language: String,
   target_path: String,
 ) -> Result<Response<()>, String> {
-  let logger = state.logger.clone();
-  logger.debug(&format!(
-    "Route: Downloading Vosk model for {} to {}",
-    language, target_path
-  ));
-
   let service = state.settings_state.service.clone();
   match service.download_vosk_model(language, target_path).await {
-    Ok(_) => {
-      logger.success("Route: Vosk model downloaded successfully");
-      Ok(Response::<()>::success(
-        "Vosk model downloaded successfully".to_string(),
-        (),
-      ))
-    }
-    Err(e) => {
-      logger.error(&format!("Route: Failed to download Vosk model - {}", e));
-      Ok(Response::<()>::new(
-        crate::models::response::Status::Error,
-        format!("Failed to download Vosk model: {}", e),
-        (),
-      ))
-    }
+    Ok(_) => Ok(Response::<()>::success(
+      "Vosk model downloaded successfully".to_string(),
+      (),
+    )),
+    Err(e) => Ok(Response::<()>::new(
+      Status::Error,
+      format!("Failed to download Vosk model: {}", e),
+      (),
+    )),
   }
 }
 
@@ -265,20 +141,8 @@ pub async fn validate_model_path(
   language: String,
   path: String,
 ) -> Result<Response<bool>, String> {
-  let logger = state.logger.clone();
-  logger.debug(&format!(
-    "Route: Validating model path for {} at {}",
-    language, path
-  ));
-
   let service = state.settings_state.service.clone();
   let result = service.validate_model_path(language, path).await;
-
-  if result {
-    logger.success("Route: Model path validated successfully");
-  } else {
-    logger.error("Route: Failed to validate model path");
-  }
 
   Ok(Response::success(
     if result {
@@ -296,9 +160,7 @@ pub async fn list_directory(
   path: String,
   filter_extension: Option<String>,
 ) -> Result<Response<Vec<String>>, String> {
-  let logger = state.logger.clone();
-  logger.debug(&format!("Route: Listing directory '{}'", path));
-  let expanded = crate::models::settings::expand_path(&path, &logger);
+  let expanded = crate::models::settings::expand_path(&path, &state.logger);
 
   if !expanded.exists() {
     return Ok(Response {
@@ -342,10 +204,8 @@ pub async fn list_directory(
 
 #[tauri::command]
 pub fn get_default_stt_model_path(state: State<'_, AppState>) -> Result<Response<String>, String> {
-  let logger = state.logger.clone();
-  logger.debug("Route: Getting default STT model path");
   let path = crate::models::settings::DEFAULT_STT_MODEL_PATH;
-  let expanded = crate::models::settings::expand_path(path, &logger);
+  let expanded = crate::models::settings::expand_path(path, &state.logger);
   if !expanded.exists() {
     std::fs::create_dir_all(&expanded)
       .map_err(|e| format!("Failed to create default STT directory: {}", e))?;
@@ -359,10 +219,8 @@ pub fn get_default_stt_model_path(state: State<'_, AppState>) -> Result<Response
 
 #[tauri::command]
 pub fn get_default_tts_model_path(state: State<'_, AppState>) -> Result<Response<String>, String> {
-  let logger = state.logger.clone();
-  logger.debug("Route: Getting default TTS model path");
   let path = crate::models::settings::DEFAULT_TTS_MODEL_PATH;
-  let expanded = crate::models::settings::expand_path(path, &logger);
+  let expanded = crate::models::settings::expand_path(path, &state.logger);
   if !expanded.exists() {
     std::fs::create_dir_all(&expanded)
       .map_err(|e| format!("Failed to create default TTS directory: {}", e))?;
