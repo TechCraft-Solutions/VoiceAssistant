@@ -1,15 +1,7 @@
 /* sys lib */
-import {
-  Component,
-  OnInit,
-  OnDestroy,
-  ChangeDetectionStrategy,
-  signal,
-  inject,
-} from "@angular/core";
-import { toObservable } from "@angular/core/rxjs-interop";
+import { Component, OnInit, ChangeDetectionStrategy, signal, inject } from "@angular/core";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
-import { Subscription } from "rxjs";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -21,6 +13,7 @@ import { LoggingService } from "@services/logging.service";
 
 /* models */
 import { Notification as NotificationModel } from "@models/notification.model";
+import { ThemeChangeEvent } from "@models/settings.model";
 
 @Component({
   selector: "app-notification",
@@ -29,14 +22,12 @@ import { Notification as NotificationModel } from "@models/notification.model";
   templateUrl: "./notification.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NotificationComponent implements OnInit, OnDestroy {
+export class NotificationComponent implements OnInit {
   private logger = inject(LoggingService);
 
   notifications = signal<NotificationModel[]>([]);
   isFocused = signal(false);
   currentTheme = signal<"light" | "dark">("light");
-  private subscription: Subscription = new Subscription();
-  private themeSubscription: Subscription = new Subscription();
 
   constructor(
     private notificationService: NotificationService,
@@ -46,29 +37,20 @@ export class NotificationComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
-    this.subscription.add(
-      toObservable(this.notificationService.notifications).subscribe((notifications) => {
-        this.notifications.set(notifications);
-      })
-    );
+    this.notifications = toSignal(this.notificationService.notifications, {
+      initialValue: [] as NotificationModel[],
+    });
 
     this.currentTheme.set(this.themeService.getCurrentTheme());
 
     if ((window as any).__TAURI__) {
       const { listen } = await import("@tauri-apps/api/event");
 
-      this.themeSubscription.add(
-        await listen("theme-change", (event: any) => {
-          const newTheme = event.payload.theme || this.themeService.getCurrentTheme();
-          this.currentTheme.set(newTheme);
-        })
-      );
+      listen("theme-change", (event: ThemeChangeEvent) => {
+        const newTheme = event.payload?.theme || this.themeService.getCurrentTheme();
+        this.currentTheme.set(newTheme);
+      });
     }
-  }
-
-  ngOnDestroy() {
-    this.subscription.unsubscribe();
-    this.themeSubscription.unsubscribe();
   }
 
   onContainerMouseEnter() {
