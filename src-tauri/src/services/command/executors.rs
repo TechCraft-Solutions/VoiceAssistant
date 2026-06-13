@@ -1,8 +1,7 @@
-use std::process::Command as OsCommand;
-
 use async_trait::async_trait;
 use tauri::{AppHandle, Manager};
 
+use crate::helpers::platform_utils::{kill_process, spawn_shell};
 use crate::models::{command::Command, voice_config::Language};
 use crate::services::music::MusicSearchQuery;
 use crate::AppState;
@@ -20,19 +19,7 @@ impl CommandExecutor for OpenCommandExecutor {
   ) -> Result<CommandExecutionResult, String> {
     let start_time = std::time::Instant::now();
 
-    let result = match std::env::consts::OS {
-      "windows" => OsCommand::new("cmd")
-        .arg("/C")
-        .arg("start")
-        .arg("")
-        .arg(&command.target)
-        .spawn(),
-      "linux" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
-      "macos" => OsCommand::new("open").arg(&command.target).spawn(),
-      "android" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
-      "ios" => OsCommand::new("open").arg(&command.target).spawn(),
-      _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
-    };
+    let result = spawn_shell(&command.target);
 
     let execution_time = start_time.elapsed().as_millis() as u64;
 
@@ -67,23 +54,7 @@ impl CommandExecutor for CloseCommandExecutor {
   ) -> Result<CommandExecutionResult, String> {
     let start_time = std::time::Instant::now();
 
-    let result = match std::env::consts::OS {
-      "windows" => OsCommand::new("taskkill")
-        .arg("/IM")
-        .arg(&command.target)
-        .arg("/F")
-        .spawn(),
-      "linux" | "macos" => OsCommand::new("pkill")
-        .arg("-f")
-        .arg(&command.target)
-        .spawn(),
-      "android" => OsCommand::new("am")
-        .arg("force-stop")
-        .arg(&command.target)
-        .spawn(),
-      "ios" => return Err("Close not implemented for iOS yet".to_string()),
-      _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
-    };
+    let result = kill_process(&command.target);
 
     let execution_time = start_time.elapsed().as_millis() as u64;
 
@@ -118,14 +89,7 @@ impl CommandExecutor for OtherCommandExecutor {
   ) -> Result<CommandExecutionResult, String> {
     let start_time = std::time::Instant::now();
 
-    let result = match std::env::consts::OS {
-      "windows" => OsCommand::new("cmd").arg("/C").arg(&command.target).spawn(),
-      "linux" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
-      "macos" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
-      "android" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
-      "ios" => OsCommand::new("sh").arg("-c").arg(&command.target).spawn(),
-      _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
-    };
+    let result = spawn_shell(&command.target);
 
     let execution_time = start_time.elapsed().as_millis() as u64;
 

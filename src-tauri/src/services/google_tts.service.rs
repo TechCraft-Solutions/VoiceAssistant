@@ -5,6 +5,7 @@ use std::fs;
 
 use crate::helpers::debug_logger::Logger;
 use crate::models::tts_config::GoogleTtsConfig;
+use crate::traits::base::ProviderTrait;
 use crate::traits::tts::TtsServiceTrait;
 
 pub struct GoogleTtsService {
@@ -208,7 +209,9 @@ impl TtsServiceTrait for GoogleTtsService {
   async fn text_to_speech_file(&mut self, text: &str, output_path: &str) -> Result<(), String> {
     self.text_to_speech_file(text, output_path).await
   }
+}
 
+impl ProviderTrait for GoogleTtsService {
   fn get_provider_name(&self) -> &'static str {
     "Google TTS"
   }

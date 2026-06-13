@@ -2,8 +2,10 @@ use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::Value;
 
+use crate::constants::DEFAULT_MAX_TOKENS;
 use crate::helpers::debug_logger::Logger;
 use crate::models::vlm_config::VlmGoogleGeminiConfig;
+use crate::traits::base::ProviderTrait;
 use crate::traits::vlm::VlmServiceTrait;
 
 pub struct VlmGoogleGeminiService {
@@ -50,7 +52,7 @@ impl VlmGoogleGeminiService {
       ],
       "generationConfig": {
         "temperature": 0.7,
-        "maxOutputTokens": 500
+        "maxOutputTokens": DEFAULT_MAX_TOKENS
       }
     });
 
@@ -117,7 +119,9 @@ impl VlmServiceTrait for VlmGoogleGeminiService {
   async fn generate_with_image(&self, prompt: &str, image_data: &str) -> Result<String, String> {
     self.generate_with_image(prompt, image_data).await
   }
+}
 
+impl ProviderTrait for VlmGoogleGeminiService {
   fn get_provider_name(&self) -> &'static str {
     "Google Gemini VLM"
   }

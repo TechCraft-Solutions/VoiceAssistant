@@ -1,3 +1,4 @@
+use crate::constants::SAMPLE_RATE;
 use crate::helpers::debug_logger::Logger;
 
 #[async_trait::async_trait]
@@ -70,10 +71,10 @@ impl ContinuousSpeechProcessor {
     if self.is_command_mode != is_command_mode || self.is_wake_word_mode != is_wake_word_mode {
       self.is_command_mode = is_command_mode;
       self.is_wake_word_mode = is_wake_word_mode;
-      let sample_rate = 16000u32;
+      let sample_rate = SAMPLE_RATE;
 
       self.max_audio_length = (sample_rate * 5) as usize;
-      self.min_audio_length = (16000 / 5) as usize;
+      self.min_audio_length = (SAMPLE_RATE / 5) as usize;
     }
   }
 

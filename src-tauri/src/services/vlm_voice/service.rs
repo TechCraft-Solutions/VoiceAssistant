@@ -12,6 +12,7 @@ lazy_static! {
 }
 
 /* models */
+use crate::constants::SAMPLE_RATE;
 use crate::models::{response::Response, settings::SettingsModel, voice_config::VoiceConfig};
 
 /* services */
@@ -83,7 +84,7 @@ impl VlmVoiceService {
         capture_mode: CaptureMode::EntireScreen,
       })),
       audio_processor: ContinuousSpeechProcessor::new_with_source(
-        16000,
+        SAMPLE_RATE,
         true,
         false,
         logger.clone(),

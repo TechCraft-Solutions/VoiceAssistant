@@ -3,6 +3,7 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
 
+use crate::constants::SAMPLE_RATE;
 use crate::helpers::audio_capture::{AudioCaptureHelper, AudioCaptureMode, AudioCaptureResult};
 use crate::helpers::debug_logger::Logger;
 use crate::models::voice_config::VoiceConfig;
@@ -43,7 +44,7 @@ pub async fn process_audio_stream(
 
   let mut state = initial_state;
   let mut audio_processor =
-    ContinuousSpeechProcessor::new_with_source(16000, true, false, logger_clone.clone());
+    ContinuousSpeechProcessor::new_with_source(SAMPLE_RATE, true, false, logger_clone.clone());
 
   while listening.load(Ordering::SeqCst) {
     if let Ok(audio_result) = audio_rx.try_recv() {

@@ -16,8 +16,10 @@ pub mod tauri_stt;
 pub mod google_tts;
 #[path = "local_tts.service.rs"]
 pub mod local_tts;
-#[path = "tts.service.rs"]
+#[path = "tts/mod.rs"]
 pub mod tts;
+#[path = "tts.service.rs"]
+pub mod tts_service;
 
 #[path = "vlm_voice/mod.rs"]
 pub mod vlm_voice;
@@ -29,12 +31,14 @@ pub mod voice_helpers;
 #[path = "command/mod.rs"]
 pub mod command;
 
-#[path = "settings.service.rs"]
+#[path = "settings/mod.rs"]
 pub mod settings;
 #[path = "settings_change_detector.rs"]
 pub mod settings_change_detector;
 #[path = "settings_handler.rs"]
 pub mod settings_handler;
+#[path = "settings.service.rs"]
+pub mod settings_service;
 
 #[path = "vlm.service.rs"]
 pub mod vlm;
@@ -59,6 +63,9 @@ pub mod music;
 
 #[path = "base_crud_service.rs"]
 pub mod base_crud_service;
+
+#[path = "base_subwindow.service.rs"]
+pub mod base_subwindow;
 
 #[path = "voice_common/mod.rs"]
 pub mod voice_common;

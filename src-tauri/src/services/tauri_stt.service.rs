@@ -7,6 +7,7 @@ use tauri_plugin_stt::{ListenConfig, RecognitionResult, SttExt};
 use tokio::sync::mpsc;
 
 use crate::helpers::debug_logger::Logger;
+use crate::traits::base::ProviderTrait;
 use crate::traits::stt::SttServiceTrait;
 
 pub struct TauriSttService {
@@ -101,7 +102,9 @@ impl SttServiceTrait for TauriSttService {
   async fn stop(&self) -> Result<(), String> {
     Self::stop_recognition_internal(self.app_handle.clone(), self.logger.clone()).await
   }
+}
 
+impl ProviderTrait for TauriSttService {
   fn get_provider_name(&self) -> &'static str {
     "Tauri STT"
   }

@@ -2,8 +2,10 @@ use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::Value;
 
+use crate::constants::DEFAULT_MAX_TOKENS;
 use crate::helpers::debug_logger::Logger;
 use crate::models::vlm_config::VlmLmStudioConfig;
+use crate::traits::base::ProviderTrait;
 use crate::traits::vlm::VlmServiceTrait;
 
 pub struct VlmLmStudioService {
@@ -47,7 +49,7 @@ impl VlmLmStudioService {
         }
       ],
       "temperature": 0.7,
-      "max_tokens": 500
+      "max_tokens": DEFAULT_MAX_TOKENS
     });
 
     self
@@ -112,7 +114,9 @@ impl VlmServiceTrait for VlmLmStudioService {
   async fn generate_with_image(&self, prompt: &str, image_data: &str) -> Result<String, String> {
     self.generate_with_image(prompt, image_data).await
   }
+}
 
+impl ProviderTrait for VlmLmStudioService {
   fn get_provider_name(&self) -> &'static str {
     "LM Studio VLM"
   }

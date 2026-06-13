@@ -2,6 +2,9 @@ use async_trait::async_trait;
 use serde_json::Value;
 use std::collections::HashMap;
 
+use crate::constants::DEFAULT_MAX_TOKENS;
+use crate::traits::base::ProviderTrait;
+
 pub trait ProviderSettings: Send + Sync {
   fn url_template(&self) -> String;
   fn body_builder(&self, prompt: &str) -> Value;
@@ -62,7 +65,9 @@ impl<T: ProviderSettings> crate::traits::ai::AiServiceTrait for GenericAiProvide
   async fn generate_text(&self, prompt: &str) -> Result<String, String> {
     self.generate_text(prompt).await
   }
+}
 
+impl<T: ProviderSettings> ProviderTrait for GenericAiProvider<T> {
   fn get_provider_name(&self) -> &'static str {
     self.settings.provider_name()
   }
@@ -82,7 +87,7 @@ impl ProviderSettings for OpenAiSettings {
       "model": "gpt-3.5-turbo",
       "messages": [{"role": "user", "content": prompt}],
       "temperature": 0.7,
-      "max_tokens": 500
+      "max_tokens": DEFAULT_MAX_TOKENS
     })
   }
 
@@ -114,7 +119,7 @@ impl ProviderSettings for AnthropicSettings {
   fn body_builder(&self, prompt: &str) -> Value {
     serde_json::json!({
       "model": "claude-3-haiku-20240307",
-      "max_tokens": 500,
+      "max_tokens": DEFAULT_MAX_TOKENS,
       "temperature": 0.7,
       "messages": [{"role": "user", "content": prompt}]
     })
@@ -150,7 +155,7 @@ impl ProviderSettings for GrokSettings {
       "model": "grok-beta",
       "messages": [{"role": "user", "content": prompt}],
       "temperature": 0.7,
-      "max_tokens": 500
+      "max_tokens": DEFAULT_MAX_TOKENS
     })
   }
 
@@ -183,7 +188,7 @@ impl ProviderSettings for DeepseekSettings {
       "model": "deepseek-chat",
       "messages": [{"role": "user", "content": prompt}],
       "temperature": 0.7,
-      "max_tokens": 500
+      "max_tokens": DEFAULT_MAX_TOKENS
     })
   }
 
@@ -215,7 +220,7 @@ impl ProviderSettings for QwenSettings {
     serde_json::json!({
       "model": "qwen-turbo",
       "input": {"messages": [{"role": "user", "content": prompt}]},
-      "parameters": {"temperature": 0.7, "max_tokens": 500}
+      "parameters": {"temperature": 0.7, "max_tokens": DEFAULT_MAX_TOKENS}
     })
   }
 
@@ -248,7 +253,7 @@ impl ProviderSettings for GoogleGeminiSettings {
   fn body_builder(&self, prompt: &str) -> Value {
     serde_json::json!({
       "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-      "generationConfig": {"temperature": 0.7, "maxOutputTokens": 500}
+      "generationConfig": {"temperature": 0.7, "maxOutputTokens": DEFAULT_MAX_TOKENS}
     })
   }
 
@@ -281,7 +286,7 @@ impl ProviderSettings for LmStudioSettings {
       "model": "local-model",
       "messages": [{"role": "user", "content": prompt}],
       "temperature": 0.7,
-      "max_tokens": 500
+      "max_tokens": DEFAULT_MAX_TOKENS
     })
   }
 

@@ -12,6 +12,7 @@ lazy_static! {
   pub static ref VoiceEnabled: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
 }
 
+use crate::constants::SAMPLE_RATE;
 use crate::helpers::{common::CommonHelper, debug_logger::Logger};
 use crate::models::{response::Response, settings::SettingsModel, voice_config::VoiceConfig};
 use crate::services::{
@@ -71,7 +72,7 @@ impl VoiceService {
       search_service: None,
       stt_service: Some(stt_service),
       audio_processor: ContinuousSpeechProcessor::new_with_modes(
-        16000,
+        SAMPLE_RATE,
         false,
         true,
         false,

@@ -5,9 +5,11 @@ use async_trait::async_trait;
 use crate::models::voice_config::{Language, VoiceConfig};
 
 /* helpers */
+use crate::constants::SAMPLE_RATE;
 use crate::helpers::debug_logger::Logger;
 
 /* traits */
+use crate::traits::base::ProviderTrait;
 use crate::traits::stt::SttServiceTrait;
 
 #[cfg(feature = "vosk")]
@@ -43,7 +45,8 @@ impl LocalSTTService {
 
     let model = self.voice_config.load_vosk_model(&lang)?;
 
-    let mut recognizer = Recognizer::new(&model, 16000.0).ok_or("Failed to create recognizer")?;
+    let mut recognizer =
+      Recognizer::new(&model, SAMPLE_RATE as f32).ok_or("Failed to create recognizer")?;
 
     recognizer
       .accept_waveform(audio_bytes)
@@ -84,7 +87,9 @@ impl SttServiceTrait for LocalSTTService {
   async fn recognize_speech(&self, audio_bytes: &[i16], language: &str) -> Result<String, String> {
     self.recognize_speech(audio_bytes, language).await
   }
+}
 
+impl ProviderTrait for LocalSTTService {
   fn get_provider_name(&self) -> &'static str {
     "Local (Vosk)"
   }

@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::errors::MutexResult;
 use crate::helpers::debug_logger::Logger;
+use crate::helpers::platform_utils::Platform;
 use crate::models::voice_config::Language;
 
 pub use super::commands::{extract_song_info, parse_music_query, MusicSearchQuery};
@@ -71,12 +72,12 @@ impl MusicService {
 
   fn check_app_installed(&self, app: &MusicApp) -> MusicPlayerInfo {
     let executables = app.get_executable_names();
-    let os = std::env::consts::OS;
+    let platform = Platform::current();
 
-    let path = match os {
-      "windows" => self.find_windows_executable(&executables),
-      "linux" => self.find_linux_executable(&executables),
-      "macos" => self.find_macos_executable(&executables),
+    let path = match platform {
+      Platform::Windows => self.find_windows_executable(&executables),
+      Platform::Linux => self.find_linux_executable(&executables),
+      Platform::MacOS => self.find_macos_executable(&executables),
       _ => None,
     };
 
@@ -247,8 +248,8 @@ impl MusicService {
       app_info.path
     ));
 
-    let result = match std::env::consts::OS {
-      "windows" => {
+    let result = match Platform::current() {
+      Platform::Windows => {
         if search_url.starts_with("spotify:") {
           OsCommand::new("cmd")
             .args(["/C", "start", "", &search_url])
@@ -267,7 +268,7 @@ impl MusicService {
             .spawn()
         }
       }
-      "linux" => {
+      Platform::Linux => {
         if search_url.starts_with("spotify:") {
           if let Some(path) = &app_info.path {
             OsCommand::new(path).arg(&search_url).spawn()
@@ -294,7 +295,7 @@ impl MusicService {
           OsCommand::new("xdg-open").arg(&search_url).spawn()
         }
       }
-      "macos" => {
+      Platform::MacOS => {
         if let Some(path) = &app_info.path {
           if path.ends_with(".app") {
             OsCommand::new("open")
@@ -309,7 +310,7 @@ impl MusicService {
           OsCommand::new("open").arg(&search_url).spawn()
         }
       }
-      _ => return Err(format!("Unsupported platform: {}", std::env::consts::OS)),
+      _ => return Err(format!("Unsupported platform: {:?}", Platform::current())),
     };
 
     match result {

@@ -3,6 +3,7 @@ use base64::{engine::general_purpose, Engine as _};
 use reqwest::Client;
 use serde::Deserialize;
 
+use crate::constants::SAMPLE_RATE;
 use crate::helpers::debug_logger::Logger;
 use crate::traits::stt::SttServiceTrait;
 
@@ -52,7 +53,7 @@ impl GoogleSTTService {
 
     let mut wav_data = Vec::new();
     let channels = 1u16;
-    let sample_rate = 16000u32;
+    let sample_rate = SAMPLE_RATE;
     let bits_per_sample = 16u16;
     let byte_rate = sample_rate * channels as u32 * (bits_per_sample / 8) as u32;
     let block_align = channels * (bits_per_sample / 8);
@@ -93,7 +94,7 @@ impl GoogleSTTService {
     let request_body = serde_json::json!({
       "config": {
       "encoding": "LINEAR16",
-      "sampleRateHertz": 16000,
+      "sampleRateHertz": SAMPLE_RATE,
       "languageCode": language_code,
       "enableAutomaticPunctuation": true,
       "model": "default"
@@ -179,7 +180,9 @@ impl SttServiceTrait for GoogleSTTService {
   async fn recognize_speech(&self, audio_bytes: &[i16], language: &str) -> Result<String, String> {
     self.recognize_speech(audio_bytes, language).await
   }
+}
 
+impl crate::traits::base::ProviderTrait for GoogleSTTService {
   fn get_provider_name(&self) -> &'static str {
     "Google STT"
   }
