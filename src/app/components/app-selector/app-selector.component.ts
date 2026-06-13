@@ -62,8 +62,7 @@ export class AppSelectorComponent implements OnInit {
 
   async loadEnabledApps(): Promise<void> {
     try {
-      const response = await this.windowService.loadSettings();
-      const settings: SettingsModel = response.data;
+      const settings = await this.windowService.loadSettings();
       const enabledApps: string[] = settings.app_audio_whitelist || [];
       this.windows.forEach((window) => {
         window.is_enabled = enabledApps.includes(window.app_name);
@@ -82,8 +81,7 @@ export class AppSelectorComponent implements OnInit {
       .filter((window) => window.is_enabled)
       .map((window) => window.app_name);
     try {
-      const response = await this.windowService.loadSettings();
-      const settings: SettingsModel = response.data;
+      const settings = await this.windowService.loadSettings();
       settings.app_audio_whitelist = [...new Set(enabledApps)];
       await this.windowService.saveSettings(settings);
       this.dialogRef.close();

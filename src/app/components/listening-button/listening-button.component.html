@@ -1,24 +1,20 @@
 <div class="flex flex-col items-center">
   @if (!isListening()) {
     <div
-      class="w-56 h-56 rounded-full border-2 border-primary opacity-30 absolute animate-[weakPulse_2s_infinite_ease-in-out]"
-      style="top: 50%; left: 50%; transform: translate(-50%, -50%)"
+      class="w-56 h-56 rounded-full border-2 border-primary opacity-30 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-[weakPulse_2s_infinite_ease-in-out]"
     ></div>
   }
 
   @if (isListening()) {
     <div class="relative">
       <div
-        class="absolute rounded-full border-4 border-error opacity-40 animate-[rippleExpand_1.5s_infinite_ease-out]"
-        style="width: 250px; height: 250px; top: 50%; left: 50%; transform: translate(-50%, -50%)"
+        class="absolute rounded-full border-4 border-error opacity-40 w-[250px] h-[250px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-[rippleExpand_1.5s_infinite_ease-out]"
       ></div>
       <div
-        class="absolute rounded-full border-4 border-error opacity-70 animate-[rippleExpand_1.5s_0.4s_infinite_ease-out]"
-        style="width: 280px; height: 280px; top: 50%; left: 50%; transform: translate(-50%, -50%)"
+        class="absolute rounded-full border-4 border-error opacity-70 w-[280px] h-[280px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-[rippleExpand_1.5s_0.4s_infinite_ease-out]"
       ></div>
       <div
-        class="absolute rounded-full border-4 border-error opacity-50 animate-[rippleExpand_1.5s_0.8s_infinite_ease-out]"
-        style="width: 320px; height: 320px; top: 50%; left: 50%; transform: translate(-50%, -50%)"
+        class="absolute rounded-full border-4 border-error opacity-50 w-[320px] h-[320px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 animate-[rippleExpand_1.5s_0.8s_infinite_ease-out]"
       ></div>
     </div>
   }
