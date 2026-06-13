@@ -1,14 +1,8 @@
-<div class="bottom-nav-container">
-  <nav class="bottom-nav-pill">
-    @for (item of bottomNavItems; track item.url) {
-      <a
-        [routerLink]="item.url"
-        routerLinkActive="text-blue-500"
-        class="flex flex-col items-center gap-y-0 py-1 sm:py-1.5 px-1 sm:px-2 transition-all duration-200 hover:scale-105"
-      >
-        <mat-icon [fontIcon]="item.icon" class="text-xs sm:text-sm" />
-        <span class="text-[9px] sm:text-[10px] font-medium">{{ item.label }}</span>
-      </a>
-    }
-  </nav>
-</div>
+<nav class="bottom-nav-pill">
+  @for (item of bottomNavItems; track item.url) {
+    <a [routerLink]="item.url" routerLinkActive="bottom-nav-item-active" class="bottom-nav-item">
+      <mat-icon [fontIcon]="item.icon" class="text-lg" />
+      <span class="text-[10px] font-medium">{{ item.label }}</span>
+    </a>
+  }
+</nav>

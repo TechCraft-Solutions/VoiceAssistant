@@ -1,30 +1,39 @@
 <div
-  class="fixed flex flex-col top-5 right-5 gap-2 z-9999 group"
+  class="fixed flex flex-col top-5 right-5 gap-3 z-[9999] group"
   [class.container-focused]="isFocused()"
   (mouseenter)="onContainerMouseEnter()"
   (mouseleave)="onContainerMouseLeave()"
 >
   @for (notification of notifications(); track notification.id; let i = $index) {
     <div
-      class="notification-item absolute right-0 group-hover:relative"
-      [ngClass]="notification.status + ' !mt-[' + i * 15 + 'px] group-hover:mt-0!'"
-      [style.margin-top]="i * 15 + 'px'"
+      class="notification bg-surface shadow-lg rounded-xl border-l-4 animate-slide-down"
+      [class.border-l-primary]="notification.status === 'info'"
+      [class.border-l-primary]="notification.status === 'info'"
+      [class.border-l-success]="notification.status === 'success'"
+      [class.border-l-warning]="notification.status === 'warning'"
+      [class.border-l-error]="notification.status === 'error'"
+      [style.margin-top.px]="i * 15"
     >
-      <mat-icon
-        class="w-5 h-5 text-sm"
-        [ngClass]="getIconColor(notification.status)"
-        [fontIcon]="getIcon(notification.status)"
-      />
-      <div class="flex-1">
-        <p class="m-0 text-sm">{{ notification.message }}</p>
+      <div class="flex items-center gap-3 p-4">
+        <mat-icon
+          class="w-5 h-5"
+          [class.text-primary]="notification.status === 'info'"
+          [class.text-success]="notification.status === 'success'"
+          [class.text-warning]="notification.status === 'warning'"
+          [class.text-error]="notification.status === 'error'"
+          [fontIcon]="getIcon(notification.status)"
+        />
+        <div class="flex-1">
+          <p class="m-0 text-sm text-text">{{ notification.message }}</p>
+        </div>
+        <button
+          class="notification-dismiss"
+          (click)="dismiss(notification.id); $event.stopPropagation()"
+          aria-label="Dismiss"
+        >
+          <mat-icon class="w-5 h-5 text-xl" fontIcon="close" />
+        </button>
       </div>
-      <button
-        class="notification-dismiss"
-        (click)="dismiss(notification.id); $event.stopPropagation()"
-        aria-label="Dismiss"
-      >
-        <mat-icon class="w-5! h-5! text-xl!" fontIcon="close" />
-      </button>
     </div>
   }
 </div>
