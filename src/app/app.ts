@@ -28,7 +28,6 @@ import { ChatComponent } from "@components/chat/chat.component";
 export class App implements OnInit, OnDestroy {
   private logger = inject(LoggingService);
 
-  showBottomNav = true;
   showNotifications = true;
   showDebugButton = false;
   showCharacterButton = false;
@@ -72,14 +71,11 @@ export class App implements OnInit, OnDestroy {
       const currentWindow = getCurrentWebviewWindow();
       const windowLabel = await currentWindow.label;
 
-      if (windowLabel === "debug") {
-        this.showBottomNav = false;
+      if (windowLabel === "debug" || windowLabel === "character") {
         this.showChatButton = false;
       }
       if (windowLabel === "character") {
-        this.showBottomNav = false;
         this.showNotifications = false;
-        this.showChatButton = false;
       }
 
       const settings = await this.settingsService.loadSettings();

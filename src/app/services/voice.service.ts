@@ -8,6 +8,7 @@ import { BaseService } from "@services/base.service";
 
 /* models */
 import { Response } from "@models/generated/response.model";
+import { SettingsModel } from "@models/generated/settings.model";
 
 @Injectable({
   providedIn: "root",
@@ -79,9 +80,10 @@ export class VoiceService extends BaseService {
     }
   }
 
-  async loadSettings(): Promise<any> {
+  async loadSettings(): Promise<SettingsModel> {
     try {
-      const response: any = await invoke("load_settings");
+      const response: { status: string; message?: string; data: SettingsModel } =
+        await invoke("load_settings");
       if (response.status === "success") {
         return response.data;
       }
@@ -92,7 +94,7 @@ export class VoiceService extends BaseService {
     }
   }
 
-  async saveSettings(settings: any): Promise<Response<void>> {
+  async saveSettings(settings: SettingsModel): Promise<Response<void>> {
     try {
       const response: Response = await invoke("save_settings", { settings });
       return response;

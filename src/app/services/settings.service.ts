@@ -9,6 +9,7 @@ import { UnifiedStorageService } from "./core/unified-storage.service";
 /* models */
 import { Response } from "@models/generated/response.model";
 import { SettingsModel } from "@models/generated/settings.model";
+import { SettingsChangedPayload, WindowStatePayload } from "@models/api.models";
 import { listen } from "@tauri-apps/api/event";
 
 @Injectable({
@@ -27,7 +28,7 @@ export class SettingsService extends BaseService {
   public debugWindowEnabled: boolean = false;
 
   private stateChangeCallbacks: Array<(key: string, value: boolean) => void> = [];
-  private settingsChangeCallbacks: Array<(settings: SettingsModel) => void> = [];
+  private settingsChangeCallbacks: Array<(settings: Partial<SettingsModel>) => void> = [];
 
   async loadSettings(): Promise<SettingsModel> {
     try {
@@ -181,11 +182,11 @@ export class SettingsService extends BaseService {
     }
   }
 
-  addSettingsChangeListener(callback: (settings: SettingsModel) => void) {
+  addSettingsChangeListener(callback: (settings: Partial<SettingsModel>) => void) {
     this.settingsChangeCallbacks.push(callback);
   }
 
-  removeSettingsChangeListener(callback: (settings: SettingsModel) => void) {
+  removeSettingsChangeListener(callback: (settings: Partial<SettingsModel>) => void) {
     const index = this.settingsChangeCallbacks.indexOf(callback);
     if (index > -1) {
       this.settingsChangeCallbacks.splice(index, 1);
@@ -193,28 +194,34 @@ export class SettingsService extends BaseService {
   }
 
   async listenersWindows() {
-    this.settingsSubscription = await listen("settings-changed", (event: any) => {
-      const settings = event.payload;
-      if (settings && typeof settings === "object") {
-        this.debugWindowEnabled = settings.debug_window_enabled || false;
-        this.characterWindowEnabled = settings.character_window_enabled || false;
+    this.settingsSubscription = await listen<SettingsChangedPayload>(
+      "settings-changed",
+      (event) => {
+        const settings = event.payload;
+        if (settings && typeof settings === "object") {
+          this.debugWindowEnabled = settings.debug_window_enabled || false;
+          this.characterWindowEnabled = settings.character_window_enabled || false;
 
-        this.settingsChangeCallbacks.forEach((callback) => callback(settings));
+          this.settingsChangeCallbacks.forEach((callback) => callback(settings));
+        }
       }
-    });
+    );
 
-    const characterWindowUnlisten = await listen("character-window-state-changed", (event: any) => {
-      const state = event.payload;
-      if (typeof state === "boolean") {
-        this.characterWindowEnabled = state;
+    const characterWindowUnlisten = await listen<boolean>(
+      "character-window-state-changed",
+      (event) => {
+        const state = event.payload;
+        if (typeof state === "boolean") {
+          this.characterWindowEnabled = state;
 
-        this.stateChangeCallbacks.forEach((callback) =>
-          callback("character_window_enabled", state)
-        );
+          this.stateChangeCallbacks.forEach((callback) =>
+            callback("character_window_enabled", state)
+          );
+        }
       }
-    });
+    );
 
-    const debugWindowUnlisten = await listen("debug-window-state-changed", (event: any) => {
+    const debugWindowUnlisten = await listen<boolean>("debug-window-state-changed", (event) => {
       const state = event.payload;
       if (typeof state === "boolean") {
         this.debugWindowEnabled = state;

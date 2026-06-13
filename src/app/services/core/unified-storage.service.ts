@@ -4,6 +4,9 @@ import { Command } from "../../models/generated/command.model";
 import { SettingsModel } from "../../models/generated/settings.model";
 import { WindowInfo } from "../../models/app-selector.model";
 import { LoggingService } from "@services/logging.service";
+import { SettingsStore } from "../../stores/settings.store";
+import { CommandStore } from "../../stores/command.store";
+import { MAX_CHAT_MESSAGES } from "../../utils/constants";
 
 export interface ChatMessage {
   id: string;
@@ -15,15 +18,22 @@ export interface ChatMessage {
 @Injectable({ providedIn: "root" })
 export class UnifiedStorageService {
   private logger = inject(LoggingService);
+  private settingsStore = inject(SettingsStore);
+  private commandStore = inject(CommandStore);
+
   private readonly _settings = signal<SettingsModel | null>(null);
   private readonly _commands = signal<Command[]>([]);
   private readonly _chatMessages = signal<ChatMessage[]>([]);
   private readonly _windowInfo = signal<WindowInfo[]>([]);
+  private readonly _settingsLoaded = signal(false);
+  private readonly _commandsLoaded = signal(false);
 
   readonly settings = this._settings.asReadonly();
   readonly commands = this._commands.asReadonly();
   readonly chatMessages = this._chatMessages.asReadonly();
   readonly windowInfo = this._windowInfo.asReadonly();
+  readonly settingsLoaded = this._settingsLoaded.asReadonly();
+  readonly commandsLoaded = this._commandsLoaded.asReadonly();
 
   readonly currentTheme = computed(() => this._settings()?.current_theme ?? "light");
   readonly selectedAiProvider = computed(() => this._settings()?.selected_ai ?? "ollama");
@@ -42,36 +52,75 @@ export class UnifiedStorageService {
   async initialize(): Promise<void> {
     this.logger.debug("Initializing unified storage", "UnifiedStorageService");
     await this.jsonDb.initialize();
-    await this.loadSettings();
-    await this.loadCommands();
+  }
+
+  async initializeDefaults(): Promise<void> {
+    await this.jsonDb.initialize();
+  }
+
+  async ensureSettingsLoaded(): Promise<SettingsModel | null> {
+    if (this._settingsLoaded()) {
+      return this._settings();
+    }
+
+    this.logger.debug("Hydrating settings from storage", "UnifiedStorageService");
+    this._settingsLoaded.set(true);
+
+    try {
+      const settings = await this.jsonDb.read<SettingsModel>("settings");
+      this._settings.set(settings);
+      this.settingsStore.setSettings(settings!);
+      this.logger.debug("Settings hydrated", "UnifiedStorageService");
+      return settings;
+    } catch (error) {
+      this.logger.error("Failed to hydrate settings", "UnifiedStorageService", { error });
+      return null;
+    }
+  }
+
+  async ensureCommandsLoaded(): Promise<Command[]> {
+    if (this._commandsLoaded()) {
+      return this._commands();
+    }
+
+    this.logger.debug("Hydrating commands from storage", "UnifiedStorageService");
+    this._commandsLoaded.set(true);
+
+    try {
+      const data = await this.jsonDb.read<{ commands: Command[] }>("commands");
+      this._commands.set(data?.commands || []);
+      this.commandStore.setCommands(data?.commands || []);
+      this.logger.debug("Commands hydrated", "UnifiedStorageService", {
+        count: data?.commands?.length || 0,
+      });
+      return data?.commands || [];
+    } catch (error) {
+      this.logger.error("Failed to hydrate commands", "UnifiedStorageService", { error });
+      return [];
+    }
   }
 
   async loadSettings(forceReload = false): Promise<SettingsModel | null> {
     if (!forceReload && this._settings()) {
       return this._settings();
     }
-    const settings = await this.jsonDb.read<SettingsModel>("settings");
-    this._settings.set(settings);
-    this.logger.debug("Settings loaded", "UnifiedStorageService");
-
-    return settings;
+    return this.ensureSettingsLoaded();
   }
 
   async saveSettings(settings: SettingsModel): Promise<void> {
     this._settings.set(settings);
+    this.settingsStore.setSettings(settings);
     await this.jsonDb.write("settings", settings);
     this.logger.debug("Settings saved", "UnifiedStorageService");
   }
 
   async loadCommands(): Promise<Command[]> {
-    const data = await this.jsonDb.read<{ commands: Command[] }>("commands");
-    this._commands.set(data.commands);
-    this.logger.debug("Commands loaded", "UnifiedStorageService", { count: data.commands.length });
-    return data.commands;
+    return this.ensureCommandsLoaded();
   }
 
   async saveCommands(commands: Command[]): Promise<void> {
     this._commands.set(commands);
+    this.commandStore.setCommands(commands);
     await this.jsonDb.write("commands", { commands });
     this.logger.debug("Commands saved", "UnifiedStorageService", { count: commands.length });
   }
@@ -83,7 +132,7 @@ export class UnifiedStorageService {
       text,
       timestamp: Date.now(),
     };
-    this._chatMessages.update((msgs) => [...msgs, message]);
+    this._chatMessages.update((msgs) => [...msgs.slice(-(MAX_CHAT_MESSAGES - 1)), message]);
   }
 
   clearChatMessages(): void {
@@ -95,7 +144,13 @@ export class UnifiedStorageService {
     this._windowInfo.set(info);
   }
 
-  async initializeDefaults(): Promise<void> {
-    await this.jsonDb.initialize();
+  invalidateSettingsCache(): void {
+    this._settingsLoaded.set(false);
+    this.logger.debug("Settings cache invalidated", "UnifiedStorageService");
+  }
+
+  invalidateCommandsCache(): void {
+    this._commandsLoaded.set(false);
+    this.logger.debug("Commands cache invalidated", "UnifiedStorageService");
   }
 }

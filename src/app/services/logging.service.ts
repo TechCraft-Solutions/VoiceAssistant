@@ -2,6 +2,7 @@ import { Injectable, signal, computed, inject } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { v4 as uuidv4 } from "uuid";
 import { environment } from "../../environments/environment";
+import { MAX_LOG_ENTRIES } from "../utils/constants";
 
 export type LogLevel = "debug" | "info" | "warn" | "error" | "success" | "off";
 export type LogCategory = "api" | "service" | "component" | "system" | "rust";
@@ -257,7 +258,7 @@ export class LoggingService {
 
   private addLog(entry: LogEntry): void {
     if (this._memoryOutput()) {
-      this._logs.update((logs) => [entry, ...logs].slice(0, 2000));
+      this._logs.update((logs) => [entry, ...logs].slice(0, MAX_LOG_ENTRIES));
     }
 
     if (this._consoleOutput()) {
