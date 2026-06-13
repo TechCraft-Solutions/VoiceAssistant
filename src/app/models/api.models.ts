@@ -26,5 +26,6 @@ export interface WindowStatePayload {
 export interface SettingsChangedPayload {
   debug_window_enabled?: boolean;
   character_window_enabled?: boolean;
-  [key: string]: boolean | undefined;
+  current_theme?: "light" | "dark";
+  [key: string]: boolean | "light" | "dark" | undefined;
 }
