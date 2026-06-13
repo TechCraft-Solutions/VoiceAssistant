@@ -72,6 +72,9 @@ nosql_orm = { git = "https://github.com/rusnakdima/nosql_orm", branch = "main", 
 # Error handling
 thiserror = "1.0"
 
+# Logging
+log = "0.4"
+
 # TypeScript bindings
 ts-rs = "12.0.1"
 
