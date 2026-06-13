@@ -14,44 +14,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from "@angular/f
       multi: true,
     },
   ],
-  template: `
-    <div class="w-full">
-      @if (label) {
-        <label class="block text-sm font-medium text-text mb-2">{{ label }}</label>
-      }
-      <div class="relative">
-        @if (icon) {
-          <mat-icon
-            [fontIcon]="icon"
-            class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-          />
-        }
-        <input
-          [type]="type"
-          [placeholder]="placeholder"
-          [disabled]="disabled"
-          [value]="value"
-          (input)="onInput($event)"
-          (blur)="onTouched()"
-          [class]="getInputClasses()"
-          class="w-full bg-surface border rounded-xl px-4 py-3 text-text placeholder:text-text-subtle transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
-        />
-        @if (iconRight) {
-          <mat-icon
-            [fontIcon]="iconRight"
-            class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted cursor-pointer"
-            (click)="onIconRightClick()"
-          />
-        }
-      </div>
-      @if (hint && !error) {
-        <p class="mt-1.5 text-xs text-text-muted">{{ hint }}</p>
-      }
-      @if (error) {
-        <p class="mt-1.5 text-xs text-error">{{ error }}</p>
-      }
-    </div>
-  `,
+  templateUrl: "./input.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InputComponent implements ControlValueAccessor {

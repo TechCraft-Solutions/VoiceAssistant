@@ -7,18 +7,7 @@ type BadgeVariant = "primary" | "secondary" | "success" | "warning" | "error";
   selector: "app-badge",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    @if (dot) {
-      <span class="inline-block w-2 h-2 rounded-full" [class]="getDotClass()"></span>
-    } @else {
-      <span
-        [class]="getBadgeClasses()"
-        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
-      >
-        <ng-content />
-      </span>
-    }
-  `,
+  templateUrl: "./badge.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BadgeComponent {

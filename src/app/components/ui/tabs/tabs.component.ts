@@ -11,19 +11,7 @@ export interface Tab {
   selector: "app-tabs",
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="flex gap-1 p-1 bg-surface-elevated rounded-xl">
-      @for (tab of tabs; track tab.id) {
-        <button
-          [class]="getTabClass(tab.id)"
-          (click)="selectTab(tab.id)"
-          class="flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
-        >
-          {{ tab.label }}
-        </button>
-      }
-    </div>
-  `,
+  templateUrl: "./tabs.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TabsComponent {

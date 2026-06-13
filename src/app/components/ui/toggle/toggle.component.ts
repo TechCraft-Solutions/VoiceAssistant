@@ -20,29 +20,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
       multi: true,
     },
   ],
-  template: `
-    <label
-      class="relative inline-flex h-6 w-11 items-center rounded-full cursor-pointer transition-colors duration-200"
-      [class.bg-primary]="checked"
-      [class.bg-border]="!checked"
-      [class.opacity-50]="disabled"
-      [class.cursor-not-allowed]="disabled"
-    >
-      <input
-        type="checkbox"
-        [checked]="checked"
-        [disabled]="disabled"
-        (change)="onToggle($event)"
-        (blur)="onTouched()"
-        class="sr-only"
-      />
-      <span
-        class="inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-200"
-        [class.translate-x-5]="checked"
-        [class.translate-x-0.5]="!checked"
-      ></span>
-    </label>
-  `,
+  templateUrl: "./toggle.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToggleComponent implements ControlValueAccessor {
