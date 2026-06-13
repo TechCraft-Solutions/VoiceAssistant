@@ -82,7 +82,12 @@ impl VlmVoiceService {
         window_id: None,
         capture_mode: CaptureMode::EntireScreen,
       })),
-      audio_processor: ContinuousSpeechProcessor::newWithSource(16000, true, false, logger.clone()),
+      audio_processor: ContinuousSpeechProcessor::new_with_source(
+        16000,
+        true,
+        false,
+        logger.clone(),
+      ),
       logger,
     }
   }
@@ -191,37 +196,30 @@ impl VlmVoiceService {
     let initial_state = self.state.clone();
     let initial_capture_state = self.vlm_capture_state.lock().await.clone();
 
-    std::thread::spawn(move || {
-      let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .unwrap();
-
-      rt.block_on(async {
-        if let Err(e) = super::audio_processor::process_audio_stream(
-          listening,
-          app_handle.clone(),
-          config,
-          tts_service,
-          stt_service,
-          vlm_service,
-          vlm_command_service,
-          initial_state,
-          initial_capture_state,
-          command_service,
-          logger_clone.clone(),
-        )
-        .await
-        {
-          eprintln!("VLM audio processing error: {}", e);
-          logger_clone.error(&format!("VLM audio processing error: {}", e));
-          let common_helper = CommonHelper::new(logger_clone.clone());
-          common_helper.emit_user_error(
-           &app_handle,
-            "VLM voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
-          );
-        }
-      });
+    tauri::async_runtime::spawn(async move {
+      if let Err(e) = super::audio_processor::process_audio_stream(
+        listening,
+        app_handle.clone(),
+        config,
+        tts_service,
+        stt_service,
+        vlm_service,
+        vlm_command_service,
+        initial_state,
+        initial_capture_state,
+        command_service,
+        logger_clone.clone(),
+      )
+      .await
+      {
+        eprintln!("VLM audio processing error: {}", e);
+        logger_clone.error(&format!("VLM audio processing error: {}", e));
+        let common_helper = CommonHelper::new(logger_clone.clone());
+        common_helper.emit_user_error(
+          &app_handle,
+          "VLM voice recognition failed to start. If running in Docker/Windows, ensure audio devices are accessible (try --device /dev/snd or privileged mode). Otherwise, check your microphone and audio settings.",
+        );
+      }
     });
 
     self.logger.success("VLM voice recognition started");
@@ -268,7 +266,7 @@ impl VlmVoiceService {
     tts_service: &Arc<TokioMutex<TtsService>>,
     vlm_service: &Arc<TokioMutex<VlmService>>,
     vlm_command_service: &Arc<TokioMutex<VlmCommandService>>,
-    vlmCaptureState: VlmCaptureState,
+    vlm_capture_state: VlmCaptureState,
     command_service: &Arc<TokioMutex<CommandService>>,
     logger: &Logger,
   ) -> Result<(), String> {
@@ -278,8 +276,8 @@ impl VlmVoiceService {
           *state = VlmVoiceState::VlmChat;
           let tts = tts_service.clone();
           tokio::spawn(async move {
-            let ttsLocked = tts.lock().await;
-            let _ = ttsLocked
+            let tts_locked = tts.lock().await;
+            let _ = tts_locked
               .play_audio_file("audio/switching_vlm_chat.wav")
               .await;
           });
@@ -295,7 +293,7 @@ impl VlmVoiceService {
           tts_service,
           vlm_service,
           vlm_command_service,
-          vlmCaptureState,
+          vlm_capture_state,
           command_service,
           logger,
         )

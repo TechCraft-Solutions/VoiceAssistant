@@ -16,6 +16,56 @@ use crate::services::vlm_command::VlmCommandService;
 use super::{CaptureMode, VlmVoiceState, VLM_VOICE_ENABLED};
 use crate::services::voice_common::VoiceCommon;
 
+async fn execute_vlm_programmatic_command(
+  command_id: &str,
+  state: &mut VlmVoiceState,
+  app_handle: &AppHandle,
+  tts_service: &Arc<TokioMutex<TtsService>>,
+  vlm_enabled: &std::sync::atomic::AtomicBool,
+  logger: &Logger,
+) -> bool {
+  match command_id {
+    "programmatic-stop-listening" => {
+      *state = VlmVoiceState::VlmStandby;
+      let _ = app_handle.emit(
+        "VlmVoskStateChanged",
+        serde_json::json!({"isListening": false}),
+      );
+      let tts_clone = tts_service.clone();
+      tokio::spawn(async move {
+        if let Ok(tts) = tts_clone.try_lock() {
+          let _ = tts.play_audio_file("audio/stop_listening.wav").await;
+        }
+      });
+      logger.debug("VLM listening stopped via programmatic command");
+      true
+    }
+    "programmatic-exit-vlm-chat" | "programmatic-exit-chat" => {
+      if matches!(state, VlmVoiceState::VlmChat) {
+        *state = VlmVoiceState::VlmStandby;
+        let tts_clone = tts_service.clone();
+        tokio::spawn(async move {
+          if let Ok(tts) = tts_clone.try_lock() {
+            let _ = tts.play_audio_file("audio/exit_vlm_chat.wav").await;
+          }
+        });
+        logger.debug("VLM chat mode exited via programmatic command");
+      }
+      true
+    }
+    "programmatic-stop" => {
+      *state = VlmVoiceState::VlmStandby;
+      if let Ok(tts) = tts_service.try_lock() {
+        tts.stop_speech().await;
+      }
+      vlm_enabled.store(false, Ordering::SeqCst);
+      logger.debug("VLM service stopped via programmatic command");
+      true
+    }
+    _ => false,
+  }
+}
+
 pub async fn process_vlm_chat_mode(
   text: &str,
   config: &VoiceConfig,
@@ -38,50 +88,17 @@ pub async fn process_vlm_chat_mode(
         if phrase.language == config.selected_language
           && text_lower.contains(&phrase.phrase.to_lowercase())
         {
-          match command.id.as_str() {
-            "programmatic-stop-listening" => {
-              logger.debug("Stopping VLM listening");
-              *state = VlmVoiceState::VlmStandby;
-              let _ = app_handle.emit(
-                "VlmVoskStateChanged",
-                serde_json::json!({"isListening": false}),
-              );
-              let tts_clone = tts_service.clone();
-              tokio::spawn(async move {
-                if let Ok(tts) = tts_clone.try_lock() {
-                  let _ = tts.play_audio_file("audio/stop_listening.wav").await;
-                }
-              });
-              return Ok(());
-            }
-            "programmatic-exit-vlm-chat" | "programmatic-exit-chat" => {
-              if matches!(state, VlmVoiceState::VlmChat) {
-                logger.debug("Exiting VLM chat mode");
-                *state = VlmVoiceState::VlmStandby;
-                let tts_clone = tts_service.clone();
-                tokio::spawn(async move {
-                  if let Ok(tts) = tts_clone.try_lock() {
-                    let _ = tts.play_audio_file("audio/exit_vlm_chat.wav").await;
-                  }
-                });
-              }
-              return Ok(());
-            }
-            "programmatic-stop" => {
-              logger.debug("Stopping VLM completely");
-              *state = VlmVoiceState::VlmStandby;
-              if let Ok(tts) = tts_service.try_lock() {
-                tts.stop_speech().await;
-              }
-              VLM_VOICE_ENABLED.store(false, Ordering::SeqCst);
-              return Ok(());
-            }
-            _ => {
-              logger.debug(&format!(
-                "Unhandled programmatic command in VLM chat: {}",
-                command.id
-              ));
-            }
+          if execute_vlm_programmatic_command(
+            &command.id,
+            state,
+            app_handle,
+            tts_service,
+            &VLM_VOICE_ENABLED,
+            logger,
+          )
+          .await
+          {
+            return Ok(());
           }
         }
       }
@@ -135,7 +152,7 @@ pub async fn process_vlm_chat_query(
         let text_response = response.data;
         let vlm_command_service_lock = vlm_command_service_clone.lock().await;
         let _ = vlm_command_service_lock
-          .executeCommand(&text_response)
+          .execute_command(&text_response)
           .await;
 
         if VLM_VOICE_ENABLED.load(Ordering::SeqCst) {

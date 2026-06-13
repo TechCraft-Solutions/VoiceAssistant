@@ -13,8 +13,7 @@ use crate::services::vlm::VlmService;
 use crate::services::vlm_command::VlmCommandService;
 use crate::services::voice_helpers::{AudioProcessor, ContinuousSpeechProcessor};
 
-use super::service::{VlmCaptureState, VlmVoiceState};
-use super::text_handler::handle_recognized_text;
+use super::service::{VlmCaptureState, VlmVoiceService, VlmVoiceState};
 
 pub async fn process_audio_stream(
   listening: Arc<AtomicBool>,
@@ -25,53 +24,53 @@ pub async fn process_audio_stream(
   vlm_service: Arc<TokioMutex<VlmService>>,
   vlm_command_service: Arc<TokioMutex<VlmCommandService>>,
   initial_state: VlmVoiceState,
-  vlmCaptureState: VlmCaptureState,
+  vlm_capture_state: VlmCaptureState,
   command_service: Arc<TokioMutex<CommandService>>,
   logger: Logger,
 ) -> Result<(), String> {
   let logger_clone = logger.clone();
 
-  let mut audioCapture = AudioCaptureHelper::new(logger_clone.clone());
+  let mut audio_capture = AudioCaptureHelper::new(logger_clone.clone());
 
-  let (audioTx, mut audioRx) = unbounded_channel::<AudioCaptureResult>();
+  let (audio_tx, mut audio_rx) = unbounded_channel::<AudioCaptureResult>();
 
-  audioCapture
-    .startCapture(AudioCaptureMode::MicrophoneOnly, audioTx, None)
+  audio_capture
+    .start_capture(AudioCaptureMode::MicrophoneOnly, audio_tx, None)
     .await
     .map_err(|e| format!("Failed to start audio capture: {}", e))?;
 
   logger_clone.debug("VLM audio recognition started");
 
   let mut state = initial_state;
-  let mut audioProcessor =
-    ContinuousSpeechProcessor::newWithSource(16000, true, false, logger_clone.clone());
+  let mut audio_processor =
+    ContinuousSpeechProcessor::new_with_source(16000, true, false, logger_clone.clone());
 
   while listening.load(Ordering::SeqCst) {
-    if let Ok(audioResult) = audioRx.try_recv() {
-      let isCommandMode = matches!(state, VlmVoiceState::VlmStandby);
-      audioProcessor.setMode(isCommandMode);
+    if let Ok(audio_result) = audio_rx.try_recv() {
+      let is_command_mode = matches!(state, VlmVoiceState::VlmStandby);
+      audio_processor.set_mode(is_command_mode);
 
-      if let Some(microphoneData) = audioResult.microphoneData {
-        match audioProcessor.processAudioChunk(&microphoneData).await {
-          Ok(Some(processedAudio)) => {
+      if let Some(microphone_data) = audio_result.microphone_data {
+        match audio_processor.process_audio_chunk(&microphone_data).await {
+          Ok(Some(processed_audio)) => {
             let mut stt = stt_service.lock().await;
 
-            match stt.recognize_speech(&processedAudio).await {
-              Ok(recognizedText) if !recognizedText.is_empty() => {
+            match stt.recognize_speech(&processed_audio).await {
+              Ok(recognized_text) if !recognized_text.is_empty() => {
                 logger_clone.debug(&format!(
                   "VLM recognized from microphone: {}",
-                  recognizedText
+                  recognized_text
                 ));
 
-                handle_recognized_text(
-                  &recognizedText,
+                VlmVoiceService::handle_recognized_text(
+                  &recognized_text,
                   &config,
                   &mut state,
                   &app_handle,
                   &tts_service,
                   &vlm_service,
                   &vlm_command_service,
-                  vlmCaptureState.clone(),
+                  vlm_capture_state.clone(),
                   &command_service,
                   &logger_clone,
                 )
@@ -96,7 +95,7 @@ pub async fn process_audio_stream(
     tokio::time::sleep(std::time::Duration::from_millis(10)).await;
   }
 
-  audioCapture.stopCapture();
+  audio_capture.stop_capture();
   logger_clone.debug("VLM audio processing stopped");
 
   Ok(())
