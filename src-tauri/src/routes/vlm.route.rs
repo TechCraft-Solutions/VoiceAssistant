@@ -50,8 +50,8 @@ pub async fn process_vlm_request(
     prompt.len()
   ));
 
-  let mut vlmService = state.vlm_state.service.lock().await;
-  let result = vlmService.generate_with_image(&prompt, &image_data).await;
+  let mut vlm_service = state.vlm_state.service.lock().await;
+  let result = vlm_service.generate_with_image(&prompt, &image_data).await;
 
   if result.status == Status::Success {
     logger.success("Route: VLM request processed successfully");
@@ -65,29 +65,29 @@ pub async fn process_vlm_request(
 #[tauri::command]
 pub async fn start_vlm_recognition(
   state: State<'_, AppState>,
-  windowId: Option<u32>,
-  captureMode: Option<String>,
+  window_id: Option<u32>,
+  capture_mode: Option<String>,
 ) -> Result<Response<serde_json::Value>, String> {
   let logger = state.logger.clone();
   logger.debug(&format!(
-    "Route: Starting VLM voice recognition with windowId: {:?}, captureMode: {:?}",
-    windowId, captureMode
+    "Route: Starting VLM voice recognition with window_id: {:?}, capture_mode: {:?}",
+    window_id, capture_mode
   ));
 
-  let captureModeResult = match captureMode.as_deref() {
+  let capture_mode_result = match capture_mode.as_deref() {
     Some("window") => CaptureMode::SpecificWindow,
     _ => CaptureMode::EntireScreen,
   };
 
   {
-    let vlm_controller = state.vlm_state.controller.lock().await;
-    let _ = vlm_controller
-      .set_vlm_capture_state(windowId, captureModeResult)
+    let vlm_voice_service = state.vlm_state.vlm_voice_service.lock().await;
+    vlm_voice_service
+      .set_vlm_capture_state(window_id, capture_mode_result)
       .await;
   }
 
-  let vlm_controller = state.vlm_state.controller.lock().await;
-  let result = vlm_controller.start_vlm_recognition().await;
+  let mut vlm_voice_service = state.vlm_state.vlm_voice_service.lock().await;
+  let result = vlm_voice_service.start_recognition().await;
 
   match result.status {
     Status::Success => {
@@ -111,8 +111,8 @@ pub async fn stop_vlm_recognition(
   let logger = state.logger.clone();
   logger.debug("Route: Stopping VLM voice recognition");
 
-  let vlm_controller = state.vlm_state.controller.lock().await;
-  let result = vlm_controller.stop_vlm_recognition().await;
+  let mut vlm_voice_service = state.vlm_state.vlm_voice_service.lock().await;
+  let result = vlm_voice_service.stop_recognition().await;
 
   match result.status {
     Status::Success => {

@@ -1,6 +1,5 @@
 /* imports */
 pub mod constants;
-pub mod controllers;
 pub mod entities;
 pub mod errors;
 pub mod helpers;
@@ -9,9 +8,6 @@ pub mod providers;
 pub mod routes;
 pub mod services;
 pub mod traits;
-
-/* routes imports */
-use routes::log::{get_log_files, read_log_file, write_enhanced_log, write_log_file};
 
 /* sys lib */
 use std::collections::HashSet;
@@ -40,12 +36,6 @@ use routes::{
   },
 };
 
-/* controllers */
-use crate::controllers::{
-  command::CommandController, settings::SettingsController, vlm::VlmController,
-  voice::VoiceController,
-};
-
 /* helpers */
 use crate::helpers::{common::CommonHelper, debug_logger::Logger};
 
@@ -68,24 +58,26 @@ use crate::providers::json_provider::JsonProvider;
 
 /* domain state structs */
 pub struct VoiceState {
-  pub controller: Arc<TokioMutex<VoiceController>>,
+  pub service: Arc<TokioMutex<VoiceService>>,
   pub stt_service: Arc<TokioMutex<SttService>>,
   pub tts_service: Arc<TokioMutex<TtsService>>,
 }
 
 pub struct CommandState {
-  pub controller: Arc<TokioMutex<CommandController>>,
   pub service: Arc<TokioMutex<CommandService>>,
 }
 
 pub struct SettingsState {
-  pub controller: Arc<TokioMutex<SettingsController>>,
   pub service: Arc<SettingsService>,
 }
 
 pub struct VlmState {
-  pub controller: Arc<TokioMutex<VlmController>>,
   pub service: Arc<TokioMutex<VlmService>>,
+  pub vlm_voice_service: Arc<TokioMutex<crate::services::vlm_voice::VlmVoiceService>>,
+}
+
+pub struct AiState {
+  pub service: Arc<TokioMutex<AiService>>,
 }
 
 pub struct MusicState {
@@ -103,6 +95,7 @@ pub struct AppState {
   pub command_state: CommandState,
   pub settings_state: SettingsState,
   pub vlm_state: VlmState,
+  pub ai_state: AiState,
   pub music_state: MusicState,
   pub debug_state: DebugState,
   pub search_service: Arc<TokioMutex<SearchService>>,
@@ -111,7 +104,6 @@ pub struct AppState {
   pub character_window: Arc<TokioMutex<HashSet<String>>>,
   pub app_handle: Arc<TokioMutex<AppHandle>>,
   pub base_crud_service: Arc<BaseCrudService>,
-  pub settings_controller: Arc<TokioMutex<SettingsController>>,
   pub character_window_service: Arc<TokioMutex<CharacterWindowService>>,
   pub music_service: Arc<TokioMutex<MusicService>>,
   pub debug_window_service: Arc<TokioMutex<DebugWindowService>>,
@@ -129,7 +121,7 @@ pub fn run() {
     std::env::set_var("WEBKIT_FORCE_SANDBOX", "0");
   }
 
-  tauri::Builder::default()
+  let _ = tauri::Builder::default()
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_fs::init())
@@ -263,16 +255,6 @@ pub fn run() {
         logger.clone(),
       )));
 
-      let voice_controller = Arc::new(TokioMutex::new(VoiceController::new(
-        voice_service_arc.clone(),
-        logger.clone(),
-      )));
-
-      let command_controller = Arc::new(TokioMutex::new(CommandController::new(
-        command_service.clone(),
-        logger.clone(),
-      )));
-
       let vlm_command_service = Arc::new(TokioMutex::new({
         VlmCommandService::new(Some(app_handle.clone()), logger.clone())
       }));
@@ -290,11 +272,6 @@ pub fn run() {
         vlm_command_service.clone(),
       );
       let vlm_voice_service_arc = Arc::new(TokioMutex::new(vlm_voice_service));
-
-      let vlm_controller = Arc::new(TokioMutex::new(VlmController::new(
-        vlm_voice_service_arc.clone(),
-        logger.clone(),
-      )));
 
       let settings_service = Arc::new(SettingsService::new(
         app_handle.clone(),
@@ -317,12 +294,6 @@ pub fn run() {
         });
       }
 
-      let settings_controller = Arc::new(TokioMutex::new(SettingsController::new(
-        settings_service.clone(),
-        ai_service.clone(),
-        logger.clone(),
-      )));
-
       let debug_window = Arc::new(TokioMutex::new(HashSet::new()));
       let character_window = Arc::new(TokioMutex::new(HashSet::new()));
       #[cfg(desktop)]
@@ -330,21 +301,22 @@ pub fn run() {
 
       let app_state = AppState {
         voice_state: VoiceState {
-          controller: voice_controller,
+          service: voice_service_arc,
           stt_service,
           tts_service,
         },
         command_state: CommandState {
-          controller: command_controller,
           service: command_service,
         },
         settings_state: SettingsState {
-          controller: settings_controller.clone(),
           service: settings_service,
         },
         vlm_state: VlmState {
-          controller: vlm_controller,
           service: vlm_service,
+          vlm_voice_service: vlm_voice_service_arc,
+        },
+        ai_state: AiState {
+          service: ai_service,
         },
         music_state: MusicState {
           service: music_service.clone(),
@@ -359,7 +331,6 @@ pub fn run() {
         character_window: character_window.clone(),
         app_handle: Arc::new(TokioMutex::new(app_handle.clone())),
         base_crud_service,
-        settings_controller: settings_controller.clone(),
         character_window_service: character_window_service.clone(),
         music_service: music_service.clone(),
         debug_window_service: debug_window_service.clone(),

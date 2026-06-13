@@ -1,6 +1,6 @@
 /* sys lib */
 use crate::AppState;
-use tauri::{AppHandle, State};
+use tauri::State;
 
 /* models */
 use crate::models::{
@@ -13,57 +13,70 @@ use crate::services::command::{get_all_command_templates, get_platform_info};
 
 #[tauri::command]
 pub async fn save_commands(
-  app: AppHandle,
   state: State<'_, AppState>,
   commands: Vec<Command>,
 ) -> Result<Response<()>, String> {
   let logger = state.logger.clone();
   logger.debug(&format!("Route: Saving {} commands", commands.len()));
 
-  let controller = state.command_state.controller.lock().await;
-  let commandsLen = commands.len();
-  let result = controller.save_commands(app, commands).await;
+  let service = state.command_state.service.lock().await;
 
-  if result.status == Status::Success {
-    logger.success(&format!(
-      "Route: {} commands saved - {}",
-      commandsLen, result.message
-    ));
-  } else {
+  let mut validation_errors = Vec::new();
+  for command in &commands {
+    if let Err(errors) = service.validate_command(command).await {
+      logger.error(&format!(
+        "Route: Command validation failed for '{}': {}",
+        command.name,
+        errors.join(", ")
+      ));
+      validation_errors.extend(errors);
+    }
+  }
+
+  if !validation_errors.is_empty() {
     logger.error(&format!(
-      "Route: Failed to save commands - {}",
-      result.message
+      "Route: Command validation failed: {}",
+      validation_errors.join(", ")
+    ));
+    return Ok(Response::new(
+      Status::Error,
+      format!("Validation failed: {}", validation_errors.join(", ")),
+      (),
     ));
   }
 
-  Ok(result)
+  logger.debug("Route: Commands validated successfully");
+
+  if let Err(e) = service.save_all_commands(commands.clone()).await {
+    logger.error(&format!("Route: Failed to save commands: {}", e));
+    return Ok(Response::new(
+      Status::Error,
+      format!("Failed to save commands: {}", e),
+      (),
+    ));
+  }
+
+  let message = format!("Successfully saved {} commands", commands.len());
+  logger.success(&message);
+
+  Ok(Response::new(Status::Success, message, ()))
 }
 
 #[tauri::command]
-pub async fn load_commands(
-  app: AppHandle,
-  state: State<'_, AppState>,
-) -> Result<Response<Vec<Command>>, String> {
+pub async fn load_commands(state: State<'_, AppState>) -> Result<Response<Vec<Command>>, String> {
   let logger = state.logger.clone();
   logger.debug("Route: Loading commands");
 
-  let controller = state.command_state.controller.lock().await;
-  let result = controller.load_commands(app).await;
+  let service = state.command_state.service.lock().await;
+  let commands = service.get_commands();
 
-  if result.status == Status::Success {
-    logger.success(&format!(
-      "Route: {} commands loaded - {}",
-      result.data.len(),
-      result.message
-    ));
-  } else {
-    logger.error(&format!(
-      "Route: Failed to load commands - {}",
-      result.message
-    ));
-  }
+  logger.success(&format!("Route: Loaded {} commands", commands.len()));
 
-  Ok(result)
+  Ok(Response::new(
+    Status::Success,
+    format!("Loaded {} commands", commands.len()),
+    commands,
+  ))
 }
 
 #[tauri::command]

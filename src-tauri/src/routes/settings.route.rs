@@ -12,13 +12,16 @@ use crate::models::{
   settings::SettingsModel,
 };
 
+/* providers */
+use crate::services::ai::generic_provider::OllamaSettings;
+
 #[tauri::command]
 pub async fn load_settings(state: State<'_, AppState>) -> Result<Response<SettingsModel>, String> {
   let logger = state.logger.clone();
   logger.debug("Route: Loading settings");
 
-  let controller = state.settings_state.controller.lock().await;
-  let result = controller.load_settings().await;
+  let service = state.settings_state.service.clone();
+  let result = service.load_settings().await;
 
   if result.status == Status::Success {
     logger.success("Route: Settings loaded successfully");
@@ -47,9 +50,8 @@ pub async fn save_settings(
     settings.debug_window_enabled, settings.character_window_enabled
   ));
 
-  let controller = state.settings_state.controller.lock().await;
-  logger.debug("[ROUTE] save_settings: calling controller.save_settings()...");
-  let result = controller.save_settings(settings).await;
+  let service = state.settings_state.service.clone();
+  let result = service.save_settings(settings).await;
   let status_str = match result.status {
     Status::Success => "Success",
     Status::Info => "Info",
@@ -57,7 +59,7 @@ pub async fn save_settings(
     Status::Error => "Error",
   };
   logger.info(&format!(
-    "[ROUTE] save_settings: controller returned. status={}, message={}",
+    "[ROUTE] save_settings: service returned. status={}, message={}",
     status_str, result.message
   ));
 
@@ -80,35 +82,48 @@ pub async fn get_ollama_available_models(
   let logger = state.logger.clone();
   logger.debug("Route: Getting Ollama available models");
 
-  let controller = state.settings_state.controller.lock().await;
-  let result = controller.get_ollama_available_models().await;
+  let ai_service = state.ai_state.service.lock().await;
+  let config = ai_service.get_ai_config();
 
-  match &result {
-    Ok(models) => logger.success(&format!(
-      "Route: Retrieved {} Ollama available models",
-      models.len()
-    )),
-    Err(e) => logger.error(&format!(
-      "Route: Failed to get Ollama available models - {}",
-      e
-    )),
+  if let Some(ollama_config) = &config.ollama_config {
+    logger.debug(&format!(
+      "Route: Using Ollama address: {}",
+      ollama_config.address
+    ));
+
+    let ollama_settings = OllamaSettings {
+      address: ollama_config.address.clone(),
+      model: ollama_config.model.clone(),
+    };
+    let result = ollama_settings.get_available_models(logger.clone()).await;
+    match &result {
+      Ok(models) => logger.success(&format!(
+        "Route: Retrieved {} Ollama available models",
+        models.len()
+      )),
+      Err(e) => logger.error(&format!(
+        "Route: Failed to get Ollama available models - {}",
+        e
+      )),
+    }
+    return result;
   }
 
-  result
+  Err("Ollama configuration not found".to_string())
 }
 
 #[tauri::command]
 pub async fn open_folder_dialog(
-  appHandle: tauri::AppHandle,
-  defaultPath: Option<String>,
+  app_handle: tauri::AppHandle,
+  default_path: Option<String>,
 ) -> Result<Option<String>, String> {
-  if let Some(logger) = appHandle.try_state::<Logger>() {
+  if let Some(logger) = app_handle.try_state::<Logger>() {
     logger.inner().debug("Route: Opening folder dialog");
   }
 
-  let mut dialog = appHandle.dialog().file();
+  let mut dialog = app_handle.dialog().file();
 
-  if let Some(path) = defaultPath {
+  if let Some(path) = default_path {
     if let Ok(path) = std::path::PathBuf::from(path).canonicalize() {
       dialog = dialog.set_directory(path);
     }
@@ -118,18 +133,18 @@ pub async fn open_folder_dialog(
 
   match selected {
     Some(path) => {
-      let pathStr = path.to_string();
+      let path_str = path.to_string();
 
-      if let Some(logger) = appHandle.try_state::<Logger>() {
+      if let Some(logger) = app_handle.try_state::<Logger>() {
         logger
           .inner()
-          .success(&format!("Route: Folder selected: {}", pathStr));
+          .success(&format!("Route: Folder selected: {}", path_str));
       }
 
-      Ok(Some(pathStr))
+      Ok(Some(path_str))
     }
     None => {
-      if let Some(logger) = appHandle.try_state::<Logger>() {
+      if let Some(logger) = app_handle.try_state::<Logger>() {
         logger.inner().debug("Route: Folder selection cancelled");
       }
       Ok(None)
@@ -139,16 +154,16 @@ pub async fn open_folder_dialog(
 
 #[tauri::command]
 pub async fn open_file_dialog(
-  appHandle: tauri::AppHandle,
-  defaultPath: Option<String>,
+  app_handle: tauri::AppHandle,
+  default_path: Option<String>,
 ) -> Result<Option<String>, String> {
-  if let Some(logger) = appHandle.try_state::<Logger>() {
+  if let Some(logger) = app_handle.try_state::<Logger>() {
     logger.inner().debug("Route: Opening file dialog");
   }
 
-  let mut dialog = appHandle.dialog().file();
+  let mut dialog = app_handle.dialog().file();
 
-  if let Some(path) = defaultPath {
+  if let Some(path) = default_path {
     if let Ok(path) = std::path::PathBuf::from(path).canonicalize() {
       dialog = dialog.set_directory(path);
     }
@@ -160,18 +175,18 @@ pub async fn open_file_dialog(
 
   match selected {
     Some(path) => {
-      let pathStr = path.to_string();
+      let path_str = path.to_string();
 
-      if let Some(logger) = appHandle.try_state::<Logger>() {
+      if let Some(logger) = app_handle.try_state::<Logger>() {
         logger
           .inner()
-          .success(&format!("Route: File selected: {}", pathStr));
+          .success(&format!("Route: File selected: {}", path_str));
       }
 
-      Ok(Some(pathStr))
+      Ok(Some(path_str))
     }
     None => {
-      if let Some(logger) = appHandle.try_state::<Logger>() {
+      if let Some(logger) = app_handle.try_state::<Logger>() {
         logger.inner().debug("Route: File selection cancelled");
       }
       Ok(None)
@@ -202,49 +217,46 @@ pub async fn get_vosk_model_status(
   let logger = state.logger.clone();
   logger.debug("Route: Getting Vosk model status");
 
-  let controller = state.settings_state.controller.lock().await;
-  let result = controller.get_vosk_model_status().await;
+  let service = state.settings_state.service.clone();
+  let result = service.get_vosk_model_status().await;
 
-  match &result.status {
-    Status::Success => {
-      logger.success("Route: Vosk model status retrieved successfully");
-    }
-    _ => {
-      logger.error(&"Route: Failed to get Vosk model status".to_string());
-    }
-  }
-
-  Ok(result)
+  logger.success("Route: Vosk model status retrieved successfully");
+  Ok(Response::success(
+    "Vosk model status retrieved".to_string(),
+    serde_json::json!(result),
+  ))
 }
 
 #[tauri::command]
 pub async fn download_vosk_model(
   state: State<'_, AppState>,
   language: String,
-  targetPath: String,
+  target_path: String,
 ) -> Result<Response<()>, String> {
   let logger = state.logger.clone();
   logger.debug(&format!(
     "Route: Downloading Vosk model for {} to {}",
-    language, targetPath
+    language, target_path
   ));
 
-  let controller = state.settings_state.controller.lock().await;
-  let result = controller.download_vosk_model(language, targetPath).await;
-
-  match &result.status {
-    Status::Success => {
+  let service = state.settings_state.service.clone();
+  match service.download_vosk_model(language, target_path).await {
+    Ok(_) => {
       logger.success("Route: Vosk model downloaded successfully");
+      Ok(Response::<()>::success(
+        "Vosk model downloaded successfully".to_string(),
+        (),
+      ))
     }
-    _ => {
-      logger.error(&format!(
-        "Route: Failed to download Vosk model - {}",
-        result.message
-      ));
+    Err(e) => {
+      logger.error(&format!("Route: Failed to download Vosk model - {}", e));
+      Ok(Response::<()>::new(
+        crate::models::response::Status::Error,
+        format!("Failed to download Vosk model: {}", e),
+        (),
+      ))
     }
   }
-
-  Ok(result)
 }
 
 #[tauri::command]
@@ -259,19 +271,23 @@ pub async fn validate_model_path(
     language, path
   ));
 
-  let controller = state.settings_state.controller.lock().await;
-  let result = controller.validate_model_path(language, path).await;
+  let service = state.settings_state.service.clone();
+  let result = service.validate_model_path(language, path).await;
 
-  match &result.status {
-    Status::Success => {
-      logger.success("Route: Model path validated successfully");
-    }
-    _ => {
-      logger.error(&"Route: Failed to validate model path".to_string());
-    }
+  if result {
+    logger.success("Route: Model path validated successfully");
+  } else {
+    logger.error("Route: Failed to validate model path");
   }
 
-  Ok(result)
+  Ok(Response::success(
+    if result {
+      "Model path is valid".to_string()
+    } else {
+      "Model path is invalid".to_string()
+    },
+    result,
+  ))
 }
 
 #[tauri::command]

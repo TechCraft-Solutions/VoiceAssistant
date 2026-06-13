@@ -33,7 +33,7 @@ pub fn write_enhanced_log(
     operation_id,
     data,
   };
-  state.logger.log_entry(entry);
+  let _ = state.logger.log_entry(entry);
   Ok(())
 }
 

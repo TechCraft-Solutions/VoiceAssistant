@@ -9,20 +9,20 @@ use crate::models::response::{Response, Status};
 pub async fn start_voice_recognition(
   state: State<'_, AppState>,
   listen_to_app_audio: Option<bool>,
-  microphoneEnabled: Option<bool>,
+  microphone_enabled: Option<bool>,
 ) -> Result<Response, String> {
   let logger = state.logger.clone();
   let listen_to_app_audio = listen_to_app_audio.unwrap_or(false);
-  let microphoneEnabled = microphoneEnabled.unwrap_or(true);
+  let microphone_enabled = microphone_enabled.unwrap_or(true);
 
   logger.debug(&format!(
     "Route: Starting voice recognition - apps: {}, mic: {}",
-    listen_to_app_audio, microphoneEnabled
+    listen_to_app_audio, microphone_enabled
   ));
 
-  let controller = state.voice_state.controller.lock().await;
-  let result = controller
-    .start_voice_recognition(listen_to_app_audio, microphoneEnabled)
+  let mut service = state.voice_state.service.lock().await;
+  let result = service
+    .start_recognition(listen_to_app_audio, microphone_enabled)
     .await;
 
   if result.status == Status::Success {
@@ -47,8 +47,8 @@ pub async fn start_application_only_recognition(
   let logger = state.logger.clone();
   logger.debug("Route: Starting application-only voice recognition");
 
-  let controller = state.voice_state.controller.lock().await;
-  let result = controller.start_voice_recognition(true, false).await;
+  let mut service = state.voice_state.service.lock().await;
+  let result = service.start_recognition(true, false).await;
 
   if result.status == Status::Success {
     logger.success("Route: Application-only voice recognition started");
@@ -64,8 +64,8 @@ pub async fn stop_voice_recognition(state: State<'_, AppState>) -> Result<Respon
   let logger = state.logger.clone();
   logger.debug("Route: Stopping voice recognition");
 
-  let controller = state.voice_state.controller.lock().await;
-  let result = controller.stop_voice_recognition().await;
+  let mut service = state.voice_state.service.lock().await;
+  let result = service.stop_recognition().await;
 
   if result.status == Status::Success {
     logger.success(&format!(
@@ -84,8 +84,8 @@ pub async fn stop_voice_recognition(state: State<'_, AppState>) -> Result<Respon
 
 #[tauri::command]
 pub async fn get_voice_recognition_state(state: State<'_, AppState>) -> Result<Response, String> {
-  let controller = state.voice_state.controller.lock().await;
-  let is_listening = controller.is_listening().await;
+  let service = state.voice_state.service.lock().await;
+  let is_listening = service.is_listening();
 
   Ok(Response {
     status: Status::Success,
