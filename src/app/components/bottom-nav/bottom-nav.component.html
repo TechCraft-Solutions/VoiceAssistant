@@ -1,6 +1,12 @@
-<nav class="bottom-nav-pill">
+<nav
+  class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex justify-around bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-white/20 rounded-full px-2 py-2 shadow-lg max-w-sm w-auto"
+>
   @for (item of bottomNavItems; track item.url) {
-    <a [routerLink]="item.url" routerLinkActive="bottom-nav-item-active" class="bottom-nav-item">
+    <a
+      [routerLink]="item.url"
+      routerLinkActive="bg-primary/10 text-primary"
+      class="flex flex-col items-center gap-0.5 px-4 py-1.5 rounded-xl text-text-muted transition-all duration-200 hover:text-text"
+    >
       <mat-icon [fontIcon]="item.icon" class="text-lg" />
       <span class="text-[10px] font-medium">{{ item.label }}</span>
     </a>

@@ -48,7 +48,7 @@ export class ListeningButtonComponent implements OnInit {
     try {
       const settings = await this.voiceService.loadSettings();
       this.listen_to_app_audio = settings.listen_to_app_audio || false;
-      this.listeningMode = settings.listeningMode || "microphone";
+      this.listeningMode = settings.listening_mode || "microphone";
     } catch (error) {
       this.logger.error("Failed to load settings", "ListeningButton", { error });
     }

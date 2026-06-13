@@ -1,11 +1,4 @@
-import {
-  Component,
-  Input,
-  Output,
-  EventEmitter,
-  ChangeDetectionStrategy,
-  forwardRef,
-} from "@angular/core";
+import { Component, Input, ChangeDetectionStrategy, forwardRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from "@angular/forms";
@@ -22,13 +15,16 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from "@angular/f
     },
   ],
   template: `
-    <div class="input-wrapper">
+    <div class="w-full">
       @if (label) {
-        <label class="input-label">{{ label }}</label>
+        <label class="block text-sm font-medium text-text mb-2">{{ label }}</label>
       }
       <div class="relative">
         @if (icon) {
-          <mat-icon [fontIcon]="icon" class="input-icon" />
+          <mat-icon
+            [fontIcon]="icon"
+            class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+          />
         }
         <input
           [type]="type"
@@ -38,21 +34,21 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from "@angular/f
           (input)="onInput($event)"
           (blur)="onTouched()"
           [class]="getInputClasses()"
-          class="input"
+          class="w-full bg-surface border rounded-xl px-4 py-3 text-text placeholder:text-text-subtle transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
         />
         @if (iconRight) {
           <mat-icon
             [fontIcon]="iconRight"
-            class="input-icon-right cursor-pointer"
+            class="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted cursor-pointer"
             (click)="onIconRightClick()"
           />
         }
       </div>
-      @if (hint) {
-        <p class="input-hint">{{ hint }}</p>
+      @if (hint && !error) {
+        <p class="mt-1.5 text-xs text-text-muted">{{ hint }}</p>
       }
       @if (error) {
-        <p class="input-hint text-error">{{ error }}</p>
+        <p class="mt-1.5 text-xs text-error">{{ error }}</p>
       }
     </div>
   `,
@@ -94,18 +90,14 @@ export class InputComponent implements ControlValueAccessor {
     this.onChange(this.value);
   }
 
-  onIconRightClick(): void {
-    // Override in parent if needed
-  }
+  onIconRightClick(): void {}
 
   getInputClasses(): string {
-    const classes = ["input"];
-    if (this.icon) {
-      classes.push("input-with-icon");
-    }
-    if (this.error) {
-      classes.push("input-error");
-    }
+    const classes: string[] = [];
+    if (this.icon) classes.push("pl-10");
+    if (this.iconRight) classes.push("pr-10");
+    if (this.error) classes.push("border-error focus:ring-error/20");
+    else classes.push("border-border focus:border-primary");
     return classes.join(" ");
   }
 }

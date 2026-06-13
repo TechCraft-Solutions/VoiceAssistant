@@ -27,6 +27,7 @@ export class ChatComponent {
 
   messages: ChatMessage[] = [];
   private autoScroll = false;
+  private scrollScheduled = false;
 
   constructor(
     private chatService: ChatService,
@@ -37,12 +38,19 @@ export class ChatComponent {
       const newMessages = this.unifiedStorage.chatMessages();
       const prevLength = this.messages.length;
       this.messages = newMessages;
-      if (this.autoScroll && prevLength < newMessages.length && this.viewport) {
-        setTimeout(() => {
+      if (
+        this.autoScroll &&
+        prevLength < newMessages.length &&
+        this.viewport &&
+        !this.scrollScheduled
+      ) {
+        this.scrollScheduled = true;
+        requestAnimationFrame(() => {
           if (this.viewport) {
             this.viewport.scrollTo({ bottom: 0 });
           }
-        }, 0);
+          this.scrollScheduled = false;
+        });
       }
     });
   }

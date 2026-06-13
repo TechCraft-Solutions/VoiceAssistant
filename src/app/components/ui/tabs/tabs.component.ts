@@ -12,12 +12,13 @@ export interface Tab {
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="tabs">
+    <div class="flex gap-1 p-1 bg-surface-elevated rounded-xl">
       @for (tab of tabs; track tab.id) {
-        <button [class]="getTabClass(tab.id)" (click)="selectTab(tab.id)" class="tab">
-          @if (tab.icon) {
-            <span class="material-icons text-sm mr-1">{{ tab.icon }}</span>
-          }
+        <button
+          [class]="getTabClass(tab.id)"
+          (click)="selectTab(tab.id)"
+          class="flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200"
+        >
           {{ tab.label }}
         </button>
       }
@@ -37,8 +38,8 @@ export class TabsComponent {
 
   getTabClass(tabId: string): string {
     if (this.activeTab === tabId) {
-      return "tab tab-active";
+      return "bg-primary text-white shadow-sm";
     }
-    return "tab";
+    return "text-text-muted hover:text-text hover:bg-surface";
   }
 }

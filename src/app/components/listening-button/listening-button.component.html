@@ -1,67 +1,83 @@
-<div class="listening-button-container flex flex-col items-center">
+<div class="flex flex-col items-center">
   @if (!isListening()) {
-    <div class="weak-pulse"></div>
+    <div
+      class="w-56 h-56 rounded-full border-2 border-primary opacity-30 absolute animate-[weakPulse_2s_infinite_ease-in-out]"
+      style="top: 50%; left: 50%; transform: translate(-50%, -50%)"
+    ></div>
   }
 
   @if (isListening()) {
-    <div class="ripples">
-      <div class="ripple"></div>
-      <div class="ripple"></div>
-      <div class="ripple"></div>
+    <div class="relative">
+      <div
+        class="absolute rounded-full border-4 border-error opacity-40 animate-[rippleExpand_1.5s_infinite_ease-out]"
+        style="width: 250px; height: 250px; top: 50%; left: 50%; transform: translate(-50%, -50%)"
+      ></div>
+      <div
+        class="absolute rounded-full border-4 border-error opacity-70 animate-[rippleExpand_1.5s_0.4s_infinite_ease-out]"
+        style="width: 280px; height: 280px; top: 50%; left: 50%; transform: translate(-50%, -50%)"
+      ></div>
+      <div
+        class="absolute rounded-full border-4 border-error opacity-50 animate-[rippleExpand_1.5s_0.8s_infinite_ease-out]"
+        style="width: 320px; height: 320px; top: 50%; left: 50%; transform: translate(-50%, -50%)"
+      ></div>
     </div>
   }
 
   <button
     (click)="toggleListening()"
-    [class]="
-      !isListening()
-        ? 'listening-button listening-button-idle'
-        : 'listening-button listening-button-active'
-    "
+    class="relative w-48 h-48 rounded-full flex items-center justify-center backdrop-blur-sm border border-white/20 shadow-xl transition-all duration-300"
+    [class.bg-gradient-to-br]="!isListening()"
+    [class.from-primary]="!isListening()"
+    [class.to-accent]="!isListening()"
+    [class.hover:from-primary-hover]="!isListening()"
+    [class.hover:to-accent-hover]="!isListening()"
+    [class.bg-gradient-to-br]="isListening()"
+    [class.from-error]="isListening()"
+    [class.to-red-800]="isListening()"
   >
     @if (isListening()) {
-      <mat-icon class="w-12 h-12 text-5xl text-white" fontIcon="stop" />
+      <mat-icon class="w-16 h-16 text-6xl text-white" fontIcon="stop" />
     } @else {
-      <mat-icon class="w-12 h-12 text-5xl text-white" fontIcon="mic" />
+      <mat-icon class="w-16 h-16 text-6xl text-white" fontIcon="mic" />
     }
   </button>
 
-  <div class="mt-6 flex flex-col items-center space-y-4">
+  <div class="mt-6 flex flex-col items-center gap-4">
     <div class="text-white text-sm font-medium">Listening Mode</div>
 
-    <div class="flex flex-col space-y-2">
-      <label class="flex items-center space-x-2 cursor-pointer">
+    <div class="flex flex-col gap-2">
+      <label class="flex items-center gap-2 cursor-pointer">
         <input
           type="radio"
           name="listeningMode"
           value="microphone"
           [checked]="listeningMode === 'microphone'"
           (change)="setListeningMode('microphone')"
-          class="text-secondary"
+          class="text-secondary accent-secondary"
         />
         <span class="text-white text-sm">Microphone Only</span>
       </label>
 
-      <label class="flex items-center space-x-2 cursor-pointer">
+      <label class="flex items-center gap-2 cursor-pointer">
         <input
           type="radio"
           name="listeningMode"
           value="microphone_apps"
           [checked]="listeningMode === 'microphone_apps'"
           (change)="setListeningMode('microphone_apps')"
-          class="text-secondary"
+          class="text-secondary accent-secondary"
         />
         <span class="text-white text-sm">Microphone + App Audio</span>
       </label>
 
-      <label class="flex items-center space-x-2 cursor-pointer">
+      <label class="flex items-center gap-2 cursor-pointer">
         <input
           type="radio"
           name="listeningMode"
           value="apps_only"
           [checked]="listeningMode === 'apps_only'"
           (change)="setListeningMode('apps_only')"
-          class="text-secondary"
+          class="text-secondary accent-secondary"
         />
         <span class="text-white text-sm">Application Audio Only</span>
       </label>
@@ -69,7 +85,10 @@
 
     @if (listeningMode === "microphone_apps" || listeningMode === "apps_only") {
       <div class="mt-4 flex justify-center">
-        <button (click)="openAppSelector()" class="btn btn-secondary text-sm">
+        <button
+          (click)="openAppSelector()"
+          class="inline-flex items-center justify-center gap-2 font-medium rounded-xl px-4 py-2.5 text-sm bg-surface text-text border border-border hover:bg-surface-elevated transition-all duration-200"
+        >
           <mat-icon fontIcon="apps" class="text-sm" />
           <span>Select Apps</span>
         </button>
