@@ -9,7 +9,6 @@ import {
 } from "@angular/core";
 import { toObservable } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
-import { NgClass } from "@angular/common";
 import { Subscription } from "rxjs";
 
 /* materials */
@@ -26,7 +25,7 @@ import { Notification as NotificationModel } from "@models/notification.model";
 @Component({
   selector: "app-notification",
   standalone: true,
-  imports: [CommonModule, MatIconModule, NgClass],
+  imports: [CommonModule, MatIconModule],
   templateUrl: "./notification.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
