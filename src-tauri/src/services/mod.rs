@@ -31,6 +31,8 @@ pub mod command;
 
 #[path = "settings.service.rs"]
 pub mod settings;
+#[path = "settings_change_detector.rs"]
+pub mod settings_change_detector;
 #[path = "settings_handler.rs"]
 pub mod settings_handler;
 

@@ -18,6 +18,7 @@ use crate::services::{
 };
 
 /* handlers */
+use crate::services::settings_change_detector::build_change_registry;
 use crate::services::settings_handler::{build_settings_registry, HandlerServices};
 
 /* helpers */
@@ -212,63 +213,8 @@ impl SettingsService {
     settings: &SettingsModel,
     current_settings: &SettingsModel,
   ) -> bool {
-    let changed = match key {
-      "current_theme" => settings.current_theme != current_settings.current_theme,
-      "selected_ai" => settings.selected_ai != current_settings.selected_ai,
-      "selected_vlm" => settings.selected_vlm != current_settings.selected_vlm,
-      "selected_tts" => settings.selected_tts != current_settings.selected_tts,
-      "selected_stt" => settings.selected_stt != current_settings.selected_stt,
-      "selected_voice_language" => {
-        settings.selected_voice_language != current_settings.selected_voice_language
-      }
-      "open_ai_api_key" => settings.open_ai_api_key != current_settings.open_ai_api_key,
-      "google_gemini_api_key" => {
-        settings.google_gemini_api_key != current_settings.google_gemini_api_key
-      }
-      "anthropic_api_key" => settings.anthropic_api_key != current_settings.anthropic_api_key,
-      "grok_api_key" => settings.grok_api_key != current_settings.grok_api_key,
-      "deepseek_api_key" => settings.deepseek_api_key != current_settings.deepseek_api_key,
-      "qwen_api_key" => settings.qwen_api_key != current_settings.qwen_api_key,
-      "lm_studio_address" => settings.lm_studio_address != current_settings.lm_studio_address,
-      "vlm_lm_studio_address" => {
-        settings.vlm_lm_studio_address != current_settings.vlm_lm_studio_address
-      }
-      "ollama_address" => settings.ollama_address != current_settings.ollama_address,
-      "selected_ollama_model" => {
-        settings.selected_ollama_model != current_settings.selected_ollama_model
-      }
-      "local_tts_address" => settings.local_tts_address != current_settings.local_tts_address,
-      "local_stt_models" => settings.local_stt_models != current_settings.local_stt_models,
-      "wake_word" => settings.wake_word != current_settings.wake_word,
-      "listening_timeout_seconds" => {
-        settings.listening_timeout_seconds != current_settings.listening_timeout_seconds
-      }
-      "listen_to_app_audio" => settings.listen_to_app_audio != current_settings.listen_to_app_audio,
-      "debug_window_enabled" => {
-        let changed = settings.debug_window_enabled != current_settings.debug_window_enabled;
-        self.logger.info(&format!(
-          "[DETECT_CHANGE] debug_window_enabled: new={}, old={}, changed={}",
-          settings.debug_window_enabled, current_settings.debug_window_enabled, changed
-        ));
-        changed
-      }
-      "character_window_enabled" => {
-        let changed =
-          settings.character_window_enabled != current_settings.character_window_enabled;
-        self.logger.info(&format!(
-          "[DETECT_CHANGE] character_window_enabled: new={}, old={}, changed={}",
-          settings.character_window_enabled, current_settings.character_window_enabled, changed
-        ));
-        changed
-      }
-      _ => {
-        self.logger.debug(&format!(
-          "[DETECT_CHANGE] key '{}' using default _ => true",
-          key
-        ));
-        true
-      }
-    };
+    let registry = build_change_registry();
+    let changed = registry.detect_change(key, settings, current_settings);
     if changed {
       self
         .logger

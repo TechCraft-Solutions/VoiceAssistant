@@ -175,7 +175,9 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
         let service = state.character_window_service.lock().await;
         let result = service.set_character_emotion("happy".to_string()).await;
         if result.status != Status::Success {
-          eprintln!("Error setting happy emotion: {}", result.message);
+          state
+            .logger
+            .error(&format!("Error setting happy emotion: {}", result.message));
         }
         Ok(())
       }
@@ -184,7 +186,9 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
         let service = state.character_window_service.lock().await;
         let result = service.set_character_emotion("sad".to_string()).await;
         if result.status != Status::Success {
-          eprintln!("Error setting sad emotion: {}", result.message);
+          state
+            .logger
+            .error(&format!("Error setting sad emotion: {}", result.message));
         }
         Ok(())
       }
@@ -193,7 +197,10 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
         let service = state.character_window_service.lock().await;
         let result = service.set_character_emotion("surprised".to_string()).await;
         if result.status != Status::Success {
-          eprintln!("Error setting surprised emotion: {}", result.message);
+          state.logger.error(&format!(
+            "Error setting surprised emotion: {}",
+            result.message
+          ));
         }
         Ok(())
       }
@@ -202,7 +209,10 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
         let service = state.character_window_service.lock().await;
         let result = service.set_character_emotion("thinking".to_string()).await;
         if result.status != Status::Success {
-          eprintln!("Error setting thinking emotion: {}", result.message);
+          state.logger.error(&format!(
+            "Error setting thinking emotion: {}",
+            result.message
+          ));
         }
         Ok(())
       }

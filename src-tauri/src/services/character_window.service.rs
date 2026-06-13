@@ -24,35 +24,29 @@ impl CharacterWindowService {
 
   #[cfg(desktop)]
   pub async fn create_character_window(&self) -> Response {
-    self
-      .logger
-      .debug("[CHAR_WINDOW] create_character_window() called");
+    self.logger.debug("create_character_window() called");
     self
       .logger
       .debug("Service: Attempting to create character window");
 
     self
       .logger
-      .debug("[CHAR_WINDOW] Checking if character window already exists...");
+      .debug("Checking if character window already exists...");
     if self.app_handle.get_webview_window("character").is_some() {
       self.logger.warn("Service: Character window already exists");
       return Response::error("Character window already exists".to_string());
     }
     self
       .logger
-      .debug("[CHAR_WINDOW] No existing character window, proceeding to build");
+      .debug("No existing character window, proceeding to build");
 
-    self
-      .logger
-      .debug("[CHAR_WINDOW] Calling build_character_window()...");
+    self.logger.debug("Calling build_character_window()...");
     match self.build_character_window().await {
       Ok(_) => {
         self
           .logger
           .success("Service: Character window created successfully");
-        self
-          .logger
-          .info("[CHAR_WINDOW] build_character_window succeeded");
+        self.logger.info("build_character_window succeeded");
         Response::success(
           "Character window created successfully".to_string(),
           serde_json::Value::Null,
@@ -63,10 +57,9 @@ impl CharacterWindowService {
           "Service: Failed to create character window: {}",
           e
         ));
-        self.logger.error(&format!(
-          "[CHAR_WINDOW] build_character_window failed with error: {}",
-          e
-        ));
+        self
+          .logger
+          .error(&format!("build_character_window failed with error: {}", e));
         Response::error(format!("Failed to create character window: {}", e))
       }
     }
@@ -88,46 +81,46 @@ impl CharacterWindowService {
 
   #[cfg(desktop)]
   async fn build_character_window(&self) -> Result<(), Box<dyn std::error::Error>> {
+    self.logger.info("build_character_window: Starting...");
     self
       .logger
-      .info("[CHAR_WINDOW] build_character_window: Starting...");
-    self
-      .logger
-      .info("[CHAR_WINDOW] build_character_window: Creating WebviewWindowBuilder...");
+      .info("build_character_window: Creating WebviewWindowBuilder...");
     let character_window = WebviewWindowBuilder::new(
       &self.app_handle,
       "character",
       tauri::WebviewUrl::App("/character".into()),
     )
     .build()?;
-    self.logger.info("[CHAR_WINDOW] build_character_window: WebviewWindowBuilder created, about to call build()...");
+    self
+      .logger
+      .info("build_character_window: WebviewWindowBuilder created, about to call build()...");
 
     self
       .logger
-      .debug("[CHAR_WINDOW] build_character_window: build() succeeded, setting title...");
+      .debug("build_character_window: build() succeeded, setting title...");
     character_window.set_title("Character Window")?;
     self
       .logger
-      .info("[CHAR_WINDOW] build_character_window: Title set to 'Character Window'");
+      .info("build_character_window: Title set to 'Character Window'");
 
     self
       .logger
-      .debug("[CHAR_WINDOW] build_character_window: Getting AppState to update subwindows...");
+      .debug("build_character_window: Getting AppState to update subwindows...");
     let app_state: tauri::State<'_, AppState> = self.app_handle.state();
     let mut subwindows = app_state.character_window.lock().await;
     subwindows.insert("character".to_string());
     self
       .logger
-      .info("[CHAR_WINDOW] build_character_window: Added 'character' to subwindows set");
+      .info("build_character_window: Added 'character' to subwindows set");
 
     self.setup_character_window_close_handler(character_window.clone());
     self
       .logger
-      .info("[CHAR_WINDOW] build_character_window: Close handler setup complete");
+      .info("build_character_window: Close handler setup complete");
 
     self
       .logger
-      .debug("[CHAR_WINDOW] build_character_window: Loading settings for theme...");
+      .debug("build_character_window: Loading settings for theme...");
     let settings_service = app_state.settings_state.service.clone();
     let settings_response = settings_service.load_settings().await;
     if settings_response.status == Status::Success {
@@ -138,12 +131,12 @@ impl CharacterWindowService {
     } else {
       self
         .logger
-        .warn("[CHAR_WINDOW] build_character_window: Failed to load settings");
+        .warn("build_character_window: Failed to load settings");
     }
 
     self
       .logger
-      .info("[CHAR_WINDOW] build_character_window: Complete, returning Ok(())");
+      .info("build_character_window: Complete, returning Ok(())");
     Ok(())
   }
 

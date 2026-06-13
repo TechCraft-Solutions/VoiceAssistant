@@ -163,7 +163,7 @@ pub async fn process_vlm_chat_query(
         }
       }
       Status::Error => {
-        eprintln!("VLM query failed: {}", response.message);
+        logger_clone.error(&format!("VLM query failed: {}", response.message));
       }
       _ => {}
     }

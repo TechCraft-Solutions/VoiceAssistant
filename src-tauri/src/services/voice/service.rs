@@ -221,7 +221,6 @@ impl VoiceService {
       )
       .await
       {
-        eprintln!("Audio processing error: {}", e);
         logger_clone.error(&format!("Audio processing error: {}", e));
         let common_helper = CommonHelper::new(logger_clone.clone());
         common_helper.emit_user_error(

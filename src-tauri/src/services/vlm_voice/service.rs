@@ -212,7 +212,6 @@ impl VlmVoiceService {
       )
       .await
       {
-        eprintln!("VLM audio processing error: {}", e);
         logger_clone.error(&format!("VLM audio processing error: {}", e));
         let common_helper = CommonHelper::new(logger_clone.clone());
         common_helper.emit_user_error(

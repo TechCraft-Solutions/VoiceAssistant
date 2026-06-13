@@ -93,13 +93,16 @@ impl TtsService {
     Ok(duration)
   }
 
-  async fn schedule_file_deletion(file_path: String, delay_seconds: f64) {
+  async fn schedule_file_deletion(file_path: String, delay_seconds: f64, logger: Logger) {
     let delay = Duration::from_secs_f64(delay_seconds + 30.0);
     sleep(delay).await;
     if let Err(e) = std::fs::remove_file(&file_path) {
-      eprintln!("Failed to delete temporary audio file {}: {}", file_path, e);
+      logger.error(&format!(
+        "Failed to delete temporary audio file {}: {}",
+        file_path, e
+      ));
     } else {
-      println!("Deleted temporary audio file: {}", file_path);
+      logger.debug(&format!("Deleted temporary audio file: {}", file_path));
     }
   }
 
@@ -360,7 +363,11 @@ impl TtsService {
               Ok(()) => {
                 match Self::get_wav_duration(&temp_file) {
                   Ok(duration) => {
-                    tokio::spawn(Self::schedule_file_deletion(temp_file.clone(), duration));
+                    tokio::spawn(Self::schedule_file_deletion(
+                      temp_file.clone(),
+                      duration,
+                      self.logger.clone(),
+                    ));
                     self.logger.success(&format!(
                       "TTS Service: Successfully played {} TTS audio with duration {} seconds",
                       service.get_provider_name(),
@@ -372,7 +379,6 @@ impl TtsService {
                       "TTS Service: Failed to get WAV duration: {}, deleting immediately",
                       e
                     ));
-                    eprintln!("Failed to get WAV duration: {}, deleting immediately", e);
                     let _ = std::fs::remove_file(&temp_file);
                   }
                 }
