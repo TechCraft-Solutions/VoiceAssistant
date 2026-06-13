@@ -12,9 +12,9 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { ScrollingModule } from "@angular/cdk/scrolling";
-import { invoke } from "@tauri-apps/api/core";
 import { Subject, Subscription } from "rxjs";
 import { debounceTime, distinctUntilChanged } from "rxjs/operators";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -24,6 +24,7 @@ import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
 import { LoggingService, LogEntry, LogLevel } from "@services/logging.service";
+import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* utils */
 import { MAX_LOG_ENTRIES } from "../../utils/constants";
@@ -32,6 +33,7 @@ import { LogFilterService } from "@services/log-filter.service";
 
 /* components */
 import { ButtonComponent } from "@components/ui/button/button.component";
+import { ThemeChangeEvent } from "@models/settings.model";
 
 @Component({
   selector: "app-debug",
@@ -48,6 +50,8 @@ export class DebugView implements OnInit, OnDestroy {
   private settingsService = inject(SettingsService);
   private logFilterService = inject(LogFilterService);
   private logger = inject(LoggingService);
+  private tauriApi = inject(TauriApiService);
+  private destroyRef = inject(DestroyRef);
 
   logs: LogEntry[] = [];
   filteredLogs: LogEntry[] = [];
@@ -61,10 +65,9 @@ export class DebugView implements OnInit, OnDestroy {
 
   isMobile = false;
 
-  private settingsChangeListener: ((settings: any) => void) | null = null;
+  private settingsChangeListener: ((settings: AppSettings) => void) | null = null;
   private windowCloseHandler: (() => Promise<void>) | null = null;
-  private searchSubject = new Subject<string>();
-  private searchSubscription: Subscription | null = null;
+  private searchSignal = signal("");
 
   problemSummary = computed(() => this.logger.getProblemsSummary());
   problemCount = computed(() => this.problemSummary().total);
@@ -72,13 +75,13 @@ export class DebugView implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadLogsFromService();
     this.setupLogListener();
-    this.setupSearchSubscription();
+    this.setupSearchEffect();
     this.checkDeviceType().catch(() => {});
   }
 
-  private setupSearchSubscription(): void {
-    this.searchSubscription = this.searchSubject
-      .pipe(debounceTime(300), distinctUntilChanged())
+  private setupSearchEffect(): void {
+    this.searchSignal
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.applyFilters();
       });
@@ -89,9 +92,6 @@ export class DebugView implements OnInit, OnDestroy {
     if (this.settingsChangeListener) {
       this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
     }
-    if (this.searchSubscription) {
-      this.searchSubscription.unsubscribe();
-    }
   }
 
   private loadLogsFromService(): void {
@@ -100,7 +100,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   private setupLogListener(): void {
-    this.debugService.startLogListening((event: any) => {
+    this.debugService.startLogListening((event: ThemeChangeEvent) => {
       const logEntry: LogEntry = {
         id: Math.random().toString(36).substring(2, 15),
         level: event.payload?.level || event.level || "info",
@@ -148,7 +148,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   onSearchChange(): void {
-    this.searchSubject.next(this.searchQuery);
+    this.searchSignal.set(this.searchQuery);
   }
 
   onFilterChange(): void {
@@ -287,7 +287,7 @@ export class DebugView implements OnInit, OnDestroy {
 
   private async checkDeviceType(): Promise<void> {
     try {
-      const deviceType = await invoke("get_device_type");
+      const deviceType = await this.tauriApi.invoke("get_device_type");
       this.isMobile = deviceType === "mobile";
     } catch {
       this.isMobile = false;

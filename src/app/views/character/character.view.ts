@@ -3,7 +3,6 @@ import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from "@
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
-import { invoke } from "@tauri-apps/api/core";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -16,6 +15,7 @@ import * as THREE from "three";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { LoggingService } from "@services/logging.service";
+import { TauriApiService } from "@app/api/tauri-api.service";
 
 import { ThreeSetupService } from "./three-setup.service";
 
@@ -51,6 +51,7 @@ export class CharacterView implements OnInit, OnDestroy {
   private onWindowResizeBind: () => void;
   private animationFrameId: number | null = null;
   private logger = inject(LoggingService);
+  private tauriApi = inject(TauriApiService);
 
   private emotionAnimations: { [key: string]: string } = {
     idle: "idle",
@@ -166,7 +167,7 @@ export class CharacterView implements OnInit, OnDestroy {
   async setCharacterEmotion(emotion: string): Promise<void> {
     if ((window as unknown as { __TAURI__?: object }).__TAURI__) {
       try {
-        await invoke("set_character_emotion", { emotion });
+        await this.tauriApi.invoke("set_character_emotion", { emotion });
       } catch (error) {
         this.logger.error("Failed to set character emotion via Tauri", "CharacterView", { error });
 
@@ -246,7 +247,7 @@ export class CharacterView implements OnInit, OnDestroy {
 
   private async checkDeviceType(): Promise<void> {
     try {
-      const deviceType = await invoke("get_device_type");
+      const deviceType = await this.tauriApi.invoke("get_device_type");
       this.isMobile = deviceType === "mobile";
     } catch (error) {
       this.logger.error("Failed to get device type", "CharacterView", { error });

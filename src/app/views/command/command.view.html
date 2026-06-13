@@ -160,9 +160,7 @@
       class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-white/20 rounded-xl p-4 flex items-center gap-4 shadow-lg"
     >
       <span class="text-sm text-text-muted">
-        {{ selectedCommandIds.length }} command{{
-          selectedCommandIds.length !== 1 ? "s" : ""
-        }}
+        {{ selectedCommandIds.length }} command{{ selectedCommandIds.length !== 1 ? "s" : "" }}
         selected
       </span>
       <app-button
