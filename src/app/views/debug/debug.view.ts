@@ -7,6 +7,7 @@ import {
   inject,
   signal,
   computed,
+  DestroyRef,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
@@ -14,7 +15,7 @@ import { Router } from "@angular/router";
 import { ScrollingModule } from "@angular/cdk/scrolling";
 import { Subject, Subscription } from "rxjs";
 import { debounceTime, distinctUntilChanged } from "rxjs/operators";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toObservable } from "@angular/core/rxjs-interop";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -23,7 +24,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
-import { LoggingService, LogEntry, LogLevel } from "@services/logging.service";
+import { LoggingService, LogEntry, LogLevel, LogCategory } from "@services/logging.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* utils */
@@ -34,6 +35,8 @@ import { LogFilterService } from "@services/log-filter.service";
 /* components */
 import { ButtonComponent } from "@components/ui/button/button.component";
 import { ThemeChangeEvent } from "@models/settings.model";
+import { SettingsModel } from "@models/generated/settings.model";
+import { Event } from "@tauri-apps/api/event";
 
 @Component({
   selector: "app-debug",
@@ -65,7 +68,7 @@ export class DebugView implements OnInit, OnDestroy {
 
   isMobile = false;
 
-  private settingsChangeListener: ((settings: AppSettings) => void) | null = null;
+  private settingsChangeListener: ((settings: Partial<SettingsModel>) => void) | null = null;
   private windowCloseHandler: (() => Promise<void>) | null = null;
   private searchSignal = signal("");
 
@@ -80,7 +83,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   private setupSearchEffect(): void {
-    this.searchSignal
+    toObservable(this.searchSignal)
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         this.applyFilters();
@@ -100,16 +103,25 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   private setupLogListener(): void {
-    this.debugService.startLogListening((event: ThemeChangeEvent) => {
+    this.debugService.startLogListening((event: Event<any>) => {
+      const payload = event.payload as {
+        level?: string;
+        category?: string;
+        message?: string;
+        context?: string;
+        timestamp?: number;
+        operationId?: string;
+        data?: unknown;
+      };
       const logEntry: LogEntry = {
         id: Math.random().toString(36).substring(2, 15),
-        level: event.payload?.level || event.level || "info",
-        category: event.payload?.category || "system",
-        message: event.payload?.message || event.message || "",
-        context: event.payload?.context || event.context || "Rust",
-        timestamp: new Date(event.payload?.timestamp || event.timestamp || Date.now()),
-        operationId: event.payload?.operationId,
-        data: event.payload?.data,
+        level: (payload.level as LogLevel) || "info",
+        category: (payload.category as LogCategory) || "system",
+        message: payload.message || "",
+        context: payload.context || "Rust",
+        timestamp: new Date(payload.timestamp || Date.now()),
+        operationId: payload.operationId,
+        data: payload.data,
       };
 
       this.addLogEntry(logEntry);

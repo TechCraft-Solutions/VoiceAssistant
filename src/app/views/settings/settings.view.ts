@@ -12,6 +12,7 @@ import { MatIconModule } from "@angular/material/icon";
 
 import { SettingsChangedPayload } from "@models/api.models";
 import { Response } from "@models/generated/response.model";
+import { SettingsModel } from "@models/generated/settings.model";
 import { VoskModelInfo, VoskModelStatus } from "./form-state";
 
 import { ThemeService } from "@services/theme.service";
@@ -57,6 +58,124 @@ export class SettingsView implements OnInit {
 
   currentTheme: "light" | "dark" = "light";
   formState: SettingsFormState = createInitialFormState();
+
+  get character_window_enabled() {
+    return this.formState.character_window_enabled;
+  }
+  set character_window_enabled(v: boolean) {
+    this.formState.character_window_enabled = v;
+  }
+  get debug_window_enabled() {
+    return this.formState.debug_window_enabled;
+  }
+  set debug_window_enabled(v: boolean) {
+    this.formState.debug_window_enabled = v;
+  }
+  get open_ai_api_key() {
+    return this.formState.open_ai_api_key;
+  }
+  set open_ai_api_key(v: string) {
+    this.formState.open_ai_api_key = v;
+  }
+  get google_gemini_api_key() {
+    return this.formState.google_gemini_api_key;
+  }
+  set google_gemini_api_key(v: string) {
+    this.formState.google_gemini_api_key = v;
+  }
+  get anthropic_api_key() {
+    return this.formState.anthropic_api_key;
+  }
+  set anthropic_api_key(v: string) {
+    this.formState.anthropic_api_key = v;
+  }
+  get grok_api_key() {
+    return this.formState.grok_api_key;
+  }
+  set grok_api_key(v: string) {
+    this.formState.grok_api_key = v;
+  }
+  get deepseek_api_key() {
+    return this.formState.deepseek_api_key;
+  }
+  set deepseek_api_key(v: string) {
+    this.formState.deepseek_api_key = v;
+  }
+  get qwen_api_key() {
+    return this.formState.qwen_api_key;
+  }
+  set qwen_api_key(v: string) {
+    this.formState.qwen_api_key = v;
+  }
+  get lm_studio_address() {
+    return this.formState.lm_studio_address;
+  }
+  set lm_studio_address(v: string) {
+    this.formState.lm_studio_address = v;
+  }
+  get vlm_lm_studio_address() {
+    return this.formState.vlm_lm_studio_address;
+  }
+  set vlm_lm_studio_address(v: string) {
+    this.formState.vlm_lm_studio_address = v;
+  }
+  get ollama_address() {
+    return this.formState.ollama_address;
+  }
+  set ollama_address(v: string) {
+    this.formState.ollama_address = v;
+  }
+  get selected_ollama_model() {
+    return this.formState.selected_ollama_model;
+  }
+  set selected_ollama_model(v: string) {
+    this.formState.selected_ollama_model = v;
+  }
+  get selected_voice_language() {
+    return this.formState.selected_voice_language;
+  }
+  set selected_voice_language(v: string) {
+    this.formState.selected_voice_language = v;
+  }
+  get current_model_path() {
+    return this.formState.current_model_path;
+  }
+  set current_model_path(v: string) {
+    this.formState.current_model_path = v;
+  }
+  get vosk_model_status() {
+    return this.formState.vosk_model_status;
+  }
+  get vosk_model_download_progress() {
+    return this.formState.vosk_model_download_progress;
+  }
+  set vosk_model_download_progress(v: number) {
+    this.formState.vosk_model_download_progress = v;
+  }
+  get tauri_stt_use_device() {
+    return this.formState.tauri_stt_use_device;
+  }
+  set tauri_stt_use_device(v: string) {
+    this.formState.tauri_stt_use_device = v;
+  }
+  get wake_word() {
+    return this.formState.wake_word;
+  }
+  set wake_word(v: string) {
+    this.formState.wake_word = v;
+  }
+  get listening_timeout_seconds() {
+    return this.formState.listening_timeout_seconds;
+  }
+  set listening_timeout_seconds(v: number) {
+    this.formState.listening_timeout_seconds = v;
+  }
+  get local_tts_address() {
+    return this.formState.local_tts_address;
+  }
+  set local_tts_address(v: string) {
+    this.formState.local_tts_address = v;
+  }
 
   apiKeysAccordionItems = [
     {
@@ -185,7 +304,7 @@ export class SettingsView implements OnInit {
     }
   }
 
-  private settingsChangeListener: ((settings: SettingsChangedPayload) => void) | null = null;
+  private settingsChangeListener: ((settings: Partial<SettingsModel>) => void) | null = null;
 
   getVoskStatusVariant(status: VoskModelStatus): "success" | "warning" | "error" | "secondary" {
     switch (status) {
@@ -278,9 +397,9 @@ export class SettingsView implements OnInit {
   }
 
   async startSettingsSubscription(): Promise<void> {
-    this.settingsChangeListener = (settings: SettingsChangedPayload) => {
-      if (settings && settings.current_theme) {
-        this.themeService.setTheme(settings.current_theme as "light" | "dark");
+    this.settingsChangeListener = (settings: Partial<SettingsModel>) => {
+      if (settings && settings["current_theme"]) {
+        this.themeService.setTheme(settings["current_theme"] as "light" | "dark");
       }
       if (settings && typeof settings === "object") {
         this.formState.debug_window_enabled = settings.debug_window_enabled ?? false;
@@ -288,7 +407,9 @@ export class SettingsView implements OnInit {
         this.cdr.detectChanges();
       }
     };
-    this.settingsService.addSettingsChangeListener(this.settingsChangeListener);
+    if (this.settingsChangeListener) {
+      this.settingsService.addSettingsChangeListener(this.settingsChangeListener);
+    }
     await this.settingsService.listenersWindows();
   }
 
