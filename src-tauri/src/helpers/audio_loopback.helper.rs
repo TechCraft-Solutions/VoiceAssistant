@@ -17,6 +17,7 @@ use windows::{
   Win32::{Media::Audio::*, System::Com::*},
 };
 
+use crate::constants::{BUFFER_SIZE, SAMPLES_PER_READ, SAMPLE_RATE};
 use crate::helpers::debug_logger::Logger;
 
 pub struct AudioLoopbackCapture {
@@ -110,7 +111,7 @@ impl AudioLoopbackCapture {
     ));
 
     let (supported_config, actual_sample_rate) = {
-      let preferred_rates = [16000, 44100, 48000];
+      let preferred_rates = [SAMPLE_RATE, 44100, 48000];
 
       let audio_config = audio_utils::select_preferred_audio_config(
         device
@@ -265,7 +266,7 @@ impl AudioLoopbackCapture {
         let spec = Spec {
           format: Format::S16le,
           channels: 1,
-          rate: 16000,
+          rate: SAMPLE_RATE,
         };
 
         match Simple::new(
@@ -306,7 +307,7 @@ impl AudioLoopbackCapture {
     let spec = Spec {
       format: Format::S16le,
       channels: 1,
-      rate: 16000,
+      rate: SAMPLE_RATE,
     };
 
     let monitor_device = Self::find_default_monitor_device(&self.logger)?;
@@ -349,10 +350,11 @@ impl AudioLoopbackCapture {
           break;
         }
 
-        let mut buf = [0u8; 2048];
+        let mut buf = [0u8; BUFFER_SIZE];
         match simple.read(&mut buf) {
           Ok(_) => {
-            let samples = unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const i16, 1024) };
+            let samples =
+              unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const i16, SAMPLES_PER_READ) };
 
             if samples.iter().any(|&x| x.abs() > 10) && tx.send(samples.to_vec()).is_err() {
               break;

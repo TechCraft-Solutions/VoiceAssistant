@@ -6,6 +6,7 @@ use std::sync::{
 };
 use tokio::sync::mpsc;
 
+use crate::constants::SAMPLE_RATE;
 use crate::helpers::{audio_loopback::AudioLoopbackCapture, audio_utils, debug_logger::Logger};
 
 #[derive(Debug, Clone)]
@@ -173,7 +174,7 @@ impl AudioCaptureHelper {
       .collect();
 
     let (supported_config, actual_sample_rate) = {
-      const PREFERRED_SAMPLE_RATES: [u32; 6] = [16000, 44100, 48000, 8000, 22050, 32000];
+      const PREFERRED_SAMPLE_RATES: [u32; 6] = [SAMPLE_RATE, 44100, 48000, 8000, 22050, 32000];
 
       let audio_config = audio_utils::select_preferred_audio_config(
         device
