@@ -4,14 +4,7 @@ import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 
 /* materials */
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatSelectModule } from "@angular/material/select";
-import { MatTabsModule } from "@angular/material/tabs";
-import { MatInputModule } from "@angular/material/input";
 import { MatIconModule } from "@angular/material/icon";
-import { MatButtonModule } from "@angular/material/button";
-import { MatExpansionModule } from "@angular/material/expansion";
-import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 /* models */
 import { Response } from "@models/generated/response.model";
@@ -25,8 +18,14 @@ import { BackendSyncService } from "./backend-sync.service";
 import { LoggingService } from "@services/logging.service";
 
 /* components */
-import { ApiKeyInputComponent } from "@components/api-key-input/api-key-input.component";
 import { SettingsFormState, createInitialFormState } from "./form-state";
+import { ToggleComponent } from "@components/ui/toggle/toggle.component";
+import { InputComponent } from "@components/ui/input/input.component";
+import { SelectComponent, SelectOption } from "@components/ui/select/select.component";
+import { TabsComponent, Tab } from "@components/ui/tabs/tabs.component";
+import { AccordionComponent } from "@components/ui/accordion/accordion.component";
+import { BadgeComponent } from "@components/ui/badge/badge.component";
+import { ButtonComponent } from "@components/ui/button/button.component";
 
 @Component({
   selector: "app-settings",
@@ -34,15 +33,14 @@ import { SettingsFormState, createInitialFormState } from "./form-state";
   imports: [
     CommonModule,
     FormsModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatTabsModule,
-    MatInputModule,
     MatIconModule,
-    MatButtonModule,
-    MatExpansionModule,
-    MatSlideToggleModule,
-    ApiKeyInputComponent,
+    ToggleComponent,
+    InputComponent,
+    SelectComponent,
+    TabsComponent,
+    AccordionComponent,
+    BadgeComponent,
+    ButtonComponent,
   ],
   templateUrl: "./settings.view.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +49,133 @@ export class SettingsView implements OnInit {
   currentTheme: "light" | "dark" = "light";
 
   formState: SettingsFormState = createInitialFormState();
+
+  apiKeysAccordionItems = [
+    {
+      id: "apikeys",
+      title: "API Keys",
+      description: "Manage your API keys for AI services",
+      icon: "key",
+    },
+  ];
+
+  aiAccordionItems = [
+    {
+      id: "aitext",
+      title: "AI Text Generation",
+      description: "Configure AI text generation services",
+      icon: "smart_toy",
+    },
+  ];
+
+  vlmAccordionItems = [
+    {
+      id: "vlm",
+      title: "Vision Language Model",
+      description: "Configure image-based AI processing",
+      icon: "image_search",
+    },
+  ];
+
+  voiceAccordionItems = [
+    {
+      id: "voice",
+      title: "Voice Recognition",
+      description: "Configure voice recognition settings",
+      icon: "mic",
+    },
+  ];
+
+  ttsAccordionItems = [
+    {
+      id: "tts",
+      title: "Text-to-Speech",
+      description: "Configure TTS providers",
+      icon: "volume_up",
+    },
+  ];
+
+  aiTabs: Tab[] = [
+    { id: "openai", label: "OpenAI GPT" },
+    { id: "gemini", label: "Google Gemini" },
+    { id: "anthropic", label: "Anthropic Claude" },
+    { id: "grok", label: "Grok" },
+    { id: "deepseek", label: "Deepseek" },
+    { id: "qwen", label: "Qwen" },
+    { id: "lmstudio", label: "LM Studio" },
+    { id: "ollama", label: "Ollama" },
+  ];
+
+  vlmTabs: Tab[] = [
+    { id: "gemini", label: "Google Gemini" },
+    { id: "lmstudio", label: "LM Studio" },
+  ];
+
+  sttTabs: Tab[] = [
+    { id: "google", label: "Google STT" },
+    { id: "local", label: "Local STT" },
+    { id: "tauri", label: "Tauri STT" },
+  ];
+
+  ttsTabs: Tab[] = [
+    { id: "google", label: "Google TTS" },
+    { id: "local", label: "Local TTS" },
+  ];
+
+  selectedAiTab = "openai";
+  selectedVlmTab = "gemini";
+  selectedSttTab = "google";
+  selectedTtsTab = "google";
+
+  languageOptions: SelectOption[] = [
+    { value: "English", label: "English" },
+    { value: "Russian", label: "Russian" },
+  ];
+
+  get ollamaModelOptions(): SelectOption[] {
+    return this.formState.available_ollama_models.map((m) => ({ value: m, label: m }));
+  }
+
+  get sttModelOptions(): SelectOption[] {
+    return this.formState.available_stt_models.map((m) => ({ value: m, label: m }));
+  }
+
+  get ttsModelOptions(): SelectOption[] {
+    return this.formState.available_tts_models.map((m) => ({ value: m, label: m }));
+  }
+
+  get microphoneOptions(): SelectOption[] {
+    return [
+      { value: "", label: "Default" },
+      ...this.formState.available_tauri_stt_input_devices.map((d) => ({ value: d, label: d })),
+    ];
+  }
+
+  get currentSttModel(): string {
+    if (this.formState.available_stt_models.length > 0 && this.formState.current_model_path) {
+      return this.formState.current_model_path.split("/").pop() || "";
+    }
+    return "";
+  }
+
+  set currentSttModel(v: string) {
+    if (this.formState.default_stt_path && v) {
+      this.formState.current_model_path = `${this.formState.default_stt_path}/${v}`;
+    }
+  }
+
+  get currentTtsModel(): string {
+    if (this.formState.available_tts_models.length > 0 && this.formState.local_tts_address) {
+      return this.formState.local_tts_address.split("/").pop() || "";
+    }
+    return "";
+  }
+
+  set currentTtsModel(v: string) {
+    if (this.formState.default_tts_path && v) {
+      this.formState.local_tts_address = `${this.formState.default_tts_path}/${v}`;
+    }
+  }
 
   private backendSync: BackendSyncService;
   private settingsChangeListener: ((settings: any) => void) | null = null;
@@ -317,6 +442,52 @@ export class SettingsView implements OnInit {
   }
   set vosk_model_download_progress(v: number) {
     this.formState.vosk_model_download_progress = v;
+  }
+
+  getVoskStatusVariant(status: VoskModelStatus): "success" | "warning" | "error" | "secondary" {
+    switch (status) {
+      case "ready":
+        return "success";
+      case "downloading":
+        return "warning";
+      case "error":
+        return "error";
+      default:
+        return "secondary";
+    }
+  }
+
+  getVoskStatusText(status: VoskModelStatus): string {
+    switch (status) {
+      case "ready":
+        return "Ready";
+      case "downloading":
+        return "Downloading...";
+      case "error":
+        return "Error";
+      case "not_found":
+        return "Not Found";
+    }
+  }
+
+  onAccordionToggle(itemId: string): void {
+    // Accordion handles its own state
+  }
+
+  onAiTabChange(tabId: string): void {
+    this.selectedAiTab = tabId;
+  }
+
+  onVlmTabChange(tabId: string): void {
+    this.selectedVlmTab = tabId;
+  }
+
+  onSttTabChange(tabId: string): void {
+    this.selectedSttTab = tabId;
+  }
+
+  onTtsTabChange(tabId: string): void {
+    this.selectedTtsTab = tabId;
   }
 
   async loadVoskModelStatus(): Promise<void> {

@@ -18,6 +18,9 @@ import { SettingsService } from "@services/settings.service";
 import { LoggingService } from "@services/logging.service";
 
 import { ThreeSetupService } from "./three-setup.service";
+
+/* components */
+import { ButtonComponent } from "@components/ui/button/button.component";
 import { ModelLoaderService } from "./model-loader.service";
 
 /* utils */
@@ -26,7 +29,7 @@ import { IDLE_TIMEOUT_MS } from "../../utils/constants";
 @Component({
   selector: "app-character",
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, MatCheckboxModule],
+  imports: [CommonModule, FormsModule, MatIconModule, MatCheckboxModule, ButtonComponent],
   templateUrl: "./character.view.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

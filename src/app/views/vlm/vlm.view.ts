@@ -15,10 +15,13 @@ import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
 import { LoggingService } from "@services/logging.service";
 
+/* components */
+import { ButtonComponent } from "@components/ui/button/button.component";
+
 @Component({
   selector: "app-vlm",
   standalone: true,
-  imports: [CommonModule, DatePipe, MatIconModule, FormsModule],
+  imports: [CommonModule, DatePipe, MatIconModule, FormsModule, ButtonComponent],
   templateUrl: "./vlm.view.html",
   providers: [VlmService, VoiceService, SettingsService],
   changeDetection: ChangeDetectionStrategy.OnPush,

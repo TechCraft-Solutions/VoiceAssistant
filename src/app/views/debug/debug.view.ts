@@ -28,10 +28,13 @@ import { MAX_LOG_ENTRIES } from "../../utils/constants";
 import { SettingsService } from "@services/settings.service";
 import { LogFilterService } from "@services/log-filter.service";
 
+/* components */
+import { ButtonComponent } from "@components/ui/button/button.component";
+
 @Component({
   selector: "app-debug",
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, ScrollingModule],
+  imports: [CommonModule, FormsModule, MatIconModule, ScrollingModule, ButtonComponent],
   templateUrl: "./debug.view.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -105,20 +108,16 @@ export class DebugView implements OnInit, OnDestroy {
   private applyFilters(): void {
     let result = this.logs;
 
-    // Tab filter
     if (this.activeTab === "problems") {
       result = result.filter((l) => l.level === "error" || l.level === "warn");
     }
 
-    // Category filter
     if (this.categoryFilter !== "all") {
       result = result.filter((l) => l.category === this.categoryFilter);
     }
 
-    // Level filter
     result = result.filter((l) => this.isLogVisible(l.level));
 
-    // Search filter
     if (this.searchQuery) {
       const query = this.searchQuery.toLowerCase();
       result = result.filter(
@@ -253,11 +252,11 @@ export class DebugView implements OnInit, OnDestroy {
 
   getLevelClass(level: string): string {
     const classes: Record<string, string> = {
-      debug: "bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300",
-      info: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300",
-      success: "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300",
-      warn: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-300",
-      error: "bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300",
+      debug: "log-level-debug",
+      info: "log-level-info",
+      success: "log-level-success",
+      warn: "log-level-warn",
+      error: "log-level-error",
     };
     return classes[level] || classes["info"];
   }

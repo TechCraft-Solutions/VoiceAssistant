@@ -15,10 +15,16 @@ import { DragDropModule, CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
+import { MatDialog } from "@angular/material/dialog";
 
 /* components */
 import { ManageCommandComponent } from "@components/manage-command/manage-command.component";
 import { CommandListComponent } from "@components/command-list/command-list.component";
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from "@components/confirm-dialog/confirm-dialog.component";
+import { ButtonComponent } from "@components/ui/button/button.component";
 
 /* services */
 import { CommandService, CommandError } from "@services/command.service";
@@ -39,6 +45,8 @@ import { Command, CommandTemplateExtended, Language, PlatformInfo } from "@model
     MatIconModule,
     ManageCommandComponent,
     CommandListComponent,
+    ConfirmDialogComponent,
+    ButtonComponent,
   ],
   templateUrl: "./command.view.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,6 +79,7 @@ export class CommandView implements OnInit, OnDestroy {
     private commandService: CommandService,
     private settingsService: SettingsService,
     private cdr: ChangeDetectorRef,
+    private dialog: MatDialog,
     logger: LoggingService
   ) {
     this.logger = logger;
@@ -142,7 +151,13 @@ export class CommandView implements OnInit, OnDestroy {
   }
 
   async deleteCommand(id: string): Promise<void> {
-    if (confirm("Are you sure you want to delete this command?")) {
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      data: { message: "Are you sure you want to delete this command?" },
+      backdropClass: "bg-black/50",
+    });
+
+    const confirmed = await dialogRef.afterClosed().toPromise();
+    if (confirmed) {
       try {
         await this.commandService.deleteCommand(id);
       } catch (error) {
