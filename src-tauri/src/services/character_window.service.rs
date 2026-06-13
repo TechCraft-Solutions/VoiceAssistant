@@ -128,8 +128,8 @@ impl CharacterWindowService {
     self
       .logger
       .debug("[CHAR_WINDOW] build_character_window: Loading settings for theme...");
-    let settings_controller = app_state.settings_controller.lock().await;
-    let settings_response = settings_controller.load_settings().await;
+    let settings_service = app_state.settings_state.service.clone();
+    let settings_response = settings_service.load_settings().await;
     if settings_response.status == Status::Success {
       self.logger.debug(&format!(
         "Character window created with theme: {}",
@@ -159,17 +159,17 @@ impl CharacterWindowService {
 
         tauri::async_runtime::spawn(async move {
           let app_state: tauri::State<'_, AppState> = app_handle_clone.state();
-          let mut character_window = app_state.character_window.lock().await;
-          character_window.remove("character");
+          let mut character_window_set = app_state.character_window.lock().await;
+          character_window_set.remove("character");
 
-          let settings_controller = app_state.settings_controller.lock().await;
-          let settings_response = settings_controller.load_settings().await;
+          let settings_service = app_state.settings_state.service.clone();
+          let settings_response = settings_service.load_settings().await;
 
           if settings_response.status == Status::Success {
             let mut settings = settings_response.data;
             settings.character_window_enabled = false;
 
-            let save_result = settings_controller.save_settings(settings.clone()).await;
+            let save_result = settings_service.save_settings(settings.clone()).await;
 
             if save_result.status == Status::Success {
               logger_clone.info("Service: Character window closed - settings updated");

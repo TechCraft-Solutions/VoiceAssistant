@@ -38,24 +38,24 @@ impl SttService {
       app_handle,
     };
 
-    let _ = service.initializeService();
+    let _ = service.initialize_service();
 
     service
   }
 
-  fn initializeService(&mut self) -> Result<(), String> {
+  fn initialize_service(&mut self) -> Result<(), String> {
     self.logger.debug(&format!(
       "STT Service: Initializing service for provider: {:?}, language: {:?}",
       self.config.selected_provider, self.voice_config.selected_language
     ));
 
-    let mut newService = self.config.get_current_service(
+    let mut new_service = self.config.get_current_service(
       self.app_handle.clone(),
       &self.voice_config,
       self.logger.clone(),
     );
 
-    if newService.is_none() && matches!(self.config.selected_provider, SttProvider::Google) {
+    if new_service.is_none() && matches!(self.config.selected_provider, SttProvider::Google) {
       self
         .logger
         .info("STT Service: Attempting fallback to Local STT");
@@ -66,13 +66,13 @@ impl SttService {
         self
           .logger
           .success("STT Service: Successfully fell back to Local STT");
-        newService = Some(Box::new(service) as Box<dyn SttServiceTrait>);
+        new_service = Some(Box::new(service) as Box<dyn SttServiceTrait>);
 
         self.config.selected_provider = SttProvider::Local;
       }
     }
 
-    if let Some(service) = newService {
+    if let Some(service) = new_service {
       self.current_service = Some(service);
       self.logger.success(&format!(
         "STT Service: Successfully initialized for provider: {:?}, language: {:?}",
@@ -155,20 +155,20 @@ impl SttService {
   }
 
   pub fn set_from_settings(&mut self, settings: &SettingsModel) {
-    let oldProvider = self.config.selected_provider.clone();
-    let oldLanguage = self.voice_config.selected_language.clone();
+    let old_provider = self.config.selected_provider.clone();
+    let old_language = self.voice_config.selected_language.clone();
     let had_service = self.current_service.is_some();
 
     self.config.set_from_settings(settings);
 
-    let provider_changed = oldProvider != self.config.selected_provider;
-    let language_changed = oldLanguage != self.voice_config.selected_language;
+    let provider_changed = old_provider != self.config.selected_provider;
+    let language_changed = old_language != self.voice_config.selected_language;
     let needs_reinit = !had_service || provider_changed || language_changed;
 
     if needs_reinit {
       self.logger.info(&format!("🔄 STT Service: Reinitializing due to changes - HadService: {}, ProviderChanged: {}, LanguageChanged: {}",
         had_service, provider_changed, language_changed));
-      let _ = self.initializeService();
+      let _ = self.initialize_service();
       self
         .logger
         .success("✅ STT Service: Service reinitialized successfully");

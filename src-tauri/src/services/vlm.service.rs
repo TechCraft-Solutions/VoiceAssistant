@@ -80,7 +80,7 @@ impl VlmService {
     ));
   }
 
-  pub fn getVlmConfig(&self) -> &VlmConfig {
+  pub fn get_vlm_config(&self) -> &VlmConfig {
     &self.config
   }
 }

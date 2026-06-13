@@ -1,25 +1,19 @@
-/* sys lib */
 use serde_json::Value;
 use std::fs::File;
 use std::io::Read;
 use tauri::{path::BaseDirectory, AppHandle, Manager};
 use tokio::time::{sleep, Duration};
 
-/* models */
 use crate::errors::MutexResult;
-use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
-
-/* helpers */
 use crate::helpers::debug_logger::Logger;
-
-/* traits */
+use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
 use crate::traits::tts::TtsServiceFactory;
 
 pub struct TtsService {
   config: TtsConfig,
   logger: Logger,
   audio_capture_active: std::sync::atomic::AtomicBool,
-  microphoneActive: std::sync::atomic::AtomicBool,
+  microphone_active: std::sync::atomic::AtomicBool,
   last_playback_time: std::sync::Mutex<Option<std::time::Instant>>,
   current_playback: std::sync::Arc<std::sync::Mutex<Option<tokio::process::Child>>>,
   app_handle: Option<AppHandle>,
@@ -31,7 +25,7 @@ impl TtsService {
       config,
       logger,
       audio_capture_active: std::sync::atomic::AtomicBool::new(false),
-      microphoneActive: std::sync::atomic::AtomicBool::new(false),
+      microphone_active: std::sync::atomic::AtomicBool::new(false),
       last_playback_time: std::sync::Mutex::new(None),
       current_playback: std::sync::Arc::new(std::sync::Mutex::new(None)),
       app_handle,
@@ -52,19 +46,19 @@ impl TtsService {
 
   pub fn set_microphone_active(&self, active: bool) {
     self
-      .microphoneActive
+      .microphone_active
       .store(active, std::sync::atomic::Ordering::SeqCst);
   }
 
   pub fn is_microphone_active(&self) -> bool {
     self
-      .microphoneActive
+      .microphone_active
       .load(std::sync::atomic::Ordering::SeqCst)
   }
 
   pub fn should_ignore_microphone_input(&self) -> bool {
-    if let Ok(lastTime) = self.last_playback_time.lock() {
-      if let Some(time) = *lastTime {
+    if let Ok(last_time) = self.last_playback_time.lock() {
+      if let Some(time) = *last_time {
         let elapsed = time.elapsed();
 
         return elapsed < std::time::Duration::from_secs(2);
@@ -85,22 +79,22 @@ impl TtsService {
       return Err("Invalid WAV file format".to_string());
     }
 
-    let sampleRate = u32::from_le_bytes([header[24], header[25], header[26], header[27]]) as f64;
-    let dataSize = u32::from_le_bytes([header[40], header[41], header[42], header[43]]) as f64;
+    let sample_rate = u32::from_le_bytes([header[24], header[25], header[26], header[27]]) as f64;
+    let data_size = u32::from_le_bytes([header[40], header[41], header[42], header[43]]) as f64;
     let channels = u16::from_le_bytes([header[22], header[23]]) as f64;
-    let bitsPerSample = u16::from_le_bytes([header[34], header[35]]) as f64;
+    let bits_per_sample = u16::from_le_bytes([header[34], header[35]]) as f64;
 
-    let bytesPerSample = bitsPerSample / 8.0;
-    if sampleRate * channels * bytesPerSample == 0.0 {
+    let bytes_per_sample = bits_per_sample / 8.0;
+    if sample_rate * channels * bytes_per_sample == 0.0 {
       return Ok(0.0);
     }
-    let duration = dataSize / (sampleRate * channels * bytesPerSample);
+    let duration = data_size / (sample_rate * channels * bytes_per_sample);
 
     Ok(duration)
   }
 
-  async fn schedule_file_deletion(file_path: String, delaySeconds: f64) {
-    let delay = Duration::from_secs_f64(delaySeconds + 30.0);
+  async fn schedule_file_deletion(file_path: String, delay_seconds: f64) {
+    let delay = Duration::from_secs_f64(delay_seconds + 30.0);
     sleep(delay).await;
     if let Err(e) = std::fs::remove_file(&file_path) {
       eprintln!("Failed to delete temporary audio file {}: {}", file_path, e);
@@ -115,8 +109,8 @@ impl TtsService {
       .logger
       .debug(&format!("TTS Service: Playing audio file: {}", path));
 
-    if let Ok(mut lastTime) = self.last_playback_time.lock() {
-      *lastTime = Some(std::time::Instant::now());
+    if let Ok(mut last_time) = self.last_playback_time.lock() {
+      *last_time = Some(std::time::Instant::now());
     }
 
     match std::env::consts::OS {
@@ -209,7 +203,7 @@ impl TtsService {
       },
       "linux" => {
         use rodio::{source::Source, Decoder, OutputStream};
-        let resolvedPath = if std::path::Path::new(path).is_absolute() {
+        let resolved_path = if std::path::Path::new(path).is_absolute() {
           path.to_string()
         } else if let Some(handle) = &self.app_handle {
           handle
@@ -222,11 +216,11 @@ impl TtsService {
           path.to_string()
         };
         let logger = self.logger.clone();
-        let audioPath = resolvedPath.clone();
+        let audio_path = resolved_path.clone();
 
         match tokio::task::spawn_blocking(move || {
           let (_stream, stream_handle) = OutputStream::try_default().map_err(|e| e.to_string())?;
-          let file = std::fs::File::open(&audioPath).map_err(|e| e.to_string())?;
+          let file = std::fs::File::open(&audio_path).map_err(|e| e.to_string())?;
           let source = Decoder::new(std::io::BufReader::new(file)).map_err(|e| e.to_string())?;
           stream_handle
             .play_raw(source.convert_samples())
@@ -243,18 +237,18 @@ impl TtsService {
           Ok(Err(e)) => {
             logger.error(&format!("TTS Service: Rodio playback failed: {}", e));
             let commands = vec![
-              ("paplay", vec![resolvedPath.clone()]),
-              ("aplay", vec![resolvedPath.clone()]),
+              ("paplay", vec![resolved_path.clone()]),
+              ("aplay", vec![resolved_path.clone()]),
               (
                 "cvlc",
-                vec!["--play-and-exit".to_string(), resolvedPath.clone()],
+                vec!["--play-and-exit".to_string(), resolved_path.clone()],
               ),
-              ("play", vec![resolvedPath.clone()]),
-              ("mpg123", vec![resolvedPath.clone()]),
-              ("mplayer", vec![resolvedPath.clone()]),
+              ("play", vec![resolved_path.clone()]),
+              ("mpg123", vec![resolved_path.clone()]),
+              ("mplayer", vec![resolved_path.clone()]),
             ];
 
-            let mut lastError = String::new();
+            let mut last_error = String::new();
             for (cmd, args) in commands {
               match tokio::process::Command::new(cmd).args(&args).spawn() {
                 Ok(child) => {
@@ -298,14 +292,14 @@ impl TtsService {
                   return Ok(());
                 }
                 Err(e) => {
-                  lastError = format!("{}: {}", cmd, e);
+                  last_error = format!("{}: {}", cmd, e);
                   continue;
                 }
               }
             }
             Err(format!(
               "No suitable audio player found on Linux. Tried: {}",
-              lastError
+              last_error
             ))
           }
           Err(e) => Err(format!("Failed to run audio playback: {}", e)),
@@ -345,12 +339,12 @@ impl TtsService {
       },
       "text" => {
         if let Some(mut service) = self.config.create_service(self.logger.clone()) {
-          let tempDir = std::env::temp_dir().join("voice_assistant");
-          if !tempDir.exists() {
-            std::fs::create_dir_all(&tempDir).unwrap();
+          let temp_dir = std::env::temp_dir().join("voice_assistant");
+          if !temp_dir.exists() {
+            std::fs::create_dir_all(&temp_dir).unwrap();
           }
 
-          let temp_file = tempDir
+          let temp_file = temp_dir
             .join(format!(
               "chat_{}.wav",
               std::time::SystemTime::now()
@@ -427,7 +421,7 @@ impl TtsService {
   pub async fn stop_speech(&self) {
     self.logger.debug("TTS Service: Stopping speech");
     let playback = self.current_playback.clone();
-    let childOpt = {
+    let child_opt = {
       let mut p = match playback.lock_result() {
         Ok(guard) => guard,
         Err(e) => {
@@ -439,7 +433,7 @@ impl TtsService {
       };
       p.take()
     };
-    if let Some(mut child) = childOpt {
+    if let Some(mut child) = child_opt {
       self
         .logger
         .debug("TTS Service: Killing audio playback process");

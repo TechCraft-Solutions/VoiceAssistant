@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MusicSearchQuery {
   pub query: String,
-  pub songTitle: Option<String>,
+  pub song_title: Option<String>,
   pub artist: Option<String>,
   pub album: Option<String>,
 }
@@ -54,7 +54,7 @@ pub fn extract_song_info(query: &str, language: &Language) -> MusicSearchQuery {
 
   MusicSearchQuery {
     query: query.to_string(),
-    songTitle: song_title,
+    song_title: song_title,
     artist,
     album: None,
   }

@@ -131,8 +131,8 @@ impl DebugWindowService {
       .logger
       .debug("[DEBUG_WINDOW] build_debug_window: Loading settings for theme...");
     let app_state: tauri::State<'_, AppState> = self.app_handle.state();
-    let settings_controller = app_state.settings_controller.lock().await;
-    let settings_response = settings_controller.load_settings().await;
+    let settings_service = app_state.settings_state.service.clone();
+    let settings_response = settings_service.load_settings().await;
     if settings_response.status == Status::Success {
       self.logger.debug(&format!(
         "Debug window created with theme: {}",
@@ -162,17 +162,17 @@ impl DebugWindowService {
 
         tauri::async_runtime::spawn(async move {
           let app_state: tauri::State<'_, AppState> = app_handle_clone.state();
-          let mut debug_window = app_state.debug_window.lock().await;
-          debug_window.remove("debug");
+          let mut debug_window_set = app_state.debug_window.lock().await;
+          debug_window_set.remove("debug");
 
-          let settings_controller = app_state.settings_controller.lock().await;
-          let settings_response = settings_controller.load_settings().await;
+          let settings_service = app_state.settings_state.service.clone();
+          let settings_response = settings_service.load_settings().await;
 
           if settings_response.status == Status::Success {
             let mut settings = settings_response.data;
             settings.debug_window_enabled = false;
 
-            let save_result = settings_controller.save_settings(settings.clone()).await;
+            let save_result = settings_service.save_settings(settings.clone()).await;
 
             if save_result.status == Status::Success {
               logger_clone.info("Service: Debug window closed - settings updated");

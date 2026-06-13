@@ -1,16 +1,10 @@
-/* sys lib */
 use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::Value;
 
-/* models */
-use crate::models::vlm_config::VlmLmStudioConfig;
-
-/* traits */
-use crate::traits::vlm::VlmServiceTrait;
-
-/* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::models::vlm_config::VlmLmStudioConfig;
+use crate::traits::vlm::VlmServiceTrait;
 
 pub struct VlmLmStudioService {
   client: Client,
@@ -31,9 +25,9 @@ impl VlmLmStudioService {
     self.logger.debug(&format!("VLM LM Studio Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
       prompt.len(), image_data.len()));
 
-    let apiUrl = format!("{}/v1/chat/completions", self.config.address);
+    let api_url = format!("{}/v1/chat/completions", self.config.address);
 
-    let requestBody = serde_json::json!({
+    let request_body = serde_json::json!({
       "model": "local-model",
       "messages": [
         {
@@ -62,8 +56,8 @@ impl VlmLmStudioService {
 
     let response = self
       .client
-      .post(&apiUrl)
-      .json(&requestBody)
+      .post(&api_url)
+      .json(&request_body)
       .send()
       .await
       .map_err(|e| {
@@ -75,7 +69,7 @@ impl VlmLmStudioService {
       })?;
 
     if response.status().is_success() {
-      let jsonResponse: Value = response.json().await.map_err(|e| {
+      let json_response: Value = response.json().await.map_err(|e| {
         self.logger.error(&format!(
           "VLM LM Studio Service: Failed to parse JSON response: {}",
           e
@@ -83,7 +77,7 @@ impl VlmLmStudioService {
         format!("Failed to parse JSON response: {}", e)
       })?;
 
-      let text = jsonResponse["choices"][0]["message"]["content"]
+      let text = json_response["choices"][0]["message"]["content"]
         .as_str()
         .ok_or("Missing text in response")?
         .to_string();
@@ -96,18 +90,18 @@ impl VlmLmStudioService {
       Ok(text)
     } else {
       let status = response.status();
-      let errorText = response
+      let error_text = response
         .text()
         .await
         .unwrap_or_else(|_| "Unknown error".to_string());
 
       self.logger.error(&format!(
         "VLM LM Studio Service: LM Studio VLM API returned an error: Status {} - {}",
-        status, errorText
+        status, error_text
       ));
       Err(format!(
         "LM Studio VLM API returned an error: Status {} - {}",
-        status, errorText
+        status, error_text
       ))
     }
   }

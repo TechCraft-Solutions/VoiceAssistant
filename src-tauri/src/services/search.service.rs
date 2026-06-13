@@ -1,26 +1,22 @@
-/* sys lib */
 use serde::{Deserialize, Serialize};
 
-/* models */
-use crate::models::response::Response;
-
-/* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::models::response::Response;
 
 #[derive(Serialize, Deserialize, Debug)]
 struct DuckDuckGoResponse {
   #[serde(rename = "AbstractText")]
-  abstractText: String,
+  abstract_text: String,
   #[serde(rename = "AbstractURL")]
-  abstractURL: String,
+  abstract_url: String,
   #[serde(rename = "Answer")]
   answer: String,
   #[serde(rename = "AnswerType")]
-  answerType: String,
+  answer_type: String,
   #[serde(rename = "Definition")]
   definition: String,
   #[serde(rename = "DefinitionSource")]
-  definitionSource: String,
+  definition_source: String,
   #[serde(rename = "Heading")]
   heading: String,
   #[serde(rename = "Image")]
@@ -30,11 +26,11 @@ struct DuckDuckGoResponse {
   #[serde(rename = "Redirect")]
   redirect: String,
   #[serde(rename = "RelatedTopics")]
-  relatedTopics: serde_json::Value,
+  related_topics: serde_json::Value,
   #[serde(rename = "Results")]
   results: serde_json::Value,
   #[serde(rename = "Type")]
-  resultType: String,
+  result_type: String,
 }
 
 pub struct SearchService {
@@ -64,7 +60,7 @@ impl SearchService {
     match client.get(url).query(&params).send().await {
       Ok(response) => match response.json::<DuckDuckGoResponse>().await {
         Ok(data) => {
-          let answer = self.extractConciseAnswer(&data);
+          let answer = self.extract_concise_answer(&data);
           self
             .logger
             .success(&format!("Search Service: Found answer for '{}'", query));
@@ -96,7 +92,6 @@ impl SearchService {
     ));
 
     let client = reqwest::Client::new();
-    // Use DuckDuckGo HTML search to find links (API doesn't return many results)
     let url = format!(
       "https://duckduckgo.com/html/?q=site:music.youtube.com+{}",
       urlencoding::encode(query)
@@ -110,7 +105,6 @@ impl SearchService {
     {
       Ok(response) => {
         if let Ok(text) = response.text().await {
-          // Look for watch?v= links
           if let Some(pos) = text.find("watch?v=") {
             let start = pos;
             if let Some(end) = text[start..].find("\"") {
@@ -142,12 +136,12 @@ impl SearchService {
     None
   }
 
-  fn extractConciseAnswer(&self, data: &DuckDuckGoResponse) -> String {
+  fn extract_concise_answer(&self, data: &DuckDuckGoResponse) -> String {
     if !data.answer.is_empty() {
       return data.answer.clone();
     }
-    if !data.abstractText.is_empty() {
-      return data.abstractText.clone();
+    if !data.abstract_text.is_empty() {
+      return data.abstract_text.clone();
     }
     if !data.definition.is_empty() {
       return data.definition.clone();

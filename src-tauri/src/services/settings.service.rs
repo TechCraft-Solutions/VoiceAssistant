@@ -94,8 +94,8 @@ impl SettingsService {
         SettingsModel::default()
       });
 
-    let mut shared_settingsLock = self.shared_settings.lock().await;
-    *shared_settingsLock = settings.clone();
+    let mut shared_settings_lock = self.shared_settings.lock().await;
+    *shared_settings_lock = settings.clone();
 
     self.logger.success(&format!(
       "Service: Settings loaded successfully and stored in shared memory with theme: {}",
@@ -141,9 +141,9 @@ impl SettingsService {
       .logger
       .debug("Service: Settings saved to database successfully");
 
-    let mut shared_settingsLock = self.shared_settings.lock().await;
-    *shared_settingsLock = settings.clone();
-    drop(shared_settingsLock);
+    let mut shared_settings_lock = self.shared_settings.lock().await;
+    *shared_settings_lock = settings.clone();
+    drop(shared_settings_lock);
 
     self
       .logger

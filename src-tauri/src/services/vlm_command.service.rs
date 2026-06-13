@@ -1,12 +1,8 @@
-/* sys lib */
 use std::process::Command;
 use tauri::{AppHandle, Emitter};
 
-/* models */
-use crate::models::response::Response;
-
-/* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::models::response::Response;
 
 pub struct VlmCommandService {
   app_handle: Option<AppHandle>,
@@ -18,15 +14,15 @@ impl VlmCommandService {
     VlmCommandService { app_handle, logger }
   }
 
-  pub async fn executeCommand(&self, command: &str) -> Response {
+  pub async fn execute_command(&self, command: &str) -> Response {
     self.logger.debug(&format!(
       "VLM Command Service: Starting command execution with input: {}",
       &command[..std::cmp::min(command.len(), 100)]
     ));
 
-    let cleanedCommand = self.extractCommand(command);
+    let cleaned_command = self.extract_command(command);
 
-    if cleanedCommand.is_empty() {
+    if cleaned_command.is_empty() {
       self
         .logger
         .error("VLM Command Service: No executable command found in response");
@@ -35,10 +31,10 @@ impl VlmCommandService {
 
     self.logger.debug(&format!(
       "VLM Command Service: Extracted command: {}",
-      cleanedCommand
+      cleaned_command
     ));
 
-    let result = self.runCommand(&cleanedCommand).await;
+    let result = self.run_command(&cleaned_command).await;
 
     match result {
       Ok(output) => {
@@ -46,7 +42,7 @@ impl VlmCommandService {
           let _ = handle.emit(
             "VlmCommandExecuted",
             serde_json::json!({
-              "command": &cleanedCommand,
+              "command": &cleaned_command,
               "output": &output,
               "status": "success"
             }),
@@ -55,11 +51,11 @@ impl VlmCommandService {
 
         self.logger.success(&format!(
           "VLM Command Service: Successfully executed command: {}",
-          cleanedCommand
+          cleaned_command
         ));
 
         Response::success(
-          format!("Command executed successfully: {}", cleanedCommand),
+          format!("Command executed successfully: {}", cleaned_command),
           serde_json::to_value(output).unwrap(),
         )
       }
@@ -68,7 +64,7 @@ impl VlmCommandService {
           let _ = handle.emit(
             "VlmCommandExecuted",
             serde_json::json!({
-              "command": &cleanedCommand,
+              "command": &cleaned_command,
               "error": &e,
               "status": "error"
             }),
@@ -85,8 +81,8 @@ impl VlmCommandService {
     }
   }
 
-  fn extractCommand(&self, aiResponse: &str) -> String {
-    let lines: Vec<&str> = aiResponse.lines().collect();
+  fn extract_command(&self, ai_response: &str) -> String {
+    let lines: Vec<&str> = ai_response.lines().collect();
 
     for line in lines {
       let trimmed = line.trim();
@@ -106,14 +102,14 @@ impl VlmCommandService {
         return command.to_string();
       }
 
-      let lowerCommand = trimmed.to_lowercase();
-      if lowerCommand.starts_with("open ")
-        || lowerCommand.starts_with("launch ")
-        || lowerCommand.starts_with("start ")
-        || lowerCommand.starts_with("close ")
-        || lowerCommand.starts_with("quit ")
-        || lowerCommand.starts_with("kill ")
-        || lowerCommand.starts_with("terminate ")
+      let lower_command = trimmed.to_lowercase();
+      if lower_command.starts_with("open ")
+        || lower_command.starts_with("launch ")
+        || lower_command.starts_with("start ")
+        || lower_command.starts_with("close ")
+        || lower_command.starts_with("quit ")
+        || lower_command.starts_with("kill ")
+        || lower_command.starts_with("terminate ")
       {
         return trimmed.to_string();
       }
@@ -122,15 +118,15 @@ impl VlmCommandService {
     String::new()
   }
 
-  async fn runCommand(&self, command: &str) -> Result<String, String> {
+  async fn run_command(&self, command: &str) -> Result<String, String> {
     let parts: Vec<&str> = command.split_whitespace().collect();
     if parts.is_empty() {
       return Err("Empty command".to_string());
     }
 
-    let cmdName = parts[0];
+    let cmd_name = parts[0];
 
-    let allowedCommands = [
+    let allowed_commands = [
       "open",
       "xdg-open",
       "start",
@@ -140,19 +136,19 @@ impl VlmCommandService {
       "osascript",
       "system_profiler",
     ];
-    let cmdNameLower = cmdName.to_lowercase();
+    let cmd_name_lower = cmd_name.to_lowercase();
 
-    if !allowedCommands.iter().any(|&c| c == cmdNameLower) {
+    if !allowed_commands.iter().any(|&c| c == cmd_name_lower) {
       return Err(format!(
         "Command '{}' is not allowed for execution",
-        cmdName
+        cmd_name
       ));
     }
 
-    let cmdArgs: Vec<&str> = parts[1..].to_vec();
+    let cmd_args: Vec<&str> = parts[1..].to_vec();
 
-    let output = Command::new(cmdName)
-      .args(&cmdArgs)
+    let output = Command::new(cmd_name)
+      .args(&cmd_args)
       .output()
       .map_err(|e| format!("Failed to execute command: {}", e))?;
 

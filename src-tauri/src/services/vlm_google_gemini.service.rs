@@ -1,16 +1,10 @@
-/* sys lib */
 use async_trait::async_trait;
 use reqwest::Client;
 use serde_json::Value;
 
-/* models */
-use crate::models::vlm_config::VlmGoogleGeminiConfig;
-
-/* traits */
-use crate::traits::vlm::VlmServiceTrait;
-
-/* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::models::vlm_config::VlmGoogleGeminiConfig;
+use crate::traits::vlm::VlmServiceTrait;
 
 pub struct VlmGoogleGeminiService {
   client: Client,
@@ -31,13 +25,13 @@ impl VlmGoogleGeminiService {
     self.logger.debug(&format!("VLM Google Gemini Service: Starting image generation with prompt length: {} characters and image data length: {} characters",
       prompt.len(), image_data.len()));
 
-    let modelId = "gemini-2.5-flash";
-    let generateContentApi = "generateContent";
-    let apiUrl = format!(
-      "https://generativelanguage.googleapis.com/v1beta/models/{modelId}:{generateContentApi}"
+    let model_id = "gemini-2.5-flash";
+    let generate_content_api = "generateContent";
+    let api_url = format!(
+      "https://generativelanguage.googleapis.com/v1beta/models/{model_id}:{generate_content_api}"
     );
 
-    let requestBody = serde_json::json!({
+    let request_body = serde_json::json!({
       "contents": [
         {
           "role": "user",
@@ -66,9 +60,9 @@ impl VlmGoogleGeminiService {
 
     let response = self
       .client
-      .post(&apiUrl)
+      .post(&api_url)
       .query(&[("key", &self.config.api_key)])
-      .json(&requestBody)
+      .json(&request_body)
       .send()
       .await
       .map_err(|e| {
@@ -80,7 +74,7 @@ impl VlmGoogleGeminiService {
       })?;
 
     if response.status().is_success() {
-      let jsonResponse: Value = response.json().await.map_err(|e| {
+      let json_response: Value = response.json().await.map_err(|e| {
         self.logger.error(&format!(
           "VLM Google Gemini Service: Failed to parse JSON response: {}",
           e
@@ -88,7 +82,7 @@ impl VlmGoogleGeminiService {
         format!("Failed to parse JSON response: {}", e)
       })?;
 
-      let text = jsonResponse["candidates"][0]["content"]["parts"][0]["text"]
+      let text = json_response["candidates"][0]["content"]["parts"][0]["text"]
         .as_str()
         .ok_or("Missing text in response")?
         .to_string();
@@ -101,18 +95,18 @@ impl VlmGoogleGeminiService {
       Ok(text)
     } else {
       let status = response.status();
-      let errorText = response
+      let error_text = response
         .text()
         .await
         .unwrap_or_else(|_| "Unknown error".to_string());
 
       self.logger.error(&format!(
         "VLM Google Gemini Service: Gemini VLM API returned an error: Status {} - {}",
-        status, errorText
+        status, error_text
       ));
       Err(format!(
         "Gemini VLM API returned an error: Status {} - {}",
-        status, errorText
+        status, error_text
       ))
     }
   }

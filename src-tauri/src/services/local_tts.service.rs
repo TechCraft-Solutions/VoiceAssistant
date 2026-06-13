@@ -1,15 +1,9 @@
-/* sys lib */
 use async_trait::async_trait;
 use std::fs;
 use tokio::process::Command;
 
-/* models */
-use crate::models::tts_config::LocalTtsConfig;
-
-/* helpers */
 use crate::helpers::debug_logger::Logger;
-
-/* traits */
+use crate::models::tts_config::LocalTtsConfig;
 use crate::traits::tts::TtsServiceTrait;
 
 pub struct LocalTtsService {
@@ -35,7 +29,7 @@ impl LocalTtsService {
       })?;
     }
 
-    let piperCmd = format!(
+    let piper_cmd = format!(
       "echo '{}' | piper-tts --model '{}' --output_file '{}' 2>&1",
       text.replace("'", "''"),
       self.config.model_path.replace("'", "''"),
@@ -44,12 +38,12 @@ impl LocalTtsService {
 
     self.logger.debug(&format!(
       "Local TTS Service: Trying Piper command: {}",
-      &piperCmd[..std::cmp::min(piperCmd.len(), 100)]
+      &piper_cmd[..std::cmp::min(piper_cmd.len(), 100)]
     ));
 
-    let piperOutput = Command::new("sh").arg("-c").arg(&piperCmd).output().await;
+    let piper_output = Command::new("sh").arg("-c").arg(&piper_cmd).output().await;
 
-    if let Ok(output) = piperOutput {
+    if let Ok(output) = piper_output {
       if output.status.success() {
         self.logger.success(&format!(
           "Local TTS Service: Successfully generated speech file with Piper at: {}",
@@ -69,7 +63,7 @@ impl LocalTtsService {
         .warn("Local TTS Service: Piper command failed to execute, trying fallback TTS");
     }
 
-    let espeakCmd = format!(
+    let espeak_cmd = format!(
       "espeak-ng -v en-us -s 120 -w '{}' '{}'",
       output_path.replace("'", "''"),
       text.replace("'", "''")
@@ -77,12 +71,12 @@ impl LocalTtsService {
 
     self.logger.debug(&format!(
       "Local TTS Service: Trying espeak-ng command: {}",
-      &espeakCmd[..std::cmp::min(espeakCmd.len(), 100)]
+      &espeak_cmd[..std::cmp::min(espeak_cmd.len(), 100)]
     ));
 
-    let espeakOutput = Command::new("sh")
+    let espeak_output = Command::new("sh")
       .arg("-c")
-      .arg(espeakCmd)
+      .arg(espeak_cmd)
       .output()
       .await
       .map_err(|e| {
@@ -93,14 +87,14 @@ impl LocalTtsService {
         format!("Failed to execute espeak-ng command: {}", e)
       })?;
 
-    if espeakOutput.status.success() {
+    if espeak_output.status.success() {
       self.logger.success(&format!(
         "Local TTS Service: Successfully generated speech file with espeak-ng at: {}",
         output_path
       ));
       Ok(())
     } else {
-      let stderr = String::from_utf8_lossy(&espeakOutput.stderr);
+      let stderr = String::from_utf8_lossy(&espeak_output.stderr);
       self
         .logger
         .error(&format!("Local TTS Service: espeak-ng failed: {}", stderr));

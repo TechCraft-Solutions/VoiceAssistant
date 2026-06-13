@@ -1,17 +1,11 @@
-/* sys lib */
 use async_trait::async_trait;
 use base64::Engine as _;
 use reqwest::Client;
 use std::fs;
 
-/* models */
-use crate::models::tts_config::GoogleTtsConfig;
-
-/* traits */
-use crate::traits::tts::TtsServiceTrait;
-
-/* helpers */
 use crate::helpers::debug_logger::Logger;
+use crate::models::tts_config::GoogleTtsConfig;
+use crate::traits::tts::TtsServiceTrait;
 
 pub struct GoogleTtsService {
   client: Client,
@@ -28,10 +22,10 @@ impl GoogleTtsService {
     }
   }
 
-  fn createWavHeader(dataLen: u32) -> Vec<u8> {
+  fn create_wav_header(data_len: u32) -> Vec<u8> {
     let mut header = Vec::new();
     header.extend_from_slice(b"RIFF");
-    header.extend_from_slice(&(dataLen + 36_u32).to_le_bytes());
+    header.extend_from_slice(&(data_len + 36_u32).to_le_bytes());
     header.extend_from_slice(b"WAVE");
 
     header.extend_from_slice(b"fmt ");
@@ -44,7 +38,7 @@ impl GoogleTtsService {
     header.extend_from_slice(&16_u16.to_le_bytes());
 
     header.extend_from_slice(b"data");
-    header.extend_from_slice(&dataLen.to_le_bytes());
+    header.extend_from_slice(&data_len.to_le_bytes());
     header
   }
 
@@ -65,13 +59,13 @@ impl GoogleTtsService {
       })?;
     }
 
-    let modelId = "gemini-2.5-flash-preview-tts";
-    let generateContentApi = "generateContent";
-    let apiUrl = format!(
-      "https://generativelanguage.googleapis.com/v1beta/models/{modelId}:{generateContentApi}"
+    let model_id = "gemini-2.5-flash-preview-tts";
+    let generate_content_api = "generateContent";
+    let api_url = format!(
+      "https://generativelanguage.googleapis.com/v1beta/models/{model_id}:{generate_content_api}"
     );
 
-    let requestBody = serde_json::json!({
+    let request_body = serde_json::json!({
         "contents": [
           {
             "role": "user",
@@ -103,9 +97,9 @@ impl GoogleTtsService {
       attempt += 1;
       let resp = self
         .client
-        .post(&apiUrl)
+        .post(&api_url)
         .query(&[("key", &self.config.api_key)])
-        .json(&requestBody)
+        .json(&request_body)
         .send()
         .await
         .map_err(|e| {
@@ -120,68 +114,68 @@ impl GoogleTtsService {
       if status.is_success() {
         break resp;
       } else if status == 429 && attempt == 1 {
-        let errorText = resp
+        let error_text = resp
           .text()
           .await
           .unwrap_or_else(|_| "Unknown error".to_string());
-        if let Ok(jsonError) = serde_json::from_str::<serde_json::Value>(&errorText) {
-          if let Some(retryDelay) = jsonError["error"]["details"]
+        if let Ok(json_error) = serde_json::from_str::<serde_json::Value>(&error_text) {
+          if let Some(retry_delay) = json_error["error"]["details"]
             .as_array()
             .and_then(|details| {
               details
                 .iter()
                 .find(|d| d["@type"] == "type.googleapis.com/google.rpc.RetryInfo")
             })
-            .and_then(|retryInfo| retryInfo["retryDelay"].as_str())
+            .and_then(|retry_info| retry_info["retryDelay"].as_str())
           {
-            let delaySecs = retryDelay
+            let delay_secs = retry_delay
               .trim_end_matches('s')
               .parse::<u64>()
               .unwrap_or(40);
             self.logger.debug(&format!(
               "Google TTS Service: Rate limited, retrying in {} seconds",
-              delaySecs
+              delay_secs
             ));
-            tokio::time::sleep(std::time::Duration::from_secs(delaySecs)).await;
+            tokio::time::sleep(std::time::Duration::from_secs(delay_secs)).await;
             continue;
           }
         }
 
         return Err(format!(
           "Gemini TTS API returned an error: Status {} - {}",
-          status, errorText
+          status, error_text
         ));
       } else {
-        let errorText = resp
+        let error_text = resp
           .text()
           .await
           .unwrap_or_else(|_| "Unknown error".to_string());
         return Err(format!(
           "Gemini TTS API returned an error: Status {} - {}",
-          status, errorText
+          status, error_text
         ));
       }
     };
 
-    let responseText = response.text().await.map_err(|e| {
+    let response_text = response.text().await.map_err(|e| {
       self.logger.error(&format!(
         "Google TTS Service: Failed to read response text: {}",
         e
       ));
       format!("Failed to read response text: {}", e)
     })?;
-    let jsonResponse: serde_json::Value = serde_json::from_str(&responseText).map_err(|e| {
+    let json_response: serde_json::Value = serde_json::from_str(&response_text).map_err(|e| {
       self.logger.error(&format!(
         "Google TTS Service: Failed to parse JSON response: {}",
         e
       ));
       format!("Failed to parse JSON response: {}", e)
     })?;
-    let audioB64 = jsonResponse["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+    let audio_b64 = json_response["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
       .as_str()
       .ok_or("Missing audio data in response")?;
-    let pcmData = base64::engine::general_purpose::STANDARD
-      .decode(audioB64)
+    let pcm_data = base64::engine::general_purpose::STANDARD
+      .decode(audio_b64)
       .map_err(|e| {
         self.logger.error(&format!(
           "Google TTS Service: Failed to decode base64 audio: {}",
@@ -190,10 +184,10 @@ impl GoogleTtsService {
         format!("Failed to decode base64 audio: {}", e)
       })?;
 
-    let mut wavData = Self::createWavHeader(pcmData.len() as u32);
-    wavData.extend_from_slice(&pcmData);
+    let mut wav_data = Self::create_wav_header(pcm_data.len() as u32);
+    wav_data.extend_from_slice(&pcm_data);
 
-    fs::write(output_path, wavData).map_err(|e| {
+    fs::write(output_path, wav_data).map_err(|e| {
       self.logger.error(&format!(
         "Google TTS Service: Failed to write WAV file: {}",
         e
