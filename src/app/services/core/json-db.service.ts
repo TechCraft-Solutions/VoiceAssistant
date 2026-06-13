@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { appDataDir, join } from "@tauri-apps/api/path";
 import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { LoggingService } from "@services/logging.service";
+import { DEFAULT_API_PORT, OLLAMA_API_PORT } from "../../shared/utils/constants";
 
 export interface ConfigFiles {
   settings: string;
@@ -38,9 +39,9 @@ const DEFAULT_CONFIGS = {
     grok_api_key: "",
     deepseek_api_key: "",
     qwen_api_key: "",
-    lm_studio_address: "http://127.0.0.1:1234",
-    vlm_lm_studio_address: "http://127.0.0.1:1234",
-    ollama_address: "http://127.0.0.1:11434",
+    lm_studio_address: `http://127.0.0.1:${DEFAULT_API_PORT}`,
+    vlm_lm_studio_address: `http://127.0.0.1:${DEFAULT_API_PORT}`,
+    ollama_address: `http://127.0.0.1:${OLLAMA_API_PORT}`,
     selected_ollama_model: "llama2",
     local_tts_address: "",
     local_stt_models: [],
@@ -111,7 +112,7 @@ const DEFAULT_CONFIGS = {
       id: "ollama",
       name: "Ollama",
       apiKey: "",
-      endpoint: "http://127.0.0.1:11434",
+      endpoint: `http://127.0.0.1:${OLLAMA_API_PORT}`,
       models: ["llama2", "mistral", "codellama"],
       enabled: true,
     },
@@ -119,7 +120,7 @@ const DEFAULT_CONFIGS = {
       id: "lmstudio",
       name: "LM Studio",
       apiKey: "",
-      endpoint: "http://127.0.0.1:1234",
+      endpoint: `http://127.0.0.1:${DEFAULT_API_PORT}`,
       models: [],
       enabled: false,
     },

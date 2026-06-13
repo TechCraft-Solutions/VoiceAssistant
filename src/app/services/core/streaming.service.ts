@@ -11,7 +11,12 @@ export interface StreamingOptions {
 }
 
 function getNestedValue(obj: object, path: string): unknown {
-  return path.split(".").reduce((acc, part) => acc?.[part], obj);
+  return path.split(".").reduce((acc: unknown, part) => {
+    if (acc && typeof acc === "object" && part in acc) {
+      return (acc as Record<string, unknown>)[part];
+    }
+    return undefined;
+  }, obj);
 }
 
 export function createStreamingObservable(

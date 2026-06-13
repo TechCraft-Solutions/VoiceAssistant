@@ -21,7 +21,7 @@ export class WindowService extends BaseService {
   async loadWindows(): Promise<WindowInfo[]> {
     this.logger.debug("loadWindows: Loading window list", "WindowService");
     try {
-      const response: Response<void> = await this.tauriApi.invoke("list_windows");
+      const response = (await this.tauriApi.invoke("list_windows")) as Response<WindowInfo[]>;
       if (response.status !== "success") {
         throw new Error(response.message || "Failed to load windows");
       }
@@ -45,7 +45,7 @@ export class WindowService extends BaseService {
   async loadSettings(): Promise<SettingsModel> {
     this.logger.debug("loadSettings: Loading settings", "WindowService");
     try {
-      const response: Response<void> = await this.tauriApi.invoke("load_settings");
+      const response = (await this.tauriApi.invoke("load_settings")) as Response<SettingsModel>;
       if (response.status === "success") {
         return response.data;
       }
@@ -56,10 +56,10 @@ export class WindowService extends BaseService {
     }
   }
 
-  async saveSettings(settings: SettingsModel): Promise<Response<void>> {
+  async saveSettings(settings: SettingsModel): Promise<Response> {
     this.logger.debug("saveSettings: Saving settings", "WindowService");
     try {
-      const response: Response = await this.tauriApi.invoke("save_settings", { settings });
+      const response = (await this.tauriApi.invoke("save_settings", { settings })) as Response;
       return response;
     } catch (error) {
       this.logger.error("saveSettings: Error saving settings", "WindowService", error);

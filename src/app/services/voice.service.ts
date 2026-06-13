@@ -94,7 +94,7 @@ export class VoiceService extends BaseService {
     }
   }
 
-  async saveSettings(settings: SettingsModel): Promise<Response<void>> {
+  async saveSettings(settings: SettingsModel): Promise<Response> {
     try {
       const response: Response = await this.tauriApi.invoke("save_settings", { settings });
       return response;
