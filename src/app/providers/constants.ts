@@ -1,3 +1,5 @@
+import { DEFAULT_API_PORT, OLLAMA_API_PORT } from "../shared/utils/constants";
+
 export const PROVIDER_ENDPOINTS = {
   openai: "https://api.openai.com/v1",
   deepseek: "https://api.deepseek.com/v1",
@@ -5,8 +7,8 @@ export const PROVIDER_ENDPOINTS = {
   gemini: "https://generativelanguage.googleapis.com/v1beta",
   grok: "https://api.x.ai/v1",
   qwen: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-  ollama: "http://127.0.0.1:11434",
-  lmstudio: "http://127.0.0.1:1234/v1",
+  ollama: `http://127.0.0.1:${OLLAMA_API_PORT}`,
+  lmstudio: `http://127.0.0.1:${DEFAULT_API_PORT}/v1`,
 } as const;
 
 export const DEFAULT_MODELS = {
@@ -21,5 +23,5 @@ export const DEFAULT_MODELS = {
 } as const;
 
 export const DEFAULT_TEMPERATURE = 0.7;
-export const DEFAULT_MAX_TOKENS = 2048;
+export const DEFAULT_MAX_TOKENS = 500;
 export const ANTHROPIC_API_VERSION = "2023-06-01";

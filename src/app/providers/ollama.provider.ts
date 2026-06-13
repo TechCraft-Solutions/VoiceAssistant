@@ -1,7 +1,9 @@
-import { throwError } from "rxjs";
+import { Observable, throwError } from "rxjs";
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
 import { createStreamingObservable } from "../services/core/streaming.service";
+import { OLLAMA_API_PORT } from "../shared/utils/constants";
+import { OllamaModelInfo } from "@models/settings.model";
 
 interface OllamaMessage {
   role: "user" | "assistant" | "system";
@@ -29,7 +31,7 @@ export class OllamaProvider extends BaseProvider {
   }
 
   protected getDefaultEndpoint(): string {
-    return "http://127.0.0.1:11434";
+    return `http://127.0.0.1:${OLLAMA_API_PORT}`;
   }
 
   protected override getFallbackModel(): string {

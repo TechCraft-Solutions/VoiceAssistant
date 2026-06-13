@@ -1,4 +1,4 @@
-import { throwError } from "rxjs";
+import { Observable, throwError } from "rxjs";
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, AIOptions, ProviderCapability } from "./types";
 import { createStreamingObservable } from "../services/core/streaming.service";

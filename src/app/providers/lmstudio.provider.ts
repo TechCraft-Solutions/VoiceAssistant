@@ -1,5 +1,6 @@
 import { BaseProvider } from "./base-provider";
 import { ProviderConfig, ProviderCapability } from "./types";
+import { DEFAULT_API_PORT } from "../shared/utils/constants";
 
 export class LMStudioProvider extends BaseProvider {
   readonly config: ProviderConfig;
@@ -16,7 +17,7 @@ export class LMStudioProvider extends BaseProvider {
   }
 
   protected getDefaultEndpoint(): string {
-    return "http://127.0.0.1:1234/v1";
+    return `http://127.0.0.1:${DEFAULT_API_PORT}/v1`;
   }
 
   protected override getFallbackModel(): string {

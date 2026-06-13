@@ -1,4 +1,4 @@
-import { throwError } from "rxjs";
+import { Observable, throwError } from "rxjs";
 import { inject } from "@angular/core";
 import { ProviderCapability, ProviderConfig, AIOptions } from "./types";
 import { createStreamingObservable } from "../services/core/streaming.service";
@@ -75,7 +75,7 @@ export abstract class BaseProvider implements AIProvider {
     return headers;
   }
 
-  protected buildChatBody(prompt: string, options?: AIOptions): Record<string, unknown> {
+  protected buildChatBody(prompt: string, options?: AIOptions): object {
     const model = this.getDefaultModel(options);
     return {
       model,
@@ -121,7 +121,7 @@ export abstract class BaseProvider implements AIProvider {
   protected async executeRequest(
     endpoint: string,
     headers: Record<string, string>,
-    body: Record<string, unknown>
+    body: object
   ): Promise<unknown> {
     const response = await fetch(endpoint, {
       method: "POST",
@@ -141,7 +141,7 @@ export abstract class BaseProvider implements AIProvider {
     prompt: string,
     options: AIOptions | undefined,
     buildEndpoint: () => string,
-    buildBody: (prompt: string, options?: AIOptions) => Record<string, unknown>
+    buildBody: (prompt: string, options?: AIOptions) => object
   ): Promise<string> {
     if (!this.validateConfig()) {
       throw new Error(`${this.getProviderName()} provider not properly configured`);
