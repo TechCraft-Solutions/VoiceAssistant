@@ -49,6 +49,7 @@ export class CharacterView implements OnInit, OnDestroy {
   private idleAction: unknown;
   private currentEmotion = "idle";
   private onWindowResizeBind: () => void;
+  private animationFrameId: number | null = null;
   private logger = inject(LoggingService);
 
   private emotionAnimations: { [key: string]: string } = {
@@ -147,7 +148,7 @@ export class CharacterView implements OnInit, OnDestroy {
   private clock = new THREE.Clock();
 
   private animate(): void {
-    requestAnimationFrame(() => this.animate());
+    this.animationFrameId = requestAnimationFrame(() => this.animate());
 
     if (this.mixer) {
       (this.mixer as { update: (delta: number) => void }).update(this.clock.getDelta());
@@ -235,6 +236,10 @@ export class CharacterView implements OnInit, OnDestroy {
   }
 
   private cleanup(): void {
+    if (this.animationFrameId !== null) {
+      cancelAnimationFrame(this.animationFrameId);
+      this.animationFrameId = null;
+    }
     this.threeSetup.dispose();
     window.removeEventListener("resize", this.onWindowResizeBind, false);
   }

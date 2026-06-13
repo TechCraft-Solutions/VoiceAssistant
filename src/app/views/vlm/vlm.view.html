@@ -1,9 +1,8 @@
-<div class="min-h-screen bg-bg p-4 pb-27!">
-  <!-- Page Header -->
-  <div class="card page-header mb-6">
+<div class="min-h-screen p-4 pb-27">
+  <div class="flex items-center justify-between mb-6">
     <div>
-      <h1 class="page-header-title">Vision Language Model</h1>
-      <p class="page-header-description">Analyze images and screen captures with AI</p>
+      <h1 class="text-2xl font-bold text-text">Vision Language Model</h1>
+      <p class="text-sm text-text-muted">Analyze images and screen captures with AI</p>
     </div>
     <div class="flex items-center gap-4">
       @if (isListening) {
@@ -12,15 +11,13 @@
           <span class="text-sm font-medium">Active</span>
         </div>
       }
-      <mat-icon fontIcon="image_search" class="page-header-icon text-3xl" />
+      <mat-icon fontIcon="image_search" class="text-3xl text-primary" />
     </div>
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <!-- Left Column -->
     <div class="space-y-6">
-      <!-- Capture Mode -->
-      <div class="card p-6">
+      <div class="bg-surface border border-border rounded-xl p-6">
         <h2 class="text-lg font-semibold text-text mb-4 flex items-center">
           <mat-icon fontIcon="camera" class="text-primary mr-2" />
           Capture Mode
@@ -28,9 +25,9 @@
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div
             (click)="selectCaptureMode('screen')"
-            class="card rounded-xl border-2 p-4 cursor-pointer transition-all"
+            class="rounded-xl border-2 p-4 cursor-pointer transition-all"
             [class.border-primary]="selectedCaptureMode === 'screen'"
-            [class.bg-primary-10]="selectedCaptureMode === 'screen'"
+            [class.bg-primary/10]="selectedCaptureMode === 'screen'"
             [class.border-border]="selectedCaptureMode !== 'screen'"
             [class.bg-surface-elevated]="selectedCaptureMode !== 'screen'"
           >
@@ -43,9 +40,9 @@
 
           <div
             (click)="selectCaptureMode('window')"
-            class="card rounded-xl border-2 p-4 cursor-pointer transition-all"
+            class="rounded-xl border-2 p-4 cursor-pointer transition-all"
             [class.border-primary]="selectedCaptureMode === 'window'"
-            [class.bg-primary-10]="selectedCaptureMode === 'window'"
+            [class.bg-primary/10]="selectedCaptureMode === 'window'"
             [class.border-border]="selectedCaptureMode !== 'window'"
             [class.bg-surface-elevated]="selectedCaptureMode !== 'window'"
             [class.opacity-50]="windows.length === 0"
@@ -68,20 +65,18 @@
                 icon="refresh"
                 [loading]="isProcessing"
                 (click)="loadWindows()"
+                >Refresh</app-button
               >
-                Refresh
-              </app-button>
             </div>
             @if (windows.length > 0) {
               <div class="space-y-2 max-h-64 overflow-y-auto">
                 @for (window of windows; track window.id) {
                   <div
                     (click)="selectWindow(window.id)"
-                    class="card rounded-lg border p-3 cursor-pointer transition-all"
+                    class="bg-surface-elevated border rounded-lg p-3 cursor-pointer transition-all"
                     [class.border-primary]="selectedWindowId === window.id"
-                    [class.bg-primary-10]="selectedWindowId === window.id"
+                    [class.bg-primary/10]="selectedWindowId === window.id"
                     [class.border-border]="selectedWindowId !== window.id"
-                    [class.bg-surface-elevated]="selectedWindowId !== window.id"
                   >
                     <div class="flex items-center">
                       <mat-icon fontIcon="web" class="text-text-muted mr-3" />
@@ -107,8 +102,7 @@
         }
       </div>
 
-      <!-- Controls -->
-      <div class="card p-6">
+      <div class="bg-surface border border-border rounded-xl p-6">
         <h2 class="text-lg font-semibold text-text mb-4 flex items-center">
           <mat-icon fontIcon="settings" class="text-accent mr-2" />
           Controls
@@ -120,21 +114,19 @@
             [disabled]="isProcessing || isListening"
             (click)="startVlmMode()"
             class="flex-1"
+            >Start VLM Mode</app-button
           >
-            Start VLM Mode
-          </app-button>
           <app-button
             variant="danger"
             icon="stop"
             [disabled]="!isListening || isProcessing"
             (click)="stopVlmMode()"
             class="flex-1"
+            >Stop VLM Mode</app-button
           >
-            Stop VLM Mode
-          </app-button>
         </div>
         @if (isListening) {
-          <div class="mt-4 p-3 bg-success-10 border border-success-20 rounded-xl">
+          <div class="mt-4 p-3 bg-success/10 border border-success/20 rounded-xl">
             <div class="flex items-center justify-center text-success gap-2">
               <mat-icon fontIcon="mic" />
               <span class="font-medium">Listening for "{{ wake_word }}"</span>
@@ -144,10 +136,8 @@
       </div>
     </div>
 
-    <!-- Right Column -->
     <div class="space-y-6">
-      <!-- Screenshot Preview -->
-      <div class="card p-6">
+      <div class="bg-surface border border-border rounded-xl p-6">
         <h2 class="text-lg font-semibold text-text mb-4 flex items-center">
           <mat-icon fontIcon="image" class="text-accent mr-2" />
           Captured Screenshot
@@ -176,9 +166,8 @@
         }
       </div>
 
-      <!-- VLM Response -->
       @if (vlmResponse) {
-        <div class="card p-6">
+        <div class="bg-surface border border-border rounded-xl p-6">
           <h2 class="text-lg font-semibold text-text mb-4 flex items-center">
             <mat-icon fontIcon="smart_toy" class="text-accent mr-2" />
             VLM Response
@@ -193,9 +182,8 @@
     </div>
   </div>
 
-  <!-- Active Listening Banner -->
   @if (isListening) {
-    <div class="card p-6 mt-6 bg-primary-10 border-primary-20 animate-pulse">
+    <div class="bg-surface border border-primary/20 rounded-xl p-6 mt-6 animate-pulse">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
           <mat-icon fontIcon="mic" class="text-success text-2xl" />
@@ -204,9 +192,7 @@
             <p class="text-text-muted">Listening for wake word: "{{ wake_word }}"</p>
           </div>
         </div>
-        <app-button variant="danger" icon="stop" (click)="stopVlmMode()">
-          Stop Listening
-        </app-button>
+        <app-button variant="danger" icon="stop" (click)="stopVlmMode()">Stop Listening</app-button>
       </div>
       <div class="flex items-center justify-center mt-4">
         <div class="flex items-center gap-3">

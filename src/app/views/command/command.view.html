@@ -1,9 +1,8 @@
-<div class="min-h-screen bg-bg p-4 pb-26">
-  <!-- Page Header -->
-  <div class="card page-header mb-6">
+<div class="min-h-screen p-4 pb-27">
+  <div class="flex items-center justify-between mb-6">
     <div>
-      <h1 class="page-header-title">Manage Commands</h1>
-      <p class="page-header-description">Create and organize voice commands</p>
+      <h1 class="text-2xl font-bold text-text">Manage Commands</h1>
+      <p class="text-sm text-text-muted">Create and organize voice commands</p>
     </div>
     <div class="flex items-center gap-3">
       <app-button
@@ -13,28 +12,28 @@
         (click)="refreshCommands()"
         title="Refresh commands"
       />
-      <app-button variant="primary" icon="add" (click)="openCommandModal()">
-        Add Command
-      </app-button>
+      <app-button variant="primary" icon="add" (click)="openCommandModal()">Add Command</app-button>
+      <mat-icon fontIcon="terminal" class="text-3xl text-primary" />
     </div>
   </div>
 
-  <!-- Search -->
-  <div class="card p-4 mb-6">
+  <div class="bg-surface border border-border rounded-xl p-4 mb-6">
     <div class="relative max-w-md mx-auto">
-      <mat-icon fontIcon="search" class="input-icon" />
+      <mat-icon
+        fontIcon="search"
+        class="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+      />
       <input
         type="text"
         placeholder="Search commands..."
-        (input)="searchCommands($event.target.value)"
-        class="input input-with-icon text-center"
+        (input)="searchCommands($any($event.target).value)"
+        class="w-full bg-surface border border-border rounded-xl pl-10 pr-4 py-3 text-text text-center placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
       />
     </div>
   </div>
 
-  <!-- Error Message -->
   @if (errorMessage) {
-    <div class="card p-4 mb-6 border-l-4 border-l-error">
+    <div class="bg-surface border border-l-4 border-l-error border-border rounded-xl p-4 mb-6">
       <div class="flex items-center">
         <mat-icon fontIcon="error" class="text-error mr-3" />
         <div class="flex-1">
@@ -52,12 +51,11 @@
     </div>
   }
 
-  <!-- Commands List -->
-  <div class="card p-6 mb-6">
+  <div class="bg-surface border border-border rounded-xl p-6 mb-6">
     <div class="flex items-center justify-between mb-6">
       <div class="flex items-center gap-3">
-        <div class="stats-icon stats-icon-primary">
-          <mat-icon fontIcon="list" class="text-xl" />
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-primary/10">
+          <mat-icon fontIcon="list" class="text-xl text-primary" />
         </div>
         <div>
           <h2 class="text-lg font-semibold text-text">Your Commands</h2>
@@ -116,52 +114,50 @@
         <mat-icon fontIcon="voice_chat" class="text-6xl text-text-subtle mb-4" />
         <h3 class="text-lg font-semibold text-text mb-2">No commands yet</h3>
         <p class="text-text-muted mb-6">Get started by adding your first voice command</p>
-        <app-button variant="primary" icon="add" (click)="openCommandModal()">
-          Create Your First Command
-        </app-button>
+        <app-button variant="primary" icon="add" (click)="openCommandModal()"
+          >Create Your First Command</app-button
+        >
       </div>
     }
   </div>
 
-  <!-- Stats Cards -->
   @if (commands.length > 0 && !isLoading) {
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="stats-card">
-        <div class="stats-icon stats-icon-primary">
-          <mat-icon fontIcon="mic" class="text-xl" />
+      <div class="bg-surface border border-border rounded-xl p-4 flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-primary/10">
+          <mat-icon fontIcon="mic" class="text-xl text-primary" />
         </div>
-        <div class="ml-4">
-          <p class="stats-label">Total Commands</p>
-          <p class="stats-value">{{ commands.length }}</p>
-        </div>
-      </div>
-
-      <div class="stats-card">
-        <div class="stats-icon stats-icon-secondary">
-          <mat-icon fontIcon="settings" class="text-xl" />
-        </div>
-        <div class="ml-4">
-          <p class="stats-label">Programmatic</p>
-          <p class="stats-value">{{ getProgrammaticCount() }}</p>
+        <div>
+          <p class="text-sm text-text-muted">Total Commands</p>
+          <p class="text-2xl font-bold text-text">{{ commands.length }}</p>
         </div>
       </div>
 
-      <div class="stats-card">
-        <div class="stats-icon bg-accent/10 text-accent">
-          <mat-icon fontIcon="text_fields" class="text-xl" />
+      <div class="bg-surface border border-border rounded-xl p-4 flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-secondary/10">
+          <mat-icon fontIcon="settings" class="text-xl text-secondary" />
         </div>
-        <div class="ml-4">
-          <p class="stats-label">Trigger Phrases</p>
-          <p class="stats-value">{{ getTotalTriggerPhrases() }}</p>
+        <div>
+          <p class="text-sm text-text-muted">Programmatic</p>
+          <p class="text-2xl font-bold text-text">{{ getProgrammaticCount() }}</p>
+        </div>
+      </div>
+
+      <div class="bg-surface border border-border rounded-xl p-4 flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-accent/10">
+          <mat-icon fontIcon="text_fields" class="text-xl text-accent" />
+        </div>
+        <div>
+          <p class="text-sm text-text-muted">Trigger Phrases</p>
+          <p class="text-2xl font-bold text-text">{{ getTotalTriggerPhrases() }}</p>
         </div>
       </div>
     </div>
   }
 
-  <!-- Selection Bar -->
   @if (selectedCommandIds.length > 0) {
     <div
-      class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 glass-strong rounded-xl p-4 flex items-center gap-4"
+      class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-white/20 rounded-xl p-4 flex items-center gap-4 shadow-lg"
     >
       <span class="text-sm text-text-muted">
         {{ selectedCommandIds.length }} command{{
@@ -174,9 +170,8 @@
         size="sm"
         icon="power_settings_new"
         (click)="toggleSelectedCommands()"
+        >{{ getToggleButtonText() }}</app-button
       >
-        {{ getToggleButtonText() }}
-      </app-button>
       <app-button
         variant="ghost"
         size="sm"

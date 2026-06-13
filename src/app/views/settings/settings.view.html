@@ -1,20 +1,18 @@
-<div class="min-h-screen bg-bg p-4 pb-27!">
-  <!-- Page Header -->
-  <div class="card page-header mb-6">
+<div class="min-h-screen p-4 pb-27">
+  <div class="flex items-center justify-between mb-6">
     <div>
-      <h1 class="page-header-title">Settings</h1>
-      <p class="page-header-description">Configure your voice assistant</p>
+      <h1 class="text-2xl font-bold text-text">Settings</h1>
+      <p class="text-sm text-text-muted">Configure your voice assistant</p>
     </div>
-    <mat-icon fontIcon="settings" class="page-header-icon text-3xl" />
+    <mat-icon fontIcon="settings" class="text-3xl text-primary" />
   </div>
 
-  <div class="flex flex-col gap-y-4">
-    <!-- Theme Toggle -->
-    <div class="card p-6">
+  <div class="flex flex-col gap-4">
+    <div class="bg-surface border border-border rounded-xl p-6">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="stats-icon stats-icon-primary">
-            <mat-icon fontIcon="brightness_medium" class="text-xl" />
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-primary/10">
+            <mat-icon fontIcon="brightness_medium" class="text-xl text-primary" />
           </div>
           <div>
             <h2 class="text-lg font-semibold text-text">Theme</h2>
@@ -25,12 +23,11 @@
       </div>
     </div>
 
-    <!-- Window Toggles -->
-    <div class="card p-6">
-      <div class="flex items-center justify-between mb-4">
+    <div class="bg-surface border border-border rounded-xl p-6">
+      <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="stats-icon stats-icon-secondary">
-            <mat-icon fontIcon="smart_toy" class="text-xl" />
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-secondary/10">
+            <mat-icon fontIcon="smart_toy" class="text-xl text-secondary" />
           </div>
           <h2 class="text-lg font-semibold text-text">3D Character Window</h2>
         </div>
@@ -38,11 +35,11 @@
       </div>
     </div>
 
-    <div class="card p-6">
-      <div class="flex items-center justify-between mb-4">
+    <div class="bg-surface border border-border rounded-xl p-6">
+      <div class="flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="stats-icon bg-error/10 text-error">
-            <mat-icon fontIcon="bug_report" class="text-xl" />
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center bg-error/10">
+            <mat-icon fontIcon="bug_report" class="text-xl text-error" />
           </div>
           <h2 class="text-lg font-semibold text-text">Debug Window</h2>
         </div>
@@ -50,8 +47,7 @@
       </div>
     </div>
 
-    <!-- API Keys Accordion -->
-    <div class="card p-2">
+    <div class="bg-surface border border-border rounded-xl p-2">
       <app-accordion [items]="apiKeysAccordionItems" (itemToggle)="onAccordionToggle($event)">
         <div class="p-4 space-y-4">
           <app-input
@@ -100,8 +96,7 @@
       </app-accordion>
     </div>
 
-    <!-- AI Text Generation Accordion -->
-    <div class="card p-2">
+    <div class="bg-surface border border-border rounded-xl p-2">
       <app-accordion [items]="aiAccordionItems" (itemToggle)="onAccordionToggle($event)">
         <div class="p-4">
           <app-tabs
@@ -179,8 +174,7 @@
       </app-accordion>
     </div>
 
-    <!-- Vision Language Model Accordion -->
-    <div class="card p-2">
+    <div class="bg-surface border border-border rounded-xl p-2">
       <app-accordion [items]="vlmAccordionItems" (itemToggle)="onAccordionToggle($event)">
         <div class="p-4">
           <app-tabs
@@ -213,8 +207,7 @@
       </app-accordion>
     </div>
 
-    <!-- Voice Recognition Accordion -->
-    <div class="card p-2">
+    <div class="bg-surface border border-border rounded-xl p-2">
       <app-accordion [items]="voiceAccordionItems" (itemToggle)="onAccordionToggle($event)">
         <div class="p-4 space-y-4">
           <app-tabs
@@ -257,20 +250,20 @@
                     (ngModelChange)="onModelPathChange()"
                     placeholder="/path/to/model"
                   />
-                  <div class="card-section">
+                  <div class="bg-surface-elevated border border-border rounded-xl p-4">
                     <h4 class="text-sm font-medium text-text mb-3">Vosk Model Status</h4>
                     <div class="space-y-2">
                       <div class="flex items-center justify-between">
                         <span class="text-sm text-text-muted">English Model:</span>
-                        <app-badge [variant]="getVoskStatusVariant(vosk_model_status.english)">
-                          {{ getVoskStatusText(vosk_model_status.english) }}
-                        </app-badge>
+                        <app-badge [variant]="getVoskStatusVariant(vosk_model_status.english)">{{
+                          getVoskStatusText(vosk_model_status.english)
+                        }}</app-badge>
                       </div>
                       <div class="flex items-center justify-between">
                         <span class="text-sm text-text-muted">Russian Model:</span>
-                        <app-badge [variant]="getVoskStatusVariant(vosk_model_status.russian)">
-                          {{ getVoskStatusText(vosk_model_status.russian) }}
-                        </app-badge>
+                        <app-badge [variant]="getVoskStatusVariant(vosk_model_status.russian)">{{
+                          getVoskStatusText(vosk_model_status.russian)
+                        }}</app-badge>
                       </div>
                     </div>
                     @if (vosk_model_download_progress > 0 && vosk_model_download_progress < 100) {
@@ -296,13 +289,12 @@
                           icon="download"
                           [loading]="vosk_model_status.english === 'downloading'"
                           (click)="downloadVoskModel('English', current_model_path)"
-                        >
-                          {{
+                          >{{
                             vosk_model_status.english === "downloading"
                               ? "Downloading..."
                               : "Download English Model"
-                          }}
-                        </app-button>
+                          }}</app-button
+                        >
                       }
                       @if (
                         selected_voice_language === "Russian" &&
@@ -313,13 +305,12 @@
                           icon="download"
                           [loading]="vosk_model_status.russian === 'downloading'"
                           (click)="downloadVoskModel('Russian', current_model_path)"
-                        >
-                          {{
+                          >{{
                             vosk_model_status.russian === "downloading"
                               ? "Downloading..."
                               : "Download Russian Model"
-                          }}
-                        </app-button>
+                          }}</app-button
+                        >
                       }
                     </div>
                   </div>
@@ -367,8 +358,7 @@
       </app-accordion>
     </div>
 
-    <!-- Text-to-Speech Accordion -->
-    <div class="card p-2">
+    <div class="bg-surface border border-border rounded-xl p-2">
       <app-accordion [items]="ttsAccordionItems" (itemToggle)="onAccordionToggle($event)">
         <div class="p-4">
           <app-tabs

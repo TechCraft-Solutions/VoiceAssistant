@@ -1,13 +1,12 @@
-<div class="min-h-screen bg-bg p-4 flex flex-col h-screen">
-  <!-- Page Header -->
-  <div class="card page-header mb-4">
+<div class="min-h-screen p-4 pb-27 flex flex-col">
+  <div class="flex items-center justify-between mb-4">
     <div class="flex items-center gap-4">
       @if (isMobile) {
-        <app-button variant="primary" (click)="onBack()"> Back </app-button>
+        <app-button variant="primary" (click)="onBack()">Back</app-button>
       }
       <div>
-        <h1 class="page-header-title">Debug Console</h1>
-        <p class="page-header-description">Application logs with operation tracking</p>
+        <h1 class="text-2xl font-bold text-text">Debug Console</h1>
+        <p class="text-sm text-text-muted">Application logs with operation tracking</p>
       </div>
     </div>
     <div class="flex items-center gap-4">
@@ -18,48 +17,67 @@
     </div>
   </div>
 
-  <!-- Tabs -->
-  <div class="tabs mb-4">
-    <button (click)="activeTab = 'all'" [class]="activeTab === 'all' ? 'tab tab-active' : 'tab'">
+  <div class="flex gap-1 p-1 bg-surface-elevated rounded-xl mb-4">
+    <button
+      (click)="activeTab = 'all'"
+      [class]="
+        activeTab === 'all'
+          ? 'flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white shadow-sm'
+          : 'flex-1 px-4 py-2 rounded-lg text-sm font-medium text-text-muted hover:text-text hover:bg-surface transition-all'
+      "
+    >
       All Logs
     </button>
     <button
       (click)="activeTab = 'problems'"
-      [class]="activeTab === 'problems' ? 'tab tab-active' : 'tab'"
-      class="relative"
+      [class]="
+        activeTab === 'problems'
+          ? 'flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white shadow-sm relative'
+          : 'flex-1 px-4 py-2 rounded-lg text-sm font-medium text-text-muted hover:text-text hover:bg-surface transition-all relative'
+      "
     >
       Problems
       @if (problemCount() > 0) {
         <span
           class="absolute -top-1 -right-1 bg-error text-white text-xs rounded-full w-5 h-5 flex items-center justify-center"
+          >{{ problemCount() > 99 ? "99+" : problemCount() }}</span
         >
-          {{ problemCount() > 99 ? "99+" : problemCount() }}
-        </span>
       }
     </button>
     <button
       (click)="activeTab = 'operations'"
-      [class]="activeTab === 'operations' ? 'tab tab-active' : 'tab'"
+      [class]="
+        activeTab === 'operations'
+          ? 'flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-primary text-white shadow-sm'
+          : 'flex-1 px-4 py-2 rounded-lg text-sm font-medium text-text-muted hover:text-text hover:bg-surface transition-all'
+      "
     >
       Operations
     </button>
   </div>
 
-  <!-- Controls -->
   <div class="flex flex-wrap items-center gap-3 mb-4">
-    <!-- Search -->
     <div class="flex-1 min-w-[200px]">
       <input
         type="text"
         [(ngModel)]="searchQuery"
         (input)="onSearchChange()"
         placeholder="Search logs..."
-        class="input"
+        class="w-full bg-surface border border-border rounded-xl px-4 py-3 text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
       />
     </div>
 
-    <!-- Category Filter -->
-    <select [(ngModel)]="categoryFilter" (change)="onFilterChange()" class="select w-auto">
+    <select
+      [(ngModel)]="categoryFilter"
+      (change)="onFilterChange()"
+      class="bg-surface border border-border rounded-xl px-4 py-3 text-text cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary pr-10 appearance-none"
+      style="
+        background-image: url(&quot;data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 fill=%22none%22 viewBox=%220 0 24 24%22 stroke=%22%2364748b%22><path stroke-linecap=%22round%22 stroke-linejoin=%22round%22 stroke-width=%222%22 d=%22M19 9l-7 7-7-7%22/></svg>&quot;);
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 1.25rem;
+      "
+    >
       <option value="all">All Categories</option>
       <option value="api">API</option>
       <option value="service">Service</option>
@@ -68,7 +86,6 @@
       <option value="rust">Rust</option>
     </select>
 
-    <!-- Level Filters -->
     <div class="flex items-center gap-2">
       <button
         (click)="toggleFilter('debug')"
@@ -116,19 +133,15 @@
       </button>
     </div>
 
-    <!-- Actions -->
     <div class="flex items-center gap-2">
-      <app-button variant="danger" size="sm" (click)="onClearLogs()"> Clear </app-button>
-      <app-button variant="secondary" size="sm" (click)="copyLogs()"> Copy </app-button>
-      <app-button variant="primary" size="sm" icon="share" (click)="shareLogs()">
-        Share
-      </app-button>
+      <app-button variant="danger" size="sm" (click)="onClearLogs()">Clear</app-button>
+      <app-button variant="secondary" size="sm" (click)="copyLogs()">Copy</app-button>
+      <app-button variant="primary" size="sm" icon="share" (click)="shareLogs()">Share</app-button>
     </div>
   </div>
 
-  <!-- Problems Summary -->
   @if (activeTab === "problems") {
-    <div class="card p-4 mb-4 border-l-4 border-l-error">
+    <div class="bg-surface border border-l-4 border-l-error border-border rounded-xl p-4 mb-4">
       <h3 class="font-semibold text-error mb-2">Problems Summary</h3>
       <div class="grid grid-cols-3 gap-4">
         <div class="text-center">
@@ -147,25 +160,30 @@
     </div>
   }
 
-  <!-- Log List -->
   <cdk-virtual-scroll-viewport
     itemSize="40"
     class="flex-1 overflow-y-auto p-2 font-mono text-sm bg-surface-elevated rounded-xl"
   >
     @for (log of filteredLogs; track trackByLogId($index, log)) {
       <div
-        class="log-entry flex items-start py-2 px-3 border-b border-border hover:bg-surface cursor-pointer"
+        class="flex items-start py-2 px-3 border-b border-border hover:bg-surface cursor-pointer"
         (click)="selectLog(log)"
       >
-        <span class="log-timestamp mr-3">{{ log.timestamp | date: "HH:mm:ss.SSS" }}</span>
-        <span class="log-level mr-3" [class]="getLevelClass(log.level)">
-          {{ log.level.toUpperCase() }}
-        </span>
-        <span class="log-category mr-3 text-text-subtle">[{{ log.category }}]</span>
-        <span class="log-context mr-3 text-primary">{{ log.context }}</span>
-        <span class="log-message flex-1 text-text">{{ log.message }}</span>
+        <span class="w-20 flex-shrink-0 text-xs text-text-muted font-mono">{{
+          log.timestamp | date: "HH:mm:ss.SSS"
+        }}</span>
+        <span
+          class="w-12 flex-shrink-0 text-xs font-bold text-center px-1 py-0.5 rounded mr-3"
+          [class]="getLevelClass(log.level)"
+          >{{ log.level.toUpperCase() }}</span
+        >
+        <span class="w-16 flex-shrink-0 text-xs text-text-subtle mr-3">[{{ log.category }}]</span>
+        <span class="w-20 flex-shrink-0 text-xs text-primary mr-3">{{ log.context }}</span>
+        <span class="flex-1 text-sm text-text">{{ log.message }}</span>
         @if (log.duration) {
-          <span class="log-timestamp mr-3 text-text-subtle">{{ log.duration }}ms</span>
+          <span class="w-16 flex-shrink-0 text-xs text-text-subtle text-right mr-3"
+            >{{ log.duration }}ms</span
+          >
         }
         @if (log.error) {
           <mat-icon fontIcon="error" class="text-error mr-2" title="Has error details" />
@@ -181,14 +199,13 @@
     }
   </cdk-virtual-scroll-viewport>
 
-  <!-- Log Detail Panel -->
   @if (selectedLog) {
     <div
       class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
       (click)="selectedLog = null"
     >
       <div
-        class="card w-full max-w-2xl max-h-[80vh] overflow-hidden m-4"
+        class="bg-surface border border-border rounded-xl w-full max-w-2xl max-h-[80vh] overflow-hidden m-4"
         (click)="$event.stopPropagation()"
       >
         <div class="p-4 border-b border-border flex items-center justify-between">
@@ -259,7 +276,7 @@
           }
         </div>
         <div class="p-4 border-t border-border flex justify-end">
-          <app-button variant="primary" (click)="copyLogDetails()"> Copy Details </app-button>
+          <app-button variant="primary" (click)="copyLogDetails()">Copy Details</app-button>
         </div>
       </div>
     </div>

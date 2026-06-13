@@ -13,6 +13,8 @@ import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
 import { ScrollingModule } from "@angular/cdk/scrolling";
 import { invoke } from "@tauri-apps/api/core";
+import { Subject, Subscription } from "rxjs";
+import { debounceTime, distinctUntilChanged } from "rxjs/operators";
 
 /* materials */
 import { MatIconModule } from "@angular/material/icon";
@@ -61,6 +63,8 @@ export class DebugView implements OnInit, OnDestroy {
 
   private settingsChangeListener: ((settings: any) => void) | null = null;
   private windowCloseHandler: (() => Promise<void>) | null = null;
+  private searchSubject = new Subject<string>();
+  private searchSubscription: Subscription | null = null;
 
   problemSummary = computed(() => this.logger.getProblemsSummary());
   problemCount = computed(() => this.problemSummary().total);
@@ -68,13 +72,25 @@ export class DebugView implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadLogsFromService();
     this.setupLogListener();
+    this.setupSearchSubscription();
     this.checkDeviceType().catch(() => {});
+  }
+
+  private setupSearchSubscription(): void {
+    this.searchSubscription = this.searchSubject
+      .pipe(debounceTime(300), distinctUntilChanged())
+      .subscribe(() => {
+        this.applyFilters();
+      });
   }
 
   ngOnDestroy(): void {
     this.cleanup();
     if (this.settingsChangeListener) {
       this.settingsService.removeSettingsChangeListener(this.settingsChangeListener);
+    }
+    if (this.searchSubscription) {
+      this.searchSubscription.unsubscribe();
     }
   }
 
@@ -101,7 +117,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   private addLogEntry(logEntry: LogEntry): void {
-    this.logs = [logEntry, ...this.logs].slice(0, 2000);
+    this.logs = [logEntry, ...this.logs].slice(0, MAX_LOG_ENTRIES);
     this.applyFilters();
   }
 
@@ -132,7 +148,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   onSearchChange(): void {
-    this.applyFilters();
+    this.searchSubject.next(this.searchQuery);
   }
 
   onFilterChange(): void {
