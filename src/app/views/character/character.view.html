@@ -1,22 +1,18 @@
-<div class="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col p-4">
+<div class="min-h-screen bg-bg flex flex-col p-4">
   @if (isMobile) {
     <div class="mb-4">
-      <button
-        (click)="onBack()"
-        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-      >
-        Back
-      </button>
+      <app-button variant="primary" (click)="onBack()"> Back </app-button>
     </div>
   }
 
   <div
     id="model-container"
-    class="flex-1 overflow-y-auto p-2 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center"
+    class="flex-1 overflow-y-auto p-2 bg-surface-elevated rounded-xl flex items-center justify-center"
   >
     @if (isLoading) {
-      <div id="loading" class="text-gray-800 dark:text-gray-200 text-center">
-        Loading 3D character...
+      <div class="text-text text-center">
+        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
+        <p>Loading 3D character...</p>
       </div>
     }
   </div>

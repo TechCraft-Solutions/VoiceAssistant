@@ -1,664 +1,410 @@
-<div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 pb-27!">
-  <div
-    class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-4 mb-6 flex items-center justify-between"
-  >
+<div class="min-h-screen bg-bg p-4 pb-27!">
+  <!-- Page Header -->
+  <div class="card page-header mb-6">
     <div>
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Settings</h1>
-      <p class="text-gray-600 dark:text-gray-400">Configure your voice assistant preferences</p>
+      <h1 class="page-header-title">Settings</h1>
+      <p class="page-header-description">Configure your voice assistant</p>
     </div>
-    <mat-icon fontIcon="settings" class="text-purple-500" />
+    <mat-icon fontIcon="settings" class="page-header-icon text-3xl" />
   </div>
 
-  <div class="flex flex-col gap-y-2">
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6"
-    >
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center space-x-3">
-          <mat-icon fontIcon="brightness_medium" class="text-yellow-500" />
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Theme</h2>
-        </div>
-        <mat-slide-toggle [checked]="currentTheme === 'dark'" (change)="toggleTheme()" />
-      </div>
-      <p class="text-sm text-gray-600 dark:text-gray-400">Toggle between light and dark themes</p>
-    </div>
-
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6"
-    >
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center space-x-3">
-          <mat-icon fontIcon="smart_toy" class="text-blue-500" />
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">3D Character Window</h2>
-        </div>
-        <mat-slide-toggle [(ngModel)]="character_window_enabled" (change)="onSettingChange()" />
-      </div>
-      <p class="text-sm text-gray-600 dark:text-gray-400">
-        Toggle to show or hide the 3D character window
-      </p>
-    </div>
-
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6"
-    >
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center space-x-3">
-          <mat-icon fontIcon="bug_report" class="text-red-500" />
-          <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Debug Window</h2>
-        </div>
-        <mat-slide-toggle [(ngModel)]="debug_window_enabled" (change)="onSettingChange()" />
-      </div>
-      <p class="text-sm text-gray-600 dark:text-gray-400">
-        Toggle the debug window to view application logs
-      </p>
-    </div>
-
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1"
-    >
-      <mat-accordion animationDuration="0ms">
-        <mat-expansion-panel class="bg-transparent!">
-          <mat-expansion-panel-header>
-            <mat-panel-title class="flex items-center space-x-3">
-              <mat-icon fontIcon="key" class="text-black! dark:text-white!" />
-              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">API Keys</h2>
-            </mat-panel-title>
-          </mat-expansion-panel-header>
-          <mat-panel-description class="text-xs text-gray-600! dark:text-gray-400!">
-            Manage your API keys for AI services
-          </mat-panel-description>
-
-          <div class="p-2 space-y-6">
-            <div class="space-y-4">
-              <app-api-key-input
-                label="OpenAI GPT API Key"
-                hint="Securely store your OpenAI GPT API key for text generation"
-                [(value)]="open_ai_api_key"
-                (valueChange)="onSettingChange()"
-              >
-              </app-api-key-input>
-            </div>
-
-            <div class="space-y-4">
-              <app-api-key-input
-                label="Google Gemini API Key"
-                hint="Securely store your Google Gemini API key for text generation and vision"
-                [(value)]="google_gemini_api_key"
-                (valueChange)="onSettingChange()"
-              >
-              </app-api-key-input>
-            </div>
-
-            <div class="space-y-4">
-              <app-api-key-input
-                label="Anthropic Claude API Key"
-                hint="Securely store your Anthropic Claude API key for text generation"
-                [(value)]="anthropic_api_key"
-                (valueChange)="onSettingChange()"
-              >
-              </app-api-key-input>
-            </div>
-
-            <div class="space-y-4">
-              <app-api-key-input
-                label="Grok API Key"
-                hint="Securely store your Grok API key for text generation"
-                [(value)]="grok_api_key"
-                (valueChange)="onSettingChange()"
-              >
-              </app-api-key-input>
-            </div>
-
-            <div class="space-y-4">
-              <app-api-key-input
-                label="Deepseek API Key"
-                hint="Securely store your Deepseek API key for text generation"
-                [(value)]="deepseek_api_key"
-                (valueChange)="onSettingChange()"
-              >
-              </app-api-key-input>
-            </div>
-
-            <div class="space-y-4">
-              <app-api-key-input
-                label="Qwen API Key"
-                hint="Securely store your Qwen API key for text generation"
-                [(value)]="qwen_api_key"
-                (valueChange)="onSettingChange()"
-              >
-              </app-api-key-input>
-            </div>
+  <div class="flex flex-col gap-y-4">
+    <!-- Theme Toggle -->
+    <div class="card p-6">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="stats-icon stats-icon-primary">
+            <mat-icon fontIcon="brightness_medium" class="text-xl" />
           </div>
-        </mat-expansion-panel>
-      </mat-accordion>
-    </div>
-
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1"
-    >
-      <mat-accordion animationDuration="0ms">
-        <mat-expansion-panel class="bg-transparent!">
-          <mat-expansion-panel-header>
-            <mat-panel-title class="flex items-center space-x-3">
-              <mat-icon fontIcon="smart_toy" class="text-black! dark:text-white!" />
-              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
-                AI Text Generation
-              </h2>
-            </mat-panel-title>
-          </mat-expansion-panel-header>
-          <mat-panel-description class="text-xs text-gray-600! dark:text-gray-400!">
-            Configure settings for different AI text generation services
-          </mat-panel-description>
-
-          <div class="p-2 space-y-6">
-            <mat-tab-group
-              animationDuration="0ms"
-              [(selectedIndex)]="selected_ai_index"
-              (selectedTabChange)="onAIChange()"
-              class="bg-gray-50 dark:bg-gray-800 rounded-lg"
-            >
-              <mat-tab label="OpenAI GPT">
-                <div class="p-4 space-y-4">
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    OpenAI GPT uses the API key from the API Keys section above
-                  </p>
-                </div>
-              </mat-tab>
-              <mat-tab label="Google Gemini">
-                <div class="p-4 space-y-4">
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Google Gemini uses the API key from the API Keys section above
-                  </p>
-                </div>
-              </mat-tab>
-              <mat-tab label="Anthropic Claude">
-                <div class="p-4 space-y-4">
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Anthropic Claude uses the API key from the API Keys section above
-                  </p>
-                </div>
-              </mat-tab>
-              <mat-tab label="Grok">
-                <div class="p-4 space-y-4">
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Grok uses the API key from the API Keys section above
-                  </p>
-                </div>
-              </mat-tab>
-              <mat-tab label="Deepseek">
-                <div class="p-4 space-y-4">
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Deepseek uses the API key from the API Keys section above
-                  </p>
-                </div>
-              </mat-tab>
-              <mat-tab label="Qwen">
-                <div class="p-4 space-y-4">
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Qwen uses the API key from the API Keys section above
-                  </p>
-                </div>
-              </mat-tab>
-              <mat-tab label="LM Studio">
-                <div class="p-4 space-y-4">
-                  <mat-form-field class="w-full">
-                    <mat-label>Server Address</mat-label>
-                    <input
-                      matInput
-                      [(ngModel)]="lm_studio_address"
-                      (ngModelChange)="onSettingChange()"
-                      placeholder="http://localhost:1234"
-                    />
-                    <mat-icon matSuffix fontIcon="dns" />
-                  </mat-form-field>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Enter your local LM Studio server address for text generation
-                  </p>
-                </div>
-              </mat-tab>
-              <mat-tab label="Ollama">
-                <div class="p-4 space-y-4">
-                  <mat-form-field class="w-full">
-                    <mat-label>Server Address</mat-label>
-                    <input
-                      matInput
-                      [(ngModel)]="ollama_address"
-                      (ngModelChange)="onSettingChange()"
-                      placeholder="http://localhost:11434"
-                    />
-                    <mat-icon matSuffix fontIcon="dns" />
-                  </mat-form-field>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Enter your local Ollama server address for text generation
-                  </p>
-
-                  <mat-form-field class="w-full">
-                    <mat-label>Model</mat-label>
-                    <mat-select
-                      [(ngModel)]="selected_ollama_model"
-                      (ngModelChange)="onSettingChange()"
-                      placeholder="Select a model"
-                    >
-                      @for (model of available_ollama_models; track $index) {
-                        <mat-option [value]="model">
-                          {{ model }}
-                        </mat-option>
-                      }
-                    </mat-select>
-                    <mat-icon matSuffix fontIcon="smart_toy" />
-                  </mat-form-field>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Select an available Ollama model
-                  </p>
-                </div>
-              </mat-tab>
-            </mat-tab-group>
+          <div>
+            <h2 class="text-lg font-semibold text-text">Theme</h2>
+            <p class="text-sm text-text-muted">Toggle between light and dark themes</p>
           </div>
-        </mat-expansion-panel>
-      </mat-accordion>
+        </div>
+        <app-toggle [checked]="currentTheme === 'dark'" (changed)="toggleTheme()" />
+      </div>
     </div>
 
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1"
-    >
-      <mat-accordion animationDuration="0ms">
-        <mat-expansion-panel class="bg-transparent!">
-          <mat-expansion-panel-header>
-            <mat-panel-title class="flex items-center space-x-3">
-              <mat-icon fontIcon="image_search" class="text-black! dark:text-white!" />
-              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
-                Vision Language Model
-              </h2>
-            </mat-panel-title>
-          </mat-expansion-panel-header>
-          <mat-panel-description class="text-xs text-gray-600! dark:text-gray-400!">
-            Configure settings for image-based AI processing
-          </mat-panel-description>
-
-          <div class="p-2 space-y-6">
-            <mat-tab-group
-              animationDuration="0ms"
-              [(selectedIndex)]="selected_vlm_index"
-              (selectedTabChange)="onVlmChange()"
-              class="bg-gray-50 dark:bg-gray-800 rounded-lg"
-            >
-              <mat-tab label="Google Gemini">
-                <div class="p-4 space-y-4">
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Google Gemini uses the API key from the API Keys section above
-                  </p>
-                </div>
-              </mat-tab>
-              <mat-tab label="LM Studio">
-                <div class="p-4 space-y-4">
-                  <mat-form-field class="w-full">
-                    <mat-label>Server Address</mat-label>
-                    <input
-                      matInput
-                      [(ngModel)]="vlm_lm_studio_address"
-                      (ngModelChange)="onSettingChange()"
-                      placeholder="http://localhost:1234"
-                    />
-                    <mat-icon matSuffix fontIcon="dns" />
-                  </mat-form-field>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Enter your local LM Studio server address for Vision Language Model processing
-                  </p>
-                </div>
-              </mat-tab>
-            </mat-tab-group>
+    <!-- Window Toggles -->
+    <div class="card p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="stats-icon stats-icon-secondary">
+            <mat-icon fontIcon="smart_toy" class="text-xl" />
           </div>
-        </mat-expansion-panel>
-      </mat-accordion>
+          <h2 class="text-lg font-semibold text-text">3D Character Window</h2>
+        </div>
+        <app-toggle [(ngModel)]="character_window_enabled" (changed)="onSettingChange()" />
+      </div>
     </div>
 
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1"
-    >
-      <mat-accordion animationDuration="0ms">
-        <mat-expansion-panel class="bg-transparent!">
-          <mat-expansion-panel-header>
-            <mat-panel-title class="flex items-center space-x-3">
-              <mat-icon fontIcon="mic" class="text-black! dark:text-white!" />
-              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Voice Recognition</h2>
-            </mat-panel-title>
-          </mat-expansion-panel-header>
-          <mat-panel-description class="text-xs text-gray-600! dark:text-gray-400!">
-            Configure settings for voice recognition
-          </mat-panel-description>
+    <div class="card p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="stats-icon bg-error/10 text-error">
+            <mat-icon fontIcon="bug_report" class="text-xl" />
+          </div>
+          <h2 class="text-lg font-semibold text-text">Debug Window</h2>
+        </div>
+        <app-toggle [(ngModel)]="debug_window_enabled" (changed)="onSettingChange()" />
+      </div>
+    </div>
 
-          <div class="p-2 space-y-6">
-            <mat-tab-group
-              animationDuration="0ms"
-              [(selectedIndex)]="selected_stt_index"
-              (selectedTabChange)="onSTTChange()"
-              class="bg-gray-50 dark:bg-gray-800 rounded-lg"
-            >
-              <mat-tab label="Google STT">
-                <div class="p-4 space-y-4">
-                  <mat-form-field class="w-full">
-                    <mat-label>Language</mat-label>
-                    <mat-select
-                      [(ngModel)]="selected_voice_language"
-                      (ngModelChange)="onVoiceLanguageChange()"
-                    >
-                      <mat-option value="English">English</mat-option>
-                      <mat-option value="Russian">Russian</mat-option>
-                    </mat-select>
-                    <mat-icon matSuffix fontIcon="language" />
-                  </mat-form-field>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Select the language for Google STT (requires API key from API Keys section
-                    above)
-                  </p>
+    <!-- API Keys Accordion -->
+    <div class="card p-2">
+      <app-accordion [items]="apiKeysAccordionItems" (itemToggle)="onAccordionToggle($event)">
+        <div class="p-4 space-y-4">
+          <app-input
+            label="OpenAI GPT API Key"
+            hint="Securely store your OpenAI GPT API key"
+            type="password"
+            [(ngModel)]="open_ai_api_key"
+            (ngModelChange)="onSettingChange()"
+          />
+          <app-input
+            label="Google Gemini API Key"
+            hint="For text generation and vision"
+            type="password"
+            [(ngModel)]="google_gemini_api_key"
+            (ngModelChange)="onSettingChange()"
+          />
+          <app-input
+            label="Anthropic Claude API Key"
+            hint="For text generation"
+            type="password"
+            [(ngModel)]="anthropic_api_key"
+            (ngModelChange)="onSettingChange()"
+          />
+          <app-input
+            label="Grok API Key"
+            hint="For text generation"
+            type="password"
+            [(ngModel)]="grok_api_key"
+            (ngModelChange)="onSettingChange()"
+          />
+          <app-input
+            label="Deepseek API Key"
+            hint="For text generation"
+            type="password"
+            [(ngModel)]="deepseek_api_key"
+            (ngModelChange)="onSettingChange()"
+          />
+          <app-input
+            label="Qwen API Key"
+            hint="For text generation"
+            type="password"
+            [(ngModel)]="qwen_api_key"
+            (ngModelChange)="onSettingChange()"
+          />
+        </div>
+      </app-accordion>
+    </div>
+
+    <!-- AI Text Generation Accordion -->
+    <div class="card p-2">
+      <app-accordion [items]="aiAccordionItems" (itemToggle)="onAccordionToggle($event)">
+        <div class="p-4">
+          <app-tabs
+            [tabs]="aiTabs"
+            [activeTab]="selectedAiTab"
+            (tabChange)="onAiTabChange($event)"
+          />
+          <div class="mt-4">
+            @switch (selectedAiTab) {
+              @case ("openai") {
+                <p class="text-sm text-text-muted">
+                  OpenAI GPT uses the API key from the API Keys section
+                </p>
+              }
+              @case ("gemini") {
+                <p class="text-sm text-text-muted">
+                  Google Gemini uses the API key from the API Keys section
+                </p>
+              }
+              @case ("anthropic") {
+                <p class="text-sm text-text-muted">
+                  Anthropic Claude uses the API key from the API Keys section
+                </p>
+              }
+              @case ("grok") {
+                <p class="text-sm text-text-muted">
+                  Grok uses the API key from the API Keys section
+                </p>
+              }
+              @case ("deepseek") {
+                <p class="text-sm text-text-muted">
+                  Deepseek uses the API key from the API Keys section
+                </p>
+              }
+              @case ("qwen") {
+                <p class="text-sm text-text-muted">
+                  Qwen uses the API key from the API Keys section
+                </p>
+              }
+              @case ("lmstudio") {
+                <div class="space-y-4">
+                  <app-input
+                    label="Server Address"
+                    hint="Enter your local LM Studio server address"
+                    icon="dns"
+                    [(ngModel)]="lm_studio_address"
+                    (ngModelChange)="onSettingChange()"
+                    placeholder="http://localhost:1234"
+                  />
                 </div>
-              </mat-tab>
-              <mat-tab label="Local STT">
-                <div class="p-4 space-y-4">
-                  <mat-form-field class="w-full">
-                    <mat-label>Language</mat-label>
-                    <mat-select
-                      [(ngModel)]="selected_voice_language"
-                      (ngModelChange)="onVoiceLanguageChange()"
-                    >
-                      <mat-option value="English">English</mat-option>
-                      <mat-option value="Russian">Russian</mat-option>
-                    </mat-select>
-                    <mat-icon matSuffix fontIcon="language" />
-                  </mat-form-field>
-                  <div class="flex gap-2 items-center">
-                    <mat-form-field class="flex-1">
-                      <mat-label>Select Model</mat-label>
-                      <mat-select
-                        [ngModel]="
-                          available_stt_models.length > 0
-                            ? current_model_path.split('/').pop() || ''
-                            : ''
-                        "
-                        (ngModelChange)="onSttModelSelect($event)"
-                      >
-                        @for (model of available_stt_models; track model) {
-                          <mat-option [value]="model">{{ model }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                  </div>
-                  <mat-form-field class="w-full">
-                    <mat-label>Model Path</mat-label>
-                    <input
-                      matInput
-                      [(ngModel)]="current_model_path"
-                      (ngModelChange)="onModelPathChange()"
-                      placeholder="/path/to/model"
-                    />
-                    <mat-icon
-                      matSuffix
-                      fontIcon="folder"
-                      class="cursor-pointer"
-                      (click)="$event.stopPropagation(); openFolderDialog()"
-                    />
-                  </mat-form-field>
+              }
+              @case ("ollama") {
+                <div class="space-y-4">
+                  <app-input
+                    label="Server Address"
+                    hint="Enter your local Ollama server address"
+                    icon="dns"
+                    [(ngModel)]="ollama_address"
+                    (ngModelChange)="onSettingChange()"
+                    placeholder="http://localhost:11434"
+                  />
+                  <app-select
+                    label="Model"
+                    hint="Select an available Ollama model"
+                    icon="smart_toy"
+                    [options]="ollamaModelOptions"
+                    [(ngModel)]="selected_ollama_model"
+                    (ngModelChange)="onSettingChange()"
+                  />
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </app-accordion>
+    </div>
 
-                  <div class="p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
-                    <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-2">
-                      Vosk Model Status
-                    </h4>
+    <!-- Vision Language Model Accordion -->
+    <div class="card p-2">
+      <app-accordion [items]="vlmAccordionItems" (itemToggle)="onAccordionToggle($event)">
+        <div class="p-4">
+          <app-tabs
+            [tabs]="vlmTabs"
+            [activeTab]="selectedVlmTab"
+            (tabChange)="onVlmTabChange($event)"
+          />
+          <div class="mt-4">
+            @switch (selectedVlmTab) {
+              @case ("gemini") {
+                <p class="text-sm text-text-muted">
+                  Google Gemini uses the API key from the API Keys section
+                </p>
+              }
+              @case ("lmstudio") {
+                <div class="space-y-4">
+                  <app-input
+                    label="Server Address"
+                    hint="Enter your local LM Studio server address"
+                    icon="dns"
+                    [(ngModel)]="vlm_lm_studio_address"
+                    (ngModelChange)="onSettingChange()"
+                    placeholder="http://localhost:1234"
+                  />
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </app-accordion>
+    </div>
+
+    <!-- Voice Recognition Accordion -->
+    <div class="card p-2">
+      <app-accordion [items]="voiceAccordionItems" (itemToggle)="onAccordionToggle($event)">
+        <div class="p-4 space-y-4">
+          <app-tabs
+            [tabs]="sttTabs"
+            [activeTab]="selectedSttTab"
+            (tabChange)="onSttTabChange($event)"
+          />
+          <div class="mt-4">
+            @switch (selectedSttTab) {
+              @case ("google") {
+                <app-select
+                  label="Language"
+                  hint="Select the language for Google STT"
+                  icon="language"
+                  [options]="languageOptions"
+                  [(ngModel)]="selected_voice_language"
+                  (ngModelChange)="onVoiceLanguageChange()"
+                />
+              }
+              @case ("local") {
+                <div class="space-y-4">
+                  <app-select
+                    label="Language"
+                    icon="language"
+                    [options]="languageOptions"
+                    [(ngModel)]="selected_voice_language"
+                    (ngModelChange)="onVoiceLanguageChange()"
+                  />
+                  <app-select
+                    label="Select Model"
+                    [options]="sttModelOptions"
+                    [(ngModel)]="currentSttModel"
+                    (ngModelChange)="onSttModelSelect($event)"
+                  />
+                  <app-input
+                    label="Model Path"
+                    hint="Path to Vosk model files"
+                    icon="folder"
+                    [(ngModel)]="current_model_path"
+                    (ngModelChange)="onModelPathChange()"
+                    placeholder="/path/to/model"
+                  />
+                  <div class="card-section">
+                    <h4 class="text-sm font-medium text-text mb-3">Vosk Model Status</h4>
                     <div class="space-y-2">
                       <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-600 dark:text-gray-300">English Model:</span>
-                        <span
-                          class="text-xs font-medium"
-                          [ngClass]="{
-                            'text-green-600': vosk_model_status.english === 'ready',
-                            'text-yellow-600': vosk_model_status.english === 'downloading',
-                            'text-red-600': vosk_model_status.english === 'error',
-                            'text-gray-500': vosk_model_status.english === 'not_found',
-                          }"
-                        >
-                          {{
-                            vosk_model_status.english === "ready"
-                              ? "Ready"
-                              : vosk_model_status.english === "downloading"
-                                ? "Downloading..."
-                                : vosk_model_status.english === "error"
-                                  ? "Error"
-                                  : "Not Found"
-                          }}
-                        </span>
+                        <span class="text-sm text-text-muted">English Model:</span>
+                        <app-badge [variant]="getVoskStatusVariant(vosk_model_status.english)">
+                          {{ getVoskStatusText(vosk_model_status.english) }}
+                        </app-badge>
                       </div>
                       <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-600 dark:text-gray-300">Russian Model:</span>
-                        <span
-                          class="text-xs font-medium"
-                          [ngClass]="{
-                            'text-green-600': vosk_model_status.russian === 'ready',
-                            'text-yellow-600': vosk_model_status.russian === 'downloading',
-                            'text-red-600': vosk_model_status.russian === 'error',
-                            'text-gray-500': vosk_model_status.russian === 'not_found',
-                          }"
-                        >
-                          {{
-                            vosk_model_status.russian === "ready"
-                              ? "Ready"
-                              : vosk_model_status.russian === "downloading"
-                                ? "Downloading..."
-                                : vosk_model_status.russian === "error"
-                                  ? "Error"
-                                  : "Not Found"
-                          }}
-                        </span>
+                        <span class="text-sm text-text-muted">Russian Model:</span>
+                        <app-badge [variant]="getVoskStatusVariant(vosk_model_status.russian)">
+                          {{ getVoskStatusText(vosk_model_status.russian) }}
+                        </app-badge>
                       </div>
                     </div>
-
                     @if (vosk_model_download_progress > 0 && vosk_model_download_progress < 100) {
                       <div class="mt-3">
-                        <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                        <div class="w-full bg-surface-elevated rounded-full h-2">
                           <div
-                            class="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                            class="bg-primary h-2 rounded-full transition-all duration-300"
                             [style.width.%]="vosk_model_download_progress"
                           ></div>
                         </div>
-                        <p class="text-xs text-gray-500 mt-1">
+                        <p class="text-xs text-text-muted mt-1">
                           Downloading... {{ vosk_model_download_progress }}%
                         </p>
                       </div>
                     }
-
                     <div class="flex gap-2 mt-3">
                       @if (
                         selected_voice_language === "English" &&
                         vosk_model_status.english !== "ready"
                       ) {
-                        <button
-                          mat-raised-button
-                          color="primary"
-                          class="w-full"
-                          [disabled]="vosk_model_status.english === 'downloading'"
+                        <app-button
+                          variant="primary"
+                          icon="download"
+                          [loading]="vosk_model_status.english === 'downloading'"
                           (click)="downloadVoskModel('English', current_model_path)"
                         >
-                          <mat-icon fontIcon="download"></mat-icon>
                           {{
                             vosk_model_status.english === "downloading"
                               ? "Downloading..."
                               : "Download English Model"
                           }}
-                        </button>
+                        </app-button>
                       }
                       @if (
                         selected_voice_language === "Russian" &&
                         vosk_model_status.russian !== "ready"
                       ) {
-                        <button
-                          mat-raised-button
-                          color="primary"
-                          class="w-full"
-                          [disabled]="vosk_model_status.russian === 'downloading'"
+                        <app-button
+                          variant="primary"
+                          icon="download"
+                          [loading]="vosk_model_status.russian === 'downloading'"
                           (click)="downloadVoskModel('Russian', current_model_path)"
                         >
-                          <mat-icon fontIcon="download"></mat-icon>
                           {{
                             vosk_model_status.russian === "downloading"
                               ? "Downloading..."
                               : "Download Russian Model"
                           }}
-                        </button>
+                        </app-button>
                       }
                     </div>
                   </div>
-
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Download Vosk model files from alphacephei.com. Models are ~50MB each.
-                  </p>
                 </div>
-              </mat-tab>
-              <mat-tab label="Tauri STT">
-                <div class="p-4 space-y-4">
-                  <mat-form-field class="w-full">
-                    <mat-label>Language</mat-label>
-                    <mat-select
-                      [(ngModel)]="selected_voice_language"
-                      (ngModelChange)="onVoiceLanguageChange()"
-                    >
-                      <mat-option value="English">English</mat-option>
-                      <mat-option value="Russian">Russian</mat-option>
-                    </mat-select>
-                    <mat-icon matSuffix fontIcon="language" />
-                  </mat-form-field>
-                  <mat-form-field class="w-full">
-                    <mat-label>Microphone Device</mat-label>
-                    <mat-select
-                      [(ngModel)]="tauri_stt_use_device"
-                      (ngModelChange)="onSettingChange()"
-                      placeholder="Default"
-                    >
-                      <mat-option value="">Default</mat-option>
-                      @for (device of available_tauri_stt_input_devices; track $index) {
-                        <mat-option [value]="device">
-                          {{ device }}
-                        </mat-option>
-                      }
-                    </mat-select>
-                    <mat-icon matSuffix fontIcon="mic" />
-                  </mat-form-field>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Specify a name or part of the name for the audio device you want to use. Leave
-                    empty for default. Useful for routing through EasyEffects or other virtual
-                    sinks.
-                  </p>
+              }
+              @case ("tauri") {
+                <div class="space-y-4">
+                  <app-select
+                    label="Language"
+                    icon="language"
+                    [options]="languageOptions"
+                    [(ngModel)]="selected_voice_language"
+                    (ngModelChange)="onVoiceLanguageChange()"
+                  />
+                  <app-select
+                    label="Microphone Device"
+                    hint="Leave empty for default"
+                    icon="mic"
+                    [options]="microphoneOptions"
+                    [(ngModel)]="tauri_stt_use_device"
+                    (ngModelChange)="onSettingChange()"
+                  />
                 </div>
-              </mat-tab>
-            </mat-tab-group>
-
-            <mat-form-field class="w-full">
-              <mat-label>Wake Word</mat-label>
-              <input
-                matInput
-                [(ngModel)]="wake_word"
-                (ngModelChange)="onSettingChange()"
-                placeholder="ella"
-              />
-              <mat-icon matSuffix fontIcon="voice_chat" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              The word or phrase to activate voice recognition. Say this to start listening for
-              commands.
-            </p>
-
-            <mat-form-field class="w-full">
-              <mat-label>Listening Timeout (seconds)</mat-label>
-              <input
-                matInput
-                [(ngModel)]="listening_timeout_seconds"
-                (ngModelChange)="onSettingChange()"
-                type="number"
-                min="1"
-                max="300"
-                placeholder="30"
-              />
-              <mat-icon matSuffix fontIcon="timer" />
-            </mat-form-field>
-            <p class="text-xs text-gray-500 dark:text-gray-400">
-              How long to listen for commands after wake word activation (1-300 seconds).
-            </p>
+              }
+            }
           </div>
-        </mat-expansion-panel>
-      </mat-accordion>
+          <app-input
+            label="Wake Word"
+            hint="The word to activate voice recognition"
+            icon="voice_chat"
+            [(ngModel)]="wake_word"
+            (ngModelChange)="onSettingChange()"
+            placeholder="ella"
+          />
+          <app-input
+            label="Listening Timeout (seconds)"
+            hint="How long to listen after wake word (1-300)"
+            icon="timer"
+            type="number"
+            [(ngModel)]="listening_timeout_seconds"
+            (ngModelChange)="onSettingChange()"
+            placeholder="30"
+          />
+        </div>
+      </app-accordion>
     </div>
 
-    <div
-      class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-1"
-    >
-      <mat-accordion animationDuration="0ms">
-        <mat-expansion-panel class="bg-transparent!">
-          <mat-expansion-panel-header>
-            <mat-panel-title class="flex items-center space-x-3">
-              <mat-icon fontIcon="volume_up" class="text-black! dark:text-white!" />
-              <h2 class="text-xl font-semibold text-gray-900 dark:text-white">
-                Text-to-Speech Providers
-              </h2>
-            </mat-panel-title>
-          </mat-expansion-panel-header>
-          <mat-panel-description class="text-xs text-gray-600! dark:text-gray-400!">
-            Configure settings for different TTS services
-          </mat-panel-description>
-
-          <div class="p-2 space-y-6">
-            <mat-tab-group
-              animationDuration="0ms"
-              [(selectedIndex)]="selected_tts_index"
-              (selectedTabChange)="onTTSChange()"
-              class="bg-gray-50 dark:bg-gray-800 rounded-lg"
-            >
-              <mat-tab label="Google TTS">
-                <div class="p-4 space-y-4">
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Google TTS uses the API key from the API Keys section above
-                  </p>
+    <!-- Text-to-Speech Accordion -->
+    <div class="card p-2">
+      <app-accordion [items]="ttsAccordionItems" (itemToggle)="onAccordionToggle($event)">
+        <div class="p-4">
+          <app-tabs
+            [tabs]="ttsTabs"
+            [activeTab]="selectedTtsTab"
+            (tabChange)="onTtsTabChange($event)"
+          />
+          <div class="mt-4">
+            @switch (selectedTtsTab) {
+              @case ("google") {
+                <p class="text-sm text-text-muted">
+                  Google TTS uses the API key from the API Keys section
+                </p>
+              }
+              @case ("local") {
+                <div class="space-y-4">
+                  <app-select
+                    label="Select Model"
+                    [options]="ttsModelOptions"
+                    [(ngModel)]="currentTtsModel"
+                    (ngModelChange)="onTtsModelSelect($event)"
+                  />
+                  <app-input
+                    label="Model File Path"
+                    hint="Path to Piper .onnx model file"
+                    icon="insert_drive_file"
+                    [(ngModel)]="local_tts_address"
+                    (ngModelChange)="onSettingChange()"
+                    placeholder="/path/to/model.onnx"
+                  />
                 </div>
-              </mat-tab>
-              <mat-tab label="Local TTS">
-                <div class="p-4 space-y-4">
-                  <div class="flex gap-2 items-center">
-                    <mat-form-field class="flex-1">
-                      <mat-label>Select Model</mat-label>
-                      <mat-select
-                        [ngModel]="
-                          available_tts_models.length > 0
-                            ? local_tts_address.split('/').pop() || ''
-                            : ''
-                        "
-                        (ngModelChange)="onTtsModelSelect($event)"
-                      >
-                        @for (model of available_tts_models; track model) {
-                          <mat-option [value]="model">{{ model }}</mat-option>
-                        }
-                      </mat-select>
-                    </mat-form-field>
-                  </div>
-                  <mat-form-field class="w-full">
-                    <mat-label>Model File Path</mat-label>
-                    <input
-                      matInput
-                      [(ngModel)]="local_tts_address"
-                      (ngModelChange)="onSettingChange()"
-                      placeholder="/path/to/model.onnx"
-                    />
-                    <mat-icon
-                      matSuffix
-                      fontIcon="insert_drive_file"
-                      class="cursor-pointer"
-                      (click)="$event.stopPropagation(); openTtsFileDialog()"
-                    />
-                  </mat-form-field>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">
-                    Enter the path to your local TTS model file (e.g., Piper .onnx model file)
-                  </p>
-                </div>
-              </mat-tab>
-            </mat-tab-group>
+              }
+            }
           </div>
-        </mat-expansion-panel>
-      </mat-accordion>
+        </div>
+      </app-accordion>
     </div>
   </div>
 </div>
