@@ -32,6 +32,7 @@
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
     "@tauri-apps/api": "^2.11.0",
+    "@tauri-apps/logger": "git+https://github.com/rusnakdima/tauri-apps-logger.git#main",
     "@tauri-apps/plugin-fs": "^2.5.1",
     "@tauri-apps/plugin-opener": "^2.5.4",
     "rxjs": "~7.8.2",

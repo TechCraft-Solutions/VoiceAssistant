@@ -3,11 +3,15 @@ pub mod constants;
 pub mod entities;
 pub mod errors;
 pub mod helpers;
+
 pub mod models;
 pub mod providers;
 pub mod routes;
 pub mod services;
 pub mod traits;
+
+/* logging */
+use tauri_logger::{init_file_logger, log_error, FileLogger};
 
 /* sys lib */
 use std::collections::HashSet;
@@ -100,6 +104,7 @@ pub struct AppState {
   pub debug_state: DebugState,
   pub search_service: Arc<TokioMutex<SearchService>>,
   pub logger: Logger,
+  pub file_logger: FileLogger,
   pub debug_window: Arc<TokioMutex<HashSet<String>>>,
   pub character_window: Arc<TokioMutex<HashSet<String>>>,
   pub app_handle: Arc<TokioMutex<AppHandle>>,
@@ -117,7 +122,7 @@ pub fn run() {
     std::env::set_var("PULSE_LATENCY_MSEC", "60");
     std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     std::env::set_var("WEBKIT_SKIA_ENABLE_CPU_RENDERING", "1");
-    std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    std::env::set_var("WEBKIT_DISABLE_COMPOSITING", "1");
     std::env::set_var("WEBKIT_FORCE_SANDBOX", "0");
   }
 
@@ -138,6 +143,11 @@ pub fn run() {
       let app_handle = app.handle().clone();
 
       let logger = Logger::new(app_handle.clone());
+
+      let file_logger = init_file_logger(&app_handle).map_err(|e| {
+        log_error!("Failed to initialize file logger: {}", e);
+        AppError::Unknown(format!("Failed to initialize file logger: {}", e))
+      })?;
 
       let app_data_dir = app
         .path()
@@ -327,6 +337,7 @@ pub fn run() {
         },
         search_service: search_service.clone(),
         logger,
+        file_logger,
         debug_window: debug_window.clone(),
         character_window: character_window.clone(),
         app_handle: Arc::new(TokioMutex::new(app_handle.clone())),

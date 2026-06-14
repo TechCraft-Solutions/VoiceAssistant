@@ -74,6 +74,7 @@ thiserror = "1.0"
 
 # Logging
 log = "0.4"
+tauri-logger = { git = "https://github.com/rusnakdima/tauri-logger.git", branch = "main", features = ["tauri"] }
 
 # TypeScript bindings
 ts-rs = "12.0.1"

@@ -5825,6 +5825,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "tauri-logger"
+version = "0.1.0"
+source = "git+https://github.com/rusnakdima/tauri-logger.git?branch=main#d37c9aa7b94872e6561befdb2088108ac401e2f8"
+dependencies = [
+ "chrono",
+ "log",
+ "parking_lot",
+ "serde",
+ "tauri",
+]
+
+[[package]]
 name = "tauri-macros"
 version = "2.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6772,6 +6784,7 @@ dependencies = [
  "serde_json",
  "tauri",
  "tauri-build",
+ "tauri-logger",
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-mcp-bridge",

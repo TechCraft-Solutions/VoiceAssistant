@@ -37,7 +37,7 @@ pub fn write_enhanced_log(
   Ok(())
 }
 
-#[tauri::command]
+//Removed duplicate command
 pub fn get_log_files(state: State<'_, AppState>) -> Result<Vec<String>, String> {
   let log_dir = state
     .logger
@@ -56,7 +56,7 @@ pub fn get_log_files(state: State<'_, AppState>) -> Result<Vec<String>, String> 
   Ok(files)
 }
 
-#[tauri::command]
+//Removed duplicate command
 pub fn read_log_file(path: String, lines: Option<usize>) -> Result<String, String> {
   let limit = lines.unwrap_or(1000);
   let content =
