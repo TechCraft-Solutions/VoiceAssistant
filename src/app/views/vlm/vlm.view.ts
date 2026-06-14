@@ -14,6 +14,7 @@ import { VlmService } from "@services/vlm/vlm.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 /* components */
 import { ButtonComponent } from "@components/ui/button/button.component";
@@ -36,7 +37,7 @@ export class VlmView implements OnInit, OnDestroy {
   selectedWindowId: number | null = null;
   lastScreenshot: string | null = null;
   captureTime: Date | null = null;
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   constructor(
     private vlmService: VlmService,
@@ -69,7 +70,7 @@ export class VlmView implements OnInit, OnDestroy {
         this.selectedWindowId = state.selectedWindowId || null;
         this.isListening = state.isListening || false;
       } catch (e) {
-        this.logger.error("Failed to load VLM state", "VlmView", { error: e });
+        this.logger.error("Failed to load VLM state", e, { context: "VlmView" });
       }
     }
   }
@@ -79,7 +80,7 @@ export class VlmView implements OnInit, OnDestroy {
       const settings = await this.settingsService.loadSettings();
       this.wake_word = settings.wake_word || "Ella";
     } catch (error) {
-      this.logger.error("Failed to load settings", "VlmView", { error });
+      this.logger.error("Failed to load settings", error, { context: "VlmView" });
     }
   }
 
@@ -94,7 +95,7 @@ export class VlmView implements OnInit, OnDestroy {
         this.vlmResponse = `Error loading windows: ${response.message}`;
       }
     } catch (error) {
-      this.logger.error("Failed to load windows", "VlmView", { error });
+      this.logger.error("Failed to load windows", error, { context: "VlmView" });
       this.vlmResponse = `Error loading windows: ${error}`;
     } finally {
       this.isProcessing = false;
@@ -112,7 +113,7 @@ export class VlmView implements OnInit, OnDestroy {
       this.isListening = true;
       this.vlmResponse = `VLM mode started. Say the wake word "${this.wake_word}" to begin.`;
     } catch (error) {
-      this.logger.error("Failed to start VLM mode", "VlmView", { error });
+      this.logger.error("Failed to start VLM mode", error, { context: "VlmView" });
       this.vlmResponse = `Error starting VLM mode: ${error}`;
     } finally {
       this.isProcessing = false;
@@ -127,7 +128,7 @@ export class VlmView implements OnInit, OnDestroy {
       this.isListening = false;
       this.vlmResponse = "VLM mode stopped.";
     } catch (error) {
-      this.logger.error("Failed to stop VLM mode", "VlmView", { error });
+      this.logger.error("Failed to stop VLM mode", error, { context: "VlmView" });
       this.vlmResponse = `Error stopping VLM mode: ${error}`;
     } finally {
       this.isProcessing = false;
@@ -160,7 +161,7 @@ export class VlmView implements OnInit, OnDestroy {
         await this.voiceService.stopVoiceRecognition();
         this.isListening = false;
       } catch (error) {
-        this.logger.error("Failed to stop VLM mode on component destruction", "VlmView", { error });
+        this.logger.error("Failed to stop VLM mode on component destruction", error, { context: "VlmView" });
       }
     }
   }

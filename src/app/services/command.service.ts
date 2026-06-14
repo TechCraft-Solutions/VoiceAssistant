@@ -6,7 +6,8 @@ import { invoke } from "@tauri-apps/api/core";
 
 /* services */
 import { UnifiedStorageService } from "./core/unified-storage.service";
-import { LoggingService } from "./logging.service";
+import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 export class CommandError extends Error {
   constructor(
@@ -23,7 +24,7 @@ export class CommandError extends Error {
 })
 export class CommandService {
   private isLoaded = false;
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   constructor(private unifiedStorage: UnifiedStorageService) {}
 
@@ -43,7 +44,7 @@ export class CommandService {
       await this.unifiedStorage.loadCommands();
       this.isLoaded = true;
     } catch (error) {
-      this.logger.error("Failed to load commands", "CommandService", { error });
+      this.logger.error("Failed to load commands", error, { context: "CommandService" });
       throw new CommandError(`Error loading commands: ${error}`, "LOAD_ERROR");
     }
   }
@@ -52,7 +53,7 @@ export class CommandService {
     try {
       await this.unifiedStorage.saveCommands(commands);
     } catch (error) {
-      this.logger.error("Error saving commands:", "CommandService", { error });
+      this.logger.error("Error saving commands:", error, { context: "CommandService" });
       throw new CommandError(`Error saving commands: ${error}`, "SAVE_ERROR");
     }
   }
@@ -140,7 +141,7 @@ export class CommandService {
     try {
       return await invoke<PlatformInfo>("get_current_platform");
     } catch (error) {
-      this.logger.error("Failed to get platform", "CommandService", { error });
+      this.logger.error("Failed to get platform", error, { context: "CommandService" });
       throw new CommandError(`Error getting platform: ${error}`, "PLATFORM_ERROR");
     }
   }
@@ -149,7 +150,7 @@ export class CommandService {
     try {
       return await invoke<CommandTemplateExtended[]>("get_command_templates");
     } catch (error) {
-      this.logger.error("Failed to get command templates", "CommandService", { error });
+      this.logger.error("Failed to get command templates", error, { context: "CommandService" });
       throw new CommandError(`Error getting command templates: ${error}`, "TEMPLATES_ERROR");
     }
   }

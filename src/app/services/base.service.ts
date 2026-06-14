@@ -1,10 +1,11 @@
 import { Injectable, inject } from "@angular/core";
 import { Response } from "@models/generated/response.model";
-import { LoggingService } from "./logging.service";
+import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({ providedIn: "root" })
 export abstract class BaseService {
-  protected logger = inject(LoggingService);
+  protected logger = getLoggingService();
 
   protected createErrorResponse<T>(message: string, defaultData: T): Response<T> {
     return {
@@ -17,8 +18,8 @@ export abstract class BaseService {
   protected handleError<T>(error: unknown, defaultData: T, context: string): Response<T> {
     this.logger.error(
       `${context}: ${error instanceof Error ? error.message : String(error)}`,
-      "BaseService",
-      error
+      error,
+      { context: "BaseService" }
     );
     return this.createErrorResponse<T>(
       `${context}: ${error instanceof Error ? error.message : String(error)}`,

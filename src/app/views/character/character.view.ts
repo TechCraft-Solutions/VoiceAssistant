@@ -15,6 +15,7 @@ import * as THREE from "three";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
 import { ThreeSetupService } from "./three-setup.service";
@@ -24,7 +25,7 @@ import { ButtonComponent } from "@components/ui/button/button.component";
 import { ModelLoaderService } from "./model-loader.service";
 
 /* utils */
-import { IDLE_TIMEOUT_MS } from "../../utils/constants";
+import { IDLE_TIMEOUT_MS } from "@shared/utils/constants";
 
 @Component({
   selector: "app-character",
@@ -50,7 +51,7 @@ export class CharacterView implements OnInit, OnDestroy {
   private currentEmotion = "idle";
   private onWindowResizeBind: () => void;
   private animationFrameId: number | null = null;
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   private tauriApi = inject(TauriApiService);
 
   private emotionAnimations: { [key: string]: string } = {
@@ -169,7 +170,7 @@ export class CharacterView implements OnInit, OnDestroy {
       try {
         await this.tauriApi.invoke("set_character_emotion", { emotion });
       } catch (error) {
-        this.logger.error("Failed to set character emotion via Tauri", "CharacterView", { error });
+        this.logger.error("Failed to set character emotion via Tauri", error, { context: "CharacterView" });
 
         this.setCharacterEmotionLocal(emotion);
       }
@@ -250,7 +251,7 @@ export class CharacterView implements OnInit, OnDestroy {
       const deviceType = await this.tauriApi.invoke("get_device_type");
       this.isMobile = deviceType === "mobile";
     } catch (error) {
-      this.logger.error("Failed to get device type", "CharacterView", { error });
+      this.logger.error("Failed to get device type", error, { context: "CharacterView" });
       this.isMobile = false;
     }
   }

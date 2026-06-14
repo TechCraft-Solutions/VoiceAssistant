@@ -21,7 +21,7 @@ export class SettingsService extends BaseService {
     private tauriApi: TauriApiService
   ) {
     super();
-    this.logger.debug("SettingsService: Initialized", "SettingsService");
+    this.logger.debug("SettingsService: Initialized", { context: "SettingsService" });
   }
 
   private windowStateListeners: Array<() => void> = [];
@@ -41,7 +41,7 @@ export class SettingsService extends BaseService {
       }
       return settings;
     } catch (error) {
-      this.logger.error("Error loading settings:", "SettingsService", error);
+      this.logger.error("Error loading settings:", error, { context: "SettingsService" });
       throw error;
     }
   }
@@ -51,7 +51,7 @@ export class SettingsService extends BaseService {
       await this.unifiedStorage.saveSettings(settings);
       return { status: "success", message: "Settings saved", data: undefined };
     } catch (error) {
-      this.logger.error("Error saving settings:", "SettingsService", error);
+      this.logger.error("Error saving settings:", error, { context: "SettingsService" });
       throw error;
     }
   }
@@ -61,7 +61,7 @@ export class SettingsService extends BaseService {
       const models: string[] = await this.tauriApi.invoke("get_ollama_available_models");
       return models;
     } catch (error) {
-      this.logger.error("Error fetching Ollama models:", "SettingsService", error);
+      this.logger.error("Error fetching Ollama models:", error, { context: "SettingsService" });
       throw error;
     }
   }
@@ -71,7 +71,7 @@ export class SettingsService extends BaseService {
       const devices: string[] = await this.tauriApi.invoke("get_input_devices");
       return devices;
     } catch (error) {
-      this.logger.error("Error fetching Tauri STT input devices:", "SettingsService", error);
+      this.logger.error("Error fetching Tauri STT input devices:", error, { context: "SettingsService" });
       throw error;
     }
   }
@@ -82,7 +82,7 @@ export class SettingsService extends BaseService {
         await this.tauriApi.invoke("get_vosk_model_status");
       return status;
     } catch (error) {
-      this.logger.error("Error fetching Vosk model status:", "SettingsService", error);
+      this.logger.error("Error fetching Vosk model status:", error, { context: "SettingsService" });
       throw error;
     }
   }
@@ -95,7 +95,7 @@ export class SettingsService extends BaseService {
     try {
       await this.tauriApi.invoke("download_vosk_model", { language, targetPath });
     } catch (error) {
-      this.logger.error("Error downloading Vosk model:", "SettingsService", error);
+      this.logger.error("Error downloading Vosk model:", error, { context: "SettingsService" });
       throw error;
     }
   }
@@ -108,7 +108,7 @@ export class SettingsService extends BaseService {
       });
       return isValid;
     } catch (error) {
-      this.logger.error("Error validating model path:", "SettingsService", error);
+      this.logger.error("Error validating model path:", error, { context: "SettingsService" });
       return false;
     }
   }
@@ -122,10 +122,10 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      this.logger.error("Error listing directory:", "SettingsService", response.message);
+      this.logger.error("Error listing directory:", response.message, { context: "SettingsService" });
       return [];
     } catch (error) {
-      this.logger.error("Error listing directory:", "SettingsService", error);
+      this.logger.error("Error listing directory:", error, { context: "SettingsService" });
       return [];
     }
   }
@@ -136,10 +136,10 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      this.logger.error("Error getting default STT path:", "SettingsService", response.message);
+      this.logger.error("Error getting default STT path:", response.message, { context: "SettingsService" });
       return "";
     } catch (error) {
-      this.logger.error("Error getting default STT path:", "SettingsService", error);
+      this.logger.error("Error getting default STT path:", error, { context: "SettingsService" });
       return "";
     }
   }
@@ -150,10 +150,10 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      this.logger.error("Error getting default TTS path:", "SettingsService", response.message);
+      this.logger.error("Error getting default TTS path:", response.message, { context: "SettingsService" });
       return "";
     } catch (error) {
-      this.logger.error("Error getting default TTS path:", "SettingsService", error);
+      this.logger.error("Error getting default TTS path:", error, { context: "SettingsService" });
       return "";
     }
   }
@@ -165,7 +165,7 @@ export class SettingsService extends BaseService {
       });
       return selected;
     } catch (error) {
-      this.logger.error("Error opening folder dialog:", "SettingsService", error);
+      this.logger.error("Error opening folder dialog:", error, { context: "SettingsService" });
       throw error;
     }
   }
@@ -177,7 +177,7 @@ export class SettingsService extends BaseService {
       });
       return selected;
     } catch (error) {
-      this.logger.error("Error opening file dialog:", "SettingsService", error);
+      this.logger.error("Error opening file dialog:", error, { context: "SettingsService" });
       throw error;
     }
   }

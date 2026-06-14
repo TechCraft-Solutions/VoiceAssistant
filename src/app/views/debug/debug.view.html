@@ -174,12 +174,12 @@
           [class]="getLevelClass(log.level)"
           >{{ log.level.toUpperCase() }}</span
         >
-        <span class="w-16 flex-shrink-0 text-xs text-text-subtle mr-3">[{{ log.category }}]</span>
+        <span class="w-16 flex-shrink-0 text-xs text-text-subtle mr-3">[{{ log.source }}]</span>
         <span class="w-20 flex-shrink-0 text-xs text-primary mr-3">{{ log.context }}</span>
         <span class="flex-1 text-sm text-text">{{ log.message }}</span>
-        @if (log.duration) {
+        @if (log.durationMs) {
           <span class="w-16 flex-shrink-0 text-xs text-text-subtle text-right mr-3"
-            >{{ log.duration }}ms</span
+            >{{ log.durationMs }}ms</span
           >
         }
         @if (log.error) {
@@ -225,7 +225,7 @@
             </div>
             <div>
               <span class="font-medium text-text-muted">Category:</span>
-              <span class="ml-2 text-text">{{ selectedLog.category }}</span>
+              <span class="ml-2 text-text">{{ selectedLog.source }}</span>
             </div>
             <div>
               <span class="font-medium text-text-muted">Context:</span>
@@ -237,10 +237,10 @@
                 selectedLog.timestamp | date: "yyyy-MM-dd HH:mm:ss.SSS"
               }}</span>
             </div>
-            @if (selectedLog.duration) {
+            @if (selectedLog.durationMs) {
               <div>
                 <span class="font-medium text-text-muted">Duration:</span>
-                <span class="ml-2 text-text">{{ selectedLog.duration }}ms</span>
+                <span class="ml-2 text-text">{{ selectedLog.durationMs }}ms</span>
               </div>
             }
           </div>

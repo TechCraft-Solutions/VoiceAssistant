@@ -19,6 +19,7 @@ import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { BackendSyncService } from "./backend-sync.service";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsStore, SettingsState } from "@stores/settings.store";
 
 import { SettingsFormState, createInitialFormState } from "./form-state";
@@ -53,7 +54,7 @@ export class SettingsView implements OnInit {
   private themeService = inject(ThemeService);
   private settingsService = inject(SettingsService);
   private cdr = inject(ChangeDetectorRef);
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   private backendSync = inject(BackendSyncService);
 
   currentTheme: "light" | "dark" = "light";
@@ -358,7 +359,7 @@ export class SettingsView implements OnInit {
         russian: status.russian as VoskModelStatus,
       };
     } catch (error) {
-      this.logger.error("Failed to load Vosk model status:", "Settings", error);
+      this.logger.error("Failed to load Vosk model status:", error, { context: "Settings" });
       this.formState.vosk_model_status = { english: "not_found", russian: "not_found" };
     }
   }
@@ -375,7 +376,7 @@ export class SettingsView implements OnInit {
       this.formState.vosk_model_status[langKey] = "ready";
       this.formState.vosk_model_download_progress = 0;
     } catch (error) {
-      this.logger.error("Failed to download Vosk model:", "Settings", error);
+      this.logger.error("Failed to download Vosk model:", error, { context: "Settings" });
       this.formState.vosk_model_status[langKey] = "error";
     }
   }
@@ -437,7 +438,7 @@ export class SettingsView implements OnInit {
       this.formState.available_tauri_stt_input_devices =
         await this.settingsService.getTauriSttInputDevices();
     } catch (error) {
-      this.logger.error("Failed to load Tauri STT input devices:", "Settings", error);
+      this.logger.error("Failed to load Tauri STT input devices:", error, { context: "Settings" });
       this.formState.available_tauri_stt_input_devices = [];
     }
   }
@@ -490,7 +491,7 @@ export class SettingsView implements OnInit {
       this.formState.available_ollama_models =
         await this.settingsService.getOllamaAvailableModels();
     } catch (error) {
-      this.logger.error("Failed to load Ollama models:", "Settings", error);
+      this.logger.error("Failed to load Ollama models:", error, { context: "Settings" });
       this.formState.available_ollama_models = [];
     }
   }
@@ -536,7 +537,7 @@ export class SettingsView implements OnInit {
         this.onModelPathChange();
       }
     } catch (error) {
-      this.logger.error("Error opening folder dialog:", "Settings", error);
+      this.logger.error("Error opening folder dialog:", error, { context: "Settings" });
     }
   }
 
@@ -551,7 +552,7 @@ export class SettingsView implements OnInit {
         await this.onSettingChange();
       }
     } catch (error) {
-      this.logger.error("Error opening TTS file dialog:", "Settings", error);
+      this.logger.error("Error opening TTS file dialog:", error, { context: "Settings" });
     }
   }
 
@@ -560,7 +561,7 @@ export class SettingsView implements OnInit {
       try {
         this.formState.default_stt_path = await this.settingsService.getDefaultSttModelPath();
       } catch (error) {
-        this.logger.error("Failed to load default STT model path:", "Settings", error);
+        this.logger.error("Failed to load default STT model path:", error, { context: "Settings" });
         this.formState.default_stt_path = "";
       }
     }
@@ -568,7 +569,7 @@ export class SettingsView implements OnInit {
       const models = await this.settingsService.listDirectory(this.formState.default_stt_path, "");
       this.formState.available_stt_models = models;
     } catch (error) {
-      this.logger.error("Failed to load available STT models:", "Settings", error);
+      this.logger.error("Failed to load available STT models:", error, { context: "Settings" });
       this.formState.available_stt_models = [];
     }
   }
@@ -578,7 +579,7 @@ export class SettingsView implements OnInit {
       try {
         this.formState.default_tts_path = await this.settingsService.getDefaultTtsModelPath();
       } catch (error) {
-        this.logger.error("Failed to load default TTS model path:", "Settings", error);
+        this.logger.error("Failed to load default TTS model path:", error, { context: "Settings" });
         this.formState.default_tts_path = "";
       }
     }
@@ -589,7 +590,7 @@ export class SettingsView implements OnInit {
       );
       this.formState.available_tts_models = models;
     } catch (error) {
-      this.logger.error("Failed to load available TTS models:", "Settings", error);
+      this.logger.error("Failed to load available TTS models:", error, { context: "Settings" });
       this.formState.available_tts_models = [];
     }
   }

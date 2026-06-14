@@ -1,4 +1,4 @@
-import { DEFAULT_NOTIFICATION_DURATION } from "../utils/constants";
+import { DEFAULT_NOTIFICATION_DURATION } from "@shared/utils/constants";
 
 export interface Notification {
   id: string;

@@ -13,6 +13,7 @@ import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { ChatService } from "@services/chat.service";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 /* components */
 import { BottomNavComponent } from "@components/bottom-nav/bottom-nav.component";
@@ -26,7 +27,7 @@ import { ChatComponent } from "@components/chat/chat.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   showNotifications = true;
   showDebugButton = false;
@@ -63,7 +64,7 @@ export class App implements OnInit, OnDestroy {
     private router: Router,
     private chatService: ChatService
   ) {
-    this.logger.debug("App: Initialized", "App");
+    this.logger.debug("App: Initialized", { context: "App" });
   }
 
   async ngOnInit() {
@@ -96,9 +97,9 @@ export class App implements OnInit, OnDestroy {
           this.isOnSubPage = event.url === "/debug" || event.url === "/character";
         });
 
-      this.logger.info("App initialization completed", "App");
+      this.logger.info("App initialization completed", { context: "App" });
     } catch (error) {
-      this.logger.error("Failed to load settings for theme initialization:", "App", { error });
+      this.logger.error("Failed to load settings for theme initialization:", error, { context: "App" });
       this.themeService.initializeTheme("light");
     }
   }

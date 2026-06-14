@@ -8,6 +8,7 @@ import { MatIconModule } from "@angular/material/icon";
 
 /* services */
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 interface BottomNavItem {
   url: string;
@@ -23,7 +24,7 @@ interface BottomNavItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BottomNavComponent {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   bottomNavItems: BottomNavItem[] = [
     { url: "/home", icon: "home", label: "Home" },
@@ -33,6 +34,6 @@ export class BottomNavComponent {
   ];
 
   constructor() {
-    this.logger.debug("BottomNavComponent: Initialized", "BottomNavComponent");
+    this.logger.debug("BottomNavComponent: Initialized", { context: "BottomNavComponent" });
   }
 }

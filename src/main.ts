@@ -11,11 +11,11 @@ bootstrapApplication(App, appConfig).catch((err) => {
   const error = err instanceof Error ? err : new Error(String(err));
   const loggingService = (
     window as unknown as {
-      loggingService?: import("./app/services/logging.service").LoggingService;
+      loggingService?: import("./app/shared/services/logging.service").LoggingService;
     }
   ).loggingService;
   if (loggingService) {
-    loggingService.logError(error, "App bootstrap");
+    loggingService.error("App bootstrap failed", error, { source: "App" });
   } else {
     console.error(err);
   }

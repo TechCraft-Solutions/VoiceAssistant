@@ -10,6 +10,7 @@ import { MatIconModule } from "@angular/material/icon";
 /* services */
 import { ChatService } from "@services/chat.service";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 /* models */
 import { UnifiedStorageService, ChatMessage } from "@services/core/unified-storage.service";
@@ -22,7 +23,7 @@ import { UnifiedStorageService, ChatMessage } from "@services/core/unified-stora
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatComponent {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   @ViewChild(CdkVirtualScrollViewport) viewport: CdkVirtualScrollViewport | null = null;
 
   messages: ChatMessage[] = [];
@@ -33,7 +34,7 @@ export class ChatComponent {
     private chatService: ChatService,
     private unifiedStorage: UnifiedStorageService
   ) {
-    this.logger.debug("ChatComponent: Initialized", "ChatComponent");
+    this.logger.debug("ChatComponent: Initialized", { context: "ChatComponent" });
     effect(() => {
       const newMessages = this.unifiedStorage.chatMessages();
       const prevLength = this.messages.length;
@@ -56,7 +57,7 @@ export class ChatComponent {
   }
 
   clearChat() {
-    this.logger.debug("ChatComponent: Clearing chat", "ChatComponent");
+    this.logger.debug("ChatComponent: Clearing chat", { context: "ChatComponent" });
     this.chatService.clearMessages();
   }
 

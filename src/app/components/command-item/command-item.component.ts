@@ -17,6 +17,7 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 /* models */
 import { Command, Language } from "@models/command.model";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 @Component({
   selector: "app-command-item",
@@ -26,7 +27,7 @@ import { LoggingService } from "@services/logging.service";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandItemComponent {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   @Input() command: Command = {
     id: "",
@@ -45,7 +46,7 @@ export class CommandItemComponent {
   @Output() toggleEnabled = new EventEmitter<{ id: string; enabled: boolean }>();
 
   constructor() {
-    this.logger.debug("CommandItemComponent: Initialized", "CommandItemComponent");
+    this.logger.debug("CommandItemComponent: Initialized", { context: "CommandItemComponent" });
   }
 
   getPhrase(): string {

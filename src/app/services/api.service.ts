@@ -6,21 +6,22 @@ import { CommandStore } from "@stores/command.store";
 import { Command } from "@models/command.model";
 import { SettingsModel } from "@models/generated/settings.model";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsResponse, CommandsResponse } from "@models/api.models";
 
 @Injectable({ providedIn: "root" })
 export class ApiService {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   private settingsStore = inject(SettingsStore);
   private commandStore = inject(CommandStore);
 
   async invokeCommand<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-    this.logger.debug(`API: Invoking ${cmd}`, "ApiService", args);
+    this.logger.debug(`API: Invoking ${cmd}`, { context: "ApiService", args });
     try {
       const result = await invoke<T>(cmd, args);
       return result;
     } catch (error) {
-      this.logger.error(`API: ${cmd} failed`, "ApiService", { error });
+      this.logger.error(`API: ${cmd} failed`, error, { context: "ApiService" });
       throw error;
     }
   }

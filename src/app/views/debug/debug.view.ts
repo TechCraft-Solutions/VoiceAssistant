@@ -24,18 +24,19 @@ import { MatIconModule } from "@angular/material/icon";
 import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
-import { LoggingService, LogEntry, LogLevel, LogCategory } from "@services/logging.service";
+import { LoggingService, LogEntry, LogLevel } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* utils */
-import { MAX_LOG_ENTRIES } from "../../utils/constants";
+import { MAX_LOG_ENTRIES } from "@shared/utils/constants";
 import { SettingsService } from "@services/settings.service";
 import { LogFilterService } from "@services/log-filter.service";
 
 /* components */
 import { ButtonComponent } from "@components/ui/button/button.component";
 import { ThemeChangeEvent } from "@models/settings.model";
-import { SettingsModel } from "@models/generated/settings.model";
+import { SettingsModel } from "@shared/models/settings.model";
 import { Event } from "@tauri-apps/api/event";
 
 @Component({
@@ -52,7 +53,7 @@ export class DebugView implements OnInit, OnDestroy {
   private themeService = inject(ThemeService);
   private settingsService = inject(SettingsService);
   private logFilterService = inject(LogFilterService);
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   private tauriApi = inject(TauriApiService);
   private destroyRef = inject(DestroyRef);
 
@@ -98,7 +99,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   private loadLogsFromService(): void {
-    this.logs = this.logger.logs();
+    this.logs = this.logger.logs;
     this.applyFilters();
   }
 
@@ -116,10 +117,10 @@ export class DebugView implements OnInit, OnDestroy {
       const logEntry: LogEntry = {
         id: Math.random().toString(36).substring(2, 15),
         level: (payload.level as LogLevel) || "info",
-        category: (payload.category as LogCategory) || "system",
+        source: (payload.category as string) || "system",
         message: payload.message || "",
-        context: payload.context || "Rust",
-        timestamp: new Date(payload.timestamp || Date.now()),
+        context: typeof payload.context === 'string' ? { source: payload.context } : (payload.context || { source: "Rust" }),
+        timestamp: new Date(payload.timestamp || Date.now()).toISOString(),
         operationId: payload.operationId,
         data: payload.data,
       };
@@ -141,7 +142,7 @@ export class DebugView implements OnInit, OnDestroy {
     }
 
     if (this.categoryFilter !== "all") {
-      result = result.filter((l) => l.category === this.categoryFilter);
+      result = result.filter((l) => l.source === this.categoryFilter);
     }
 
     result = result.filter((l) => this.isLogVisible(l.level));
@@ -151,8 +152,8 @@ export class DebugView implements OnInit, OnDestroy {
       result = result.filter(
         (l) =>
           l.message.toLowerCase().includes(query) ||
-          l.context.toLowerCase().includes(query) ||
-          l.category.toLowerCase().includes(query)
+          JSON.stringify(l.context).toLowerCase().includes(query) ||
+          (l.source && l.source.toLowerCase().includes(query))
       );
     }
 
@@ -200,7 +201,7 @@ export class DebugView implements OnInit, OnDestroy {
     const logText = this.filteredLogs
       .map(
         (log) =>
-          `[${log.timestamp.toISOString()}] [${log.level.toUpperCase()}] [${log.category}] [${log.context}] ${log.message}${log.data ? " | " + JSON.stringify(log.data) : ""}`
+          `[${log.timestamp}] [${log.level.toUpperCase()}] [${log.source}] [${JSON.stringify(log.context)}] ${log.message}${log.data ? " | " + JSON.stringify(log.data) : ""}`
       )
       .join("\n");
 
@@ -215,7 +216,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   copyLogMessage(log: LogEntry): void {
-    const text = `[${log.timestamp.toISOString()}] [${log.level.toUpperCase()}] [${log.context}] ${log.message}`;
+    const text = `[${log.timestamp}] [${log.level.toUpperCase()}] [${JSON.stringify(log.context)}] ${log.message}`;
     navigator.clipboard
       .writeText(text)
       .then(() => {
@@ -233,16 +234,15 @@ export class DebugView implements OnInit, OnDestroy {
 
     const details = {
       id: this.selectedLog.id,
-      timestamp: this.selectedLog.timestamp.toISOString(),
+      timestamp: this.selectedLog.timestamp,
       level: this.selectedLog.level,
-      category: this.selectedLog.category,
+      source: this.selectedLog.source,
       context: this.selectedLog.context,
       message: this.selectedLog.message,
-      duration: this.selectedLog.duration,
+      durationMs: this.selectedLog.durationMs,
       operationId: this.selectedLog.operationId,
       data: this.selectedLog.data,
       error: this.selectedLog.error,
-      stackTrace: this.selectedLog.stackTrace,
     };
 
     navigator.clipboard

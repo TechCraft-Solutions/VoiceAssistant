@@ -1,25 +1,26 @@
 import { Injectable, signal, inject } from "@angular/core";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({
   providedIn: "root",
 })
 export class ThemeService {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   private readonly _currentTheme = signal<"light" | "dark">("light");
 
   constructor() {
-    this.logger.debug("ThemeService: Initialized", "ThemeService");
+    this.logger.debug("ThemeService: Initialized", { context: "ThemeService" });
   }
 
   initializeTheme(theme: "light" | "dark") {
-    this.logger.debug("Initializing theme", "ThemeService", { theme });
+    this.logger.debug("Initializing theme", { context: "ThemeService", theme });
     this._currentTheme.set(theme);
     this.applyThemeToDOM(theme);
   }
 
   setTheme(theme: "light" | "dark") {
-    this.logger.debug("Setting theme", "ThemeService", { theme });
+    this.logger.debug("Setting theme", { context: "ThemeService", theme });
     this._currentTheme.set(theme);
     this.applyThemeToDOM(theme);
   }

@@ -1,5 +1,5 @@
-import { Language } from "./generated/voice_config.model";
-import { Command, CommandType, TriggerPhrase } from "./generated/command.model";
+import { Language } from "@shared/models/voice_config.model";
+import { Command, CommandType, TriggerPhrase } from "@shared/models/command.model";
 
 export type { Language };
 

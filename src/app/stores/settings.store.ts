@@ -1,6 +1,7 @@
 import { Injectable, signal, computed, inject } from "@angular/core";
 import { SettingsModel, SettingsLocalModel } from "@models/generated/settings.model";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
 
@@ -37,7 +38,7 @@ const DEFAULT_SETTINGS: SettingsState = {
 
 @Injectable({ providedIn: "root" })
 export class SettingsStore {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   private settingsService = inject(SettingsService);
   private themeService = inject(ThemeService);
 
@@ -98,7 +99,7 @@ export class SettingsStore {
       this.themeService.initializeTheme(settings.current_theme as "light" | "dark");
       this._loaded.set(true);
     } catch (error) {
-      this.logger.error("Failed to load settings:", "SettingsStore", error);
+      this.logger.error("Failed to load settings:", error, { context: "SettingsStore" });
     } finally {
       this._loading.set(false);
     }
@@ -108,7 +109,7 @@ export class SettingsStore {
     try {
       await this.settingsService.saveSettings(this._state() as SettingsModel);
     } catch (error) {
-      this.logger.error("Failed to save settings:", "SettingsStore", error);
+      this.logger.error("Failed to save settings:", error, { context: "SettingsStore" });
     }
   }
 

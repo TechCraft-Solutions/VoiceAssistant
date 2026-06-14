@@ -2,23 +2,24 @@ import { inject } from "@angular/core";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsFormState, VoskModelStatus } from "./form-state";
 import { SettingsModel } from "@models/generated/settings.model";
 
 export class BackendSyncService {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   constructor(
     private settingsService: SettingsService,
     private themeService: ThemeService
   ) {
-    this.logger.debug("BackendSyncService: Initialized", "BackendSyncService");
+    this.logger.debug("BackendSyncService: Initialized", { context: "BackendSyncService" });
   }
 
   mapSettingsToFormState(settings: SettingsModel, state: SettingsFormState): void {
     this.logger.debug(
       "mapSettingsToFormState: Mapping settings to form state",
-      "BackendSyncService"
+      { context: "BackendSyncService" }
     );
     state.current_theme = settings.current_theme as "light" | "dark";
     state.selected_ai = settings.selected_ai;
@@ -53,7 +54,7 @@ export class BackendSyncService {
   mapFormStateToSettings(state: SettingsFormState): SettingsModel {
     this.logger.debug(
       "mapFormStateToSettings: Mapping form state to settings",
-      "BackendSyncService"
+      { context: "BackendSyncService" }
     );
     return {
       current_theme: state.current_theme,
@@ -86,7 +87,7 @@ export class BackendSyncService {
   }
 
   updateIndices(state: SettingsFormState): void {
-    this.logger.debug("updateIndices: Updating form indices", "BackendSyncService");
+    this.logger.debug("updateIndices: Updating form indices", { context: "BackendSyncService" });
     state.selected_ai_index = state.available_ais.indexOf(state.selected_ai);
     if (state.selected_ai_index === -1) {
       state.selected_ai_index = 0;

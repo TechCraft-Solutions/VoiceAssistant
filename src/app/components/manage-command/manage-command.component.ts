@@ -27,6 +27,7 @@ import {
   PlaceholderDefinition,
 } from "@models/command.model";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 @Component({
   selector: "app-manage-command",
@@ -44,7 +45,7 @@ import { LoggingService } from "@services/logging.service";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManageCommandComponent implements OnChanges {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   @Input() showModal: boolean = false;
   @Input() isEditing: boolean = false;
@@ -69,7 +70,7 @@ export class ManageCommandComponent implements OnChanges {
   placeholderValues: { [key: string]: string } = {};
 
   constructor() {
-    this.logger.debug("ManageCommandComponent: Initialized", "ManageCommandComponent");
+    this.logger.debug("ManageCommandComponent: Initialized", { context: "ManageCommandComponent" });
   }
 
   get isCustom(): boolean {
@@ -204,7 +205,8 @@ export class ManageCommandComponent implements OnChanges {
       this.currentCommand.command_type = "programmatic";
     }
 
-    this.logger.debug("Command save requested", "ManageCommandComponent", {
+    this.logger.debug("Command save requested", {
+      context: "ManageCommandComponent",
       name: this.currentCommand.name,
       isEditing: this.isEditing,
     });
@@ -212,12 +214,12 @@ export class ManageCommandComponent implements OnChanges {
   }
 
   onClose(): void {
-    this.logger.debug("Modal close requested", "ManageCommandComponent");
+    this.logger.debug("Modal close requested", { context: "ManageCommandComponent" });
     this.closeModal.emit();
   }
 
   onCancel(): void {
-    this.logger.debug("Modal cancel requested", "ManageCommandComponent");
+    this.logger.debug("Modal cancel requested", { context: "ManageCommandComponent" });
     this.closeModal.emit();
   }
 }

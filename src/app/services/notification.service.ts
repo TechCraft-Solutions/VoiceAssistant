@@ -7,12 +7,13 @@ import { listen } from "@tauri-apps/api/event";
 import { Notification, NOTIFICATION_DEFAULT_DURATION } from "@models/notification.model";
 import { Response } from "@models/generated/response.model";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({
   providedIn: "root",
 })
 export class NotificationService implements OnDestroy {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   private readonly _notifications = signal<Notification[]>([]);
   private dismissSubscriptions: { [id: string]: Subscription } = {};
   private responseSubscription: Subscription = new Subscription();
@@ -26,7 +27,7 @@ export class NotificationService implements OnDestroy {
   }
 
   private async setupListener() {
-    this.logger.debug("NotificationService: Setting up listener", "NotificationService");
+    this.logger.debug("NotificationService: Setting up listener", { context: "NotificationService" });
     this.responseSubscription.add(
       await listen<Response>("ResponseNotification", (event) => {
         const response = event.payload;
@@ -56,7 +57,7 @@ export class NotificationService implements OnDestroy {
     this._notifications.set([...current, fullNotification]);
     this.logger.debug(
       `NotificationService: Showing notification - ${notification.message}`,
-      "NotificationService"
+      { context: "NotificationService" }
     );
 
     const duration = notification.duration || NOTIFICATION_DEFAULT_DURATION;

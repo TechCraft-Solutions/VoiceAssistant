@@ -17,6 +17,7 @@ import { SettingsModel } from "@models/generated/settings.model";
 /* services */
 import { WindowService } from "@services/window.service";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 @Component({
   selector: "app-app-selector",
@@ -34,7 +35,7 @@ import { LoggingService } from "@services/logging.service";
 })
 export class AppSelectorComponent implements OnInit {
   private windowService = inject(WindowService);
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   windows: WindowInfo[] = [];
   filteredWindows: WindowInfo[] = [];
@@ -55,7 +56,7 @@ export class AppSelectorComponent implements OnInit {
     try {
       return await this.windowService.loadWindows();
     } catch (error) {
-      this.logger.error("Failed to load windows", "AppSelector", { error });
+      this.logger.error("Failed to load windows", error, { context: "AppSelector" });
       return [];
     }
   }
@@ -68,7 +69,7 @@ export class AppSelectorComponent implements OnInit {
         window.is_enabled = enabledApps.includes(window.app_name);
       });
     } catch (error) {
-      this.logger.error("Failed to load enabled apps", "AppSelector", { error });
+      this.logger.error("Failed to load enabled apps", error, { context: "AppSelector" });
     }
   }
 
@@ -86,7 +87,7 @@ export class AppSelectorComponent implements OnInit {
       await this.windowService.saveSettings(settings);
       this.dialogRef.close();
     } catch (error) {
-      this.logger.error("Failed to save app whitelist", "AppSelector", { error });
+      this.logger.error("Failed to save app whitelist", error, { context: "AppSelector" });
     }
   }
 

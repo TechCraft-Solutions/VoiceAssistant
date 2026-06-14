@@ -10,6 +10,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 /* models */
 import { Notification as NotificationModel } from "@models/notification.model";
@@ -23,7 +24,7 @@ import { ThemeChangeEvent } from "@models/settings.model";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationComponent implements OnInit {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   notifications: Signal<NotificationModel[]> = signal([]);
   isFocused = signal(false);
@@ -33,7 +34,7 @@ export class NotificationComponent implements OnInit {
     private notificationService: NotificationService,
     private themeService: ThemeService
   ) {
-    this.logger.debug("NotificationComponent: Initialized", "NotificationComponent");
+    this.logger.debug("NotificationComponent: Initialized", { context: "NotificationComponent" });
     this.notifications = this.notificationService.notifications;
   }
 
@@ -61,7 +62,7 @@ export class NotificationComponent implements OnInit {
   }
 
   dismiss(id: string) {
-    this.logger.debug("Notification dismissed", "NotificationComponent", { id });
+    this.logger.debug("Notification dismissed", { context: "NotificationComponent", id });
     this.notificationService.dismiss(id);
   }
 

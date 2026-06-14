@@ -19,7 +19,7 @@ export class WindowService extends BaseService {
   }
 
   async loadWindows(): Promise<WindowInfo[]> {
-    this.logger.debug("loadWindows: Loading window list", "WindowService");
+    this.logger.debug("loadWindows: Loading window list", { context: "WindowService" });
     try {
       const response = (await this.tauriApi.invoke("list_windows")) as Response<WindowInfo[]>;
       if (response.status !== "success") {
@@ -37,13 +37,13 @@ export class WindowService extends BaseService {
         }))
         .sort((a, b) => a.app_name.localeCompare(b.app_name));
     } catch (error) {
-      this.logger.error("loadWindows: Error loading windows", "WindowService", error);
+      this.logger.error("loadWindows: Error loading windows", error, { context: "WindowService" });
       throw error;
     }
   }
 
   async loadSettings(): Promise<SettingsModel> {
-    this.logger.debug("loadSettings: Loading settings", "WindowService");
+    this.logger.debug("loadSettings: Loading settings", { context: "WindowService" });
     try {
       const response = (await this.tauriApi.invoke("load_settings")) as Response<SettingsModel>;
       if (response.status === "success") {
@@ -51,18 +51,18 @@ export class WindowService extends BaseService {
       }
       throw new Error(response.message || "Failed to load settings");
     } catch (error) {
-      this.logger.error("loadSettings: Error loading settings", "WindowService", error);
+      this.logger.error("loadSettings: Error loading settings", error, { context: "WindowService" });
       throw error;
     }
   }
 
   async saveSettings(settings: SettingsModel): Promise<Response> {
-    this.logger.debug("saveSettings: Saving settings", "WindowService");
+    this.logger.debug("saveSettings: Saving settings", { context: "WindowService" });
     try {
       const response = (await this.tauriApi.invoke("save_settings", { settings })) as Response;
       return response;
     } catch (error) {
-      this.logger.error("saveSettings: Error saving settings", "WindowService", error);
+      this.logger.error("saveSettings: Error saving settings", error, { context: "WindowService" });
       throw error;
     }
   }

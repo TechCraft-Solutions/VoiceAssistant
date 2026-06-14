@@ -1,5 +1,6 @@
 import { Observable } from "rxjs";
-import { LoggingService } from "@app/services/logging.service";
+import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 export interface StreamingOptions {
   endpoint: string;
@@ -67,9 +68,7 @@ export function createStreamingObservable(
                       subscriber.next(content);
                     }
                   } catch (e) {
-                    loggingService?.warn("[Streaming] Parse error", "StreamingService", {
-                      error: e,
-                    });
+                    loggingService?.warn("[Streaming] Parse error", { context: "StreamingService", error: e });
                   }
                 }
               }

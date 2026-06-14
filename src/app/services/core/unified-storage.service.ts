@@ -1,12 +1,13 @@
 import { Injectable, signal, computed, inject } from "@angular/core";
 import { JsonDbService } from "./json-db.service";
-import { Command } from "../../models/generated/command.model";
-import { SettingsModel } from "../../models/generated/settings.model";
-import { WindowInfo } from "../../models/app-selector.model";
+import { Command } from "@shared/models/command.model";
+import { SettingsModel } from "@shared/models/settings.model";
+import { WindowInfo } from "@models/app-selector.model";
 import { LoggingService } from "@services/logging.service";
-import { SettingsStore } from "../../stores/settings.store";
-import { CommandStore } from "../../stores/command.store";
-import { MAX_CHAT_MESSAGES } from "../../utils/constants";
+import { getLoggingService } from "@tauri-apps/logger";
+import { SettingsStore } from "@stores/settings.store";
+import { CommandStore } from "@stores/command.store";
+import { MAX_CHAT_MESSAGES } from "@shared/utils/constants";
 
 export interface ChatMessage {
   id: string;
@@ -17,7 +18,7 @@ export interface ChatMessage {
 
 @Injectable({ providedIn: "root" })
 export class UnifiedStorageService {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
   private settingsStore = inject(SettingsStore);
   private commandStore = inject(CommandStore);
 
@@ -46,11 +47,11 @@ export class UnifiedStorageService {
   );
 
   constructor(private jsonDb: JsonDbService) {
-    this.logger.debug("UnifiedStorageService: Initialized", "UnifiedStorageService");
+    this.logger.debug("UnifiedStorageService: Initialized", { context: "UnifiedStorageService" });
   }
 
   async initialize(): Promise<void> {
-    this.logger.debug("Initializing unified storage", "UnifiedStorageService");
+    this.logger.debug("Initializing unified storage", { context: "UnifiedStorageService" });
     await this.jsonDb.initialize();
   }
 
@@ -63,17 +64,17 @@ export class UnifiedStorageService {
       return this._settings();
     }
 
-    this.logger.debug("Hydrating settings from storage", "UnifiedStorageService");
+    this.logger.debug("Hydrating settings from storage", { context: "UnifiedStorageService" });
     this._settingsLoaded.set(true);
 
     try {
       const settings = await this.jsonDb.read<SettingsModel>("settings");
       this._settings.set(settings);
       this.settingsStore.setSettings(settings!);
-      this.logger.debug("Settings hydrated", "UnifiedStorageService");
+      this.logger.debug("Settings hydrated", { context: "UnifiedStorageService" });
       return settings;
     } catch (error) {
-      this.logger.error("Failed to hydrate settings", "UnifiedStorageService", { error });
+      this.logger.error("Failed to hydrate settings", error, { context: "UnifiedStorageService" });
       return null;
     }
   }
@@ -83,19 +84,20 @@ export class UnifiedStorageService {
       return this._commands();
     }
 
-    this.logger.debug("Hydrating commands from storage", "UnifiedStorageService");
+    this.logger.debug("Hydrating commands from storage", { context: "UnifiedStorageService" });
     this._commandsLoaded.set(true);
 
     try {
       const data = await this.jsonDb.read<{ commands: Command[] }>("commands");
       this._commands.set(data?.commands || []);
       this.commandStore.setCommands(data?.commands || []);
-      this.logger.debug("Commands hydrated", "UnifiedStorageService", {
+      this.logger.debug("Commands hydrated", {
+        context: "UnifiedStorageService",
         count: data?.commands?.length || 0,
       });
       return data?.commands || [];
     } catch (error) {
-      this.logger.error("Failed to hydrate commands", "UnifiedStorageService", { error });
+      this.logger.error("Failed to hydrate commands", error, { context: "UnifiedStorageService" });
       return [];
     }
   }
@@ -111,7 +113,7 @@ export class UnifiedStorageService {
     this._settings.set(settings);
     this.settingsStore.setSettings(settings);
     await this.jsonDb.write("settings", settings);
-    this.logger.debug("Settings saved", "UnifiedStorageService");
+    this.logger.debug("Settings saved", { context: "UnifiedStorageService" });
   }
 
   async loadCommands(): Promise<Command[]> {
@@ -122,7 +124,7 @@ export class UnifiedStorageService {
     this._commands.set(commands);
     this.commandStore.setCommands(commands);
     await this.jsonDb.write("commands", { commands });
-    this.logger.debug("Commands saved", "UnifiedStorageService", { count: commands.length });
+    this.logger.debug("Commands saved", { context: "UnifiedStorageService", count: commands.length });
   }
 
   addChatMessage(type: "request" | "response", text: string): void {
@@ -137,7 +139,7 @@ export class UnifiedStorageService {
 
   clearChatMessages(): void {
     this._chatMessages.set([]);
-    this.logger.debug("Chat messages cleared", "UnifiedStorageService");
+    this.logger.debug("Chat messages cleared", { context: "UnifiedStorageService" });
   }
 
   setWindowInfo(info: WindowInfo[]): void {
@@ -146,11 +148,11 @@ export class UnifiedStorageService {
 
   invalidateSettingsCache(): void {
     this._settingsLoaded.set(false);
-    this.logger.debug("Settings cache invalidated", "UnifiedStorageService");
+    this.logger.debug("Settings cache invalidated", { context: "UnifiedStorageService" });
   }
 
   invalidateCommandsCache(): void {
     this._commandsLoaded.set(false);
-    this.logger.debug("Commands cache invalidated", "UnifiedStorageService");
+    this.logger.debug("Commands cache invalidated", { context: "UnifiedStorageService" });
   }
 }

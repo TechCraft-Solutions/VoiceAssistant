@@ -18,6 +18,7 @@ import { MatIconModule } from "@angular/material/icon";
 /* models */
 import { Command, Language } from "@models/command.model";
 import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 
 /* components */
 import { CommandItemComponent } from "@components/command-item/command-item.component";
@@ -30,7 +31,7 @@ import { CommandItemComponent } from "@components/command-item/command-item.comp
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandListComponent implements OnChanges {
-  private logger = inject(LoggingService);
+  private logger = getLoggingService();
 
   @Input() commands: Command[] = [];
   @Input() selectedLanguage: Language = "English";
@@ -45,7 +46,7 @@ export class CommandListComponent implements OnChanges {
   lastClickedIndex: number = -1;
 
   constructor() {
-    this.logger.debug("CommandListComponent: Initialized", "CommandListComponent");
+    this.logger.debug("CommandListComponent: Initialized", { context: "CommandListComponent" });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -59,17 +60,18 @@ export class CommandListComponent implements OnChanges {
   }
 
   onEdit(command: Command): void {
-    this.logger.debug("Edit command requested", "CommandListComponent", { commandId: command.id });
+    this.logger.debug("Edit command requested", { context: "CommandListComponent", commandId: command.id });
     this.edit.emit(command);
   }
 
   onDelete(id: string): void {
-    this.logger.debug("Delete command requested", "CommandListComponent", { commandId: id });
+    this.logger.debug("Delete command requested", { context: "CommandListComponent", commandId: id });
     this.delete.emit(id);
   }
 
   onDrop(event: CdkDragDrop<Command[]>): void {
-    this.logger.debug("Command dropped", "CommandListComponent", {
+    this.logger.debug("Command dropped", {
+      context: "CommandListComponent",
       previousIndex: event.previousIndex,
       currentIndex: event.currentIndex,
     });
@@ -77,7 +79,7 @@ export class CommandListComponent implements OnChanges {
   }
 
   onToggleEnabled(event: { id: string; enabled: boolean }): void {
-    this.logger.debug("Toggle command enabled", "CommandListComponent", event);
+    this.logger.debug("Toggle command enabled", { context: "CommandListComponent", ...event });
     this.toggleEnabled.emit(event);
   }
 
