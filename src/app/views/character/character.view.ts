@@ -14,7 +14,7 @@ import * as THREE from "three";
 /* services */
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 import { TauriApiService } from "@app/api/tauri-api.service";
 

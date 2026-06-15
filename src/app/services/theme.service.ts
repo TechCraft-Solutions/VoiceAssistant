@@ -1,5 +1,5 @@
 import { Injectable, signal, inject } from "@angular/core";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({

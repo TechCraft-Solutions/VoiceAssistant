@@ -6,7 +6,6 @@ import { invoke } from "@tauri-apps/api/core";
 
 /* services */
 import { UnifiedStorageService } from "./core/unified-storage.service";
-import { LoggingService } from "@services/logging.service";
 import { getLoggingService } from "@tauri-apps/logger";
 
 export class CommandError extends Error {

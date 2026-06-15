@@ -13,7 +13,7 @@ import { WindowInfo } from "@models/app-selector.model";
 import { VlmService } from "@services/vlm/vlm.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 /* components */

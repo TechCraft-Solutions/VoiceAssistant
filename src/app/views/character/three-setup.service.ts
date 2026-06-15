@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { inject } from "@angular/core";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 export class ThreeSetupService {

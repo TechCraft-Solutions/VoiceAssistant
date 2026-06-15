@@ -24,8 +24,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
-import { LoggingService, LogEntry, LogLevel } from "@services/logging.service";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getLoggingService, LogEntry, LogLevel } from "@tauri-apps/logger";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* utils */

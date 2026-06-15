@@ -1,5 +1,5 @@
 import { Observable } from "rxjs";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 export interface StreamingOptions {

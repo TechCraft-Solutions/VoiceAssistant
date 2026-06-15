@@ -29,7 +29,7 @@ import { ButtonComponent } from "@components/ui/button/button.component";
 /* services */
 import { CommandService, CommandError } from "@services/command.service";
 import { SettingsService } from "@services/settings.service";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 /* models */

@@ -6,9 +6,10 @@ use tauri::AppHandle;
 use crate::helpers::debug_logger::Logger;
 
 /* services */
-use crate::services::{
-  google_stt::GoogleSTTService, local_stt::LocalSTTService, tauri_stt::TauriSttService,
-};
+use crate::services::{google_stt::GoogleSTTService, tauri_stt::TauriSttService};
+
+#[cfg(feature = "vosk")]
+use crate::services::local_stt::LocalSTTService;
 
 /* traits */
 use crate::traits::stt::{SttServiceFactory, SttServiceTrait};
@@ -73,15 +74,18 @@ impl SttConfig {
     &self,
     voice_config: &VoiceConfig,
     logger: Logger,
-  ) -> Option<LocalSTTService> {
+  ) -> Option<Box<dyn SttServiceTrait>> {
     #[cfg(not(feature = "vosk"))]
     {
-      return None;
+      let _ = (voice_config, logger);
+      None
     }
 
     #[cfg(feature = "vosk")]
     {
-      LocalSTTService::new(voice_config.clone(), logger).ok()
+      LocalSTTService::new(voice_config.clone(), logger)
+        .ok()
+        .map(|s| Box::new(s) as Box<dyn SttServiceTrait>)
     }
   }
 
@@ -107,9 +111,7 @@ impl SttConfig {
       SttProvider::Google => self
         .get_google_stt_service(logger)
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
-      SttProvider::Local => self
-        .get_local_stt_service(voice_config, logger)
-        .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
+      SttProvider::Local => self.get_local_stt_service(voice_config, logger),
       SttProvider::TauriStt => self
         .get_tauri_stt_service(app_handle, logger)
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>),
@@ -118,8 +120,9 @@ impl SttConfig {
 }
 
 impl SttServiceFactory for SttConfig {
-  #[allow(dead_code)]
-  fn create_service(&self, _logger: Logger) -> Option<Box<dyn SttServiceTrait>> {
-    None
+  fn create_service(&self, logger: Logger) -> Option<Box<dyn SttServiceTrait>> {
+    self
+      .get_google_stt_service(logger)
+      .map(|s| Box::new(s) as Box<dyn SttServiceTrait>)
   }
 }

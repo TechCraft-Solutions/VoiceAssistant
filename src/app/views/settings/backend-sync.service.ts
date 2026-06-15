@@ -1,7 +1,7 @@
 import { inject } from "@angular/core";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsFormState, VoskModelStatus } from "./form-state";
 import { SettingsModel } from "@models/generated/settings.model";

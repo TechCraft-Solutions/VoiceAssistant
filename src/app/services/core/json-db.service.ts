@@ -2,7 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { appDataDir, join } from "@tauri-apps/api/path";
 import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 import { DEFAULT_API_PORT, OLLAMA_API_PORT } from "../../shared/utils/constants";
 

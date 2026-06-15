@@ -1,3 +1,4 @@
+use crate::helpers::platform_utils::Platform;
 use crate::models::{
   command::{
     CommandTemplate, CommandTemplateExtended, PlaceholderDefinition, PlatformInfo, PlatformTarget,
@@ -437,8 +438,15 @@ fn create_run_command_template() -> CommandTemplateExtended {
 }
 
 pub fn get_platform_info() -> PlatformInfo {
-  let os = std::env::consts::OS;
-  let is_mobile = matches!(os, "android" | "ios");
+  let platform = Platform::current();
+  let os = match platform {
+    Platform::Windows => "windows",
+    Platform::Linux => "linux",
+    Platform::MacOS => "macos",
+    Platform::Android => "android",
+    Platform::IOS => "ios",
+  };
+  let is_mobile = platform.is_mobile();
 
   PlatformInfo {
     os: os.to_string(),

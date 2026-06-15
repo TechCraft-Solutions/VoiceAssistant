@@ -1,6 +1,6 @@
 import { Injectable, signal, computed, inject } from "@angular/core";
 import { SettingsModel, SettingsLocalModel } from "@models/generated/settings.model";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";

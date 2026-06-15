@@ -1,17 +1,19 @@
 /* sys lib */
+#[cfg(feature = "vosk")]
 use async_trait::async_trait;
 
-/* models */
-use crate::models::voice_config::{Language, VoiceConfig};
-
-/* helpers */
-use crate::constants::SAMPLE_RATE;
-use crate::helpers::debug_logger::Logger;
-
 /* traits */
+#[cfg(feature = "vosk")]
 use crate::traits::base::ProviderTrait;
+#[cfg(feature = "vosk")]
 use crate::traits::stt::SttServiceTrait;
 
+#[cfg(feature = "vosk")]
+use crate::constants::SAMPLE_RATE;
+#[cfg(feature = "vosk")]
+use crate::helpers::debug_logger::Logger;
+#[cfg(feature = "vosk")]
+use crate::models::voice_config::{Language, VoiceConfig};
 #[cfg(feature = "vosk")]
 use vosk::{CompleteResult, Recognizer};
 
@@ -82,6 +84,7 @@ impl LocalSTTService {
   }
 }
 
+#[cfg(feature = "vosk")]
 #[async_trait]
 impl SttServiceTrait for LocalSTTService {
   async fn recognize_speech(&self, audio_bytes: &[i16], language: &str) -> Result<String, String> {
@@ -89,6 +92,7 @@ impl SttServiceTrait for LocalSTTService {
   }
 }
 
+#[cfg(feature = "vosk")]
 impl ProviderTrait for LocalSTTService {
   fn get_provider_name(&self) -> &'static str {
     "Local (Vosk)"

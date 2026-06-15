@@ -26,7 +26,7 @@ import {
   PlatformInfo,
   PlaceholderDefinition,
 } from "@models/command.model";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 @Component({

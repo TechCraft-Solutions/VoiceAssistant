@@ -1,7 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject } from "@angular/core";
 import { MatIconModule } from "@angular/material/icon";
 import { ListeningButtonComponent } from "@components/listening-button/listening-button.component";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 @Component({

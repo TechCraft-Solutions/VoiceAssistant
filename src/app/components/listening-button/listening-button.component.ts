@@ -19,7 +19,7 @@ import { AppSelectorComponent } from "@components/app-selector/app-selector.comp
 
 /* services */
 import { VoiceService } from "@services/voice.service";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 /* models */

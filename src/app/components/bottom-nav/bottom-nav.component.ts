@@ -7,7 +7,7 @@ import { RouterLink } from "@angular/router";
 import { MatIconModule } from "@angular/material/icon";
 
 /* services */
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 interface BottomNavItem {

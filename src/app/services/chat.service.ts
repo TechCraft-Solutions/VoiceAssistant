@@ -4,7 +4,6 @@ import { Injectable, inject, signal, Signal } from "@angular/core";
 /* models */
 import { listen } from "@tauri-apps/api/event";
 import { UnifiedStorageService, ChatMessage } from "./core/unified-storage.service";
-import { LoggingService } from "@services/logging.service";
 import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({

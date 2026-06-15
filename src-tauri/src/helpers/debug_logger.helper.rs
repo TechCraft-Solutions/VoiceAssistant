@@ -27,9 +27,6 @@ pub struct Logger {
 }
 
 impl Logger {
-  #[allow(dead_code)]
-  const MAX_LOG_SIZE: u64 = 5 * 1024 * 1024;
-
   pub fn new(app_handle: AppHandle) -> Self {
     if let Ok(profile) = env::var("PROFILE") {
       let env_file = format!(".env.{}", profile);

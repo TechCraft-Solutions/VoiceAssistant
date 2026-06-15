@@ -9,7 +9,7 @@ import { MatIconModule } from "@angular/material/icon";
 
 /* services */
 import { ChatService } from "@services/chat.service";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 /* models */

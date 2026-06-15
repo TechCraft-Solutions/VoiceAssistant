@@ -4,7 +4,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::errors::MutexResult;
 use crate::helpers::debug_logger::Logger;
-use crate::helpers::platform_utils::kill_audio_processes;
+use crate::helpers::platform_utils::{kill_audio_processes, Platform};
 use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
 use crate::traits::tts::TtsServiceFactory;
 
@@ -231,8 +231,8 @@ impl TtsService {
       *last_time = Some(std::time::Instant::now());
     }
 
-    match std::env::consts::OS {
-      "windows" => match tokio::process::Command::new("powershell")
+    match Platform::current() {
+      Platform::Windows => match tokio::process::Command::new("powershell")
         .arg("-c")
         .arg(format!(
           "(New-Object Media.SoundPlayer '{}').PlaySync()",
@@ -279,7 +279,7 @@ impl TtsService {
         }
         Err(e) => Err(format!("Failed to start system audio command: {}", e)),
       },
-      "macos" => match tokio::process::Command::new("afplay").arg(path).spawn() {
+      Platform::MacOS => match tokio::process::Command::new("afplay").arg(path).spawn() {
         Ok(child) => {
           {
             let mut playback = self.current_playback.lock_result()?;
@@ -319,7 +319,7 @@ impl TtsService {
         }
         Err(e) => Err(format!("Failed to start system audio command: {}", e)),
       },
-      "linux" => {
+      Platform::Linux => {
         use rodio::{source::Source, Decoder, OutputStream};
         let resolved_path = if std::path::Path::new(path).is_absolute() {
           path.to_string()
@@ -424,8 +424,8 @@ impl TtsService {
         }
       }
       _ => Err(format!(
-        "Unsupported platform for system audio playback: {}",
-        std::env::consts::OS
+        "Unsupported platform for system audio playback: {:?}",
+        Platform::current()
       )),
     }
   }

@@ -8,6 +8,33 @@ use crate::AppState;
 
 use super::types::{CommandExecutionResult, CommandExecutor};
 
+fn execute_simple_command(
+  command: &Command,
+  action_fn: fn(&str) -> std::io::Result<std::process::Child>,
+  success_msg: &str,
+) -> CommandExecutionResult {
+  let start_time = std::time::Instant::now();
+
+  let result = action_fn(&command.target);
+
+  let execution_time = start_time.elapsed().as_millis() as u64;
+
+  match result {
+    Ok(_) => CommandExecutionResult {
+      success: true,
+      message: format!("{} {}: {}", success_msg, command.name, command.target),
+      command_id: command.id.clone(),
+      execution_time_ms: execution_time,
+    },
+    Err(e) => CommandExecutionResult {
+      success: false,
+      message: format!("Error {}: {}. Details: {}", command.name, command.target, e),
+      command_id: command.id.clone(),
+      execution_time_ms: execution_time,
+    },
+  }
+}
+
 pub struct OpenCommandExecutor;
 
 #[async_trait]
@@ -17,29 +44,11 @@ impl CommandExecutor for OpenCommandExecutor {
     command: &Command,
     _app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
-    let start_time = std::time::Instant::now();
-
-    let result = spawn_shell(&command.target);
-
-    let execution_time = start_time.elapsed().as_millis() as u64;
-
-    match result {
-      Ok(_) => Ok(CommandExecutionResult {
-        success: true,
-        message: format!("Successfully opened {}: {}", command.name, command.target),
-        command_id: command.id.clone(),
-        execution_time_ms: execution_time,
-      }),
-      Err(e) => Ok(CommandExecutionResult {
-        success: false,
-        message: format!(
-          "Error opening {}: {}. Details: {}",
-          command.name, command.target, e
-        ),
-        command_id: command.id.clone(),
-        execution_time_ms: execution_time,
-      }),
-    }
+    Ok(execute_simple_command(
+      command,
+      spawn_shell,
+      "Successfully opened",
+    ))
   }
 }
 
@@ -52,29 +61,11 @@ impl CommandExecutor for CloseCommandExecutor {
     command: &Command,
     _app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String> {
-    let start_time = std::time::Instant::now();
-
-    let result = kill_process(&command.target);
-
-    let execution_time = start_time.elapsed().as_millis() as u64;
-
-    match result {
-      Ok(_) => Ok(CommandExecutionResult {
-        success: true,
-        message: format!("Successfully closed {}: {}", command.name, command.target),
-        command_id: command.id.clone(),
-        execution_time_ms: execution_time,
-      }),
-      Err(e) => Ok(CommandExecutionResult {
-        success: false,
-        message: format!(
-          "Error closing {}: {}. Details: {}",
-          command.name, command.target, e
-        ),
-        command_id: command.id.clone(),
-        execution_time_ms: execution_time,
-      }),
-    }
+    Ok(execute_simple_command(
+      command,
+      kill_process,
+      "Successfully closed",
+    ))
   }
 }
 
@@ -113,6 +104,19 @@ impl CommandExecutor for OtherCommandExecutor {
   }
 }
 
+async fn execute_emotion(app_handle: &AppHandle, emotion: &str) -> Result<(), String> {
+  let state = app_handle.state::<AppState>();
+  let service = state.character_window_service.lock().await;
+  let result = service.set_character_emotion(emotion.to_string()).await;
+  if result.status != crate::models::response::Status::Success {
+    state.logger.error(&format!(
+      "Error setting {} emotion: {}",
+      emotion, result.message
+    ));
+  }
+  Ok(())
+}
+
 pub struct ProgrammaticCommandExecutor;
 
 #[async_trait]
@@ -124,8 +128,6 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
   ) -> Result<CommandExecutionResult, String> {
     let start_time = std::time::Instant::now();
 
-    use crate::models::response::Status;
-
     let result = match command.target.as_str() {
       "stop_listening"
       | "exit_chat"
@@ -134,52 +136,10 @@ impl CommandExecutor for ProgrammaticCommandExecutor {
       | "switch_to_vlm_mode"
       | "switch_to_normal_mode"
       | "switch_to_standby" => Ok(()),
-      "emotion_happy" => {
-        let state = app_handle.state::<AppState>();
-        let service = state.character_window_service.lock().await;
-        let result = service.set_character_emotion("happy".to_string()).await;
-        if result.status != Status::Success {
-          state
-            .logger
-            .error(&format!("Error setting happy emotion: {}", result.message));
-        }
-        Ok(())
-      }
-      "emotion_sad" => {
-        let state = app_handle.state::<AppState>();
-        let service = state.character_window_service.lock().await;
-        let result = service.set_character_emotion("sad".to_string()).await;
-        if result.status != Status::Success {
-          state
-            .logger
-            .error(&format!("Error setting sad emotion: {}", result.message));
-        }
-        Ok(())
-      }
-      "emotion_surprised" => {
-        let state = app_handle.state::<AppState>();
-        let service = state.character_window_service.lock().await;
-        let result = service.set_character_emotion("surprised".to_string()).await;
-        if result.status != Status::Success {
-          state.logger.error(&format!(
-            "Error setting surprised emotion: {}",
-            result.message
-          ));
-        }
-        Ok(())
-      }
-      "emotion_thinking" => {
-        let state = app_handle.state::<AppState>();
-        let service = state.character_window_service.lock().await;
-        let result = service.set_character_emotion("thinking".to_string()).await;
-        if result.status != Status::Success {
-          state.logger.error(&format!(
-            "Error setting thinking emotion: {}",
-            result.message
-          ));
-        }
-        Ok(())
-      }
+      "emotion_happy" => execute_emotion(app_handle, "happy").await,
+      "emotion_sad" => execute_emotion(app_handle, "sad").await,
+      "emotion_surprised" => execute_emotion(app_handle, "surprised").await,
+      "emotion_thinking" => execute_emotion(app_handle, "thinking").await,
       _ => Err(format!("Unknown programmatic command: {}", command.target)),
     };
 

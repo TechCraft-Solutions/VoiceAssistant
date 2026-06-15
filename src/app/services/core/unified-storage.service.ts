@@ -3,7 +3,6 @@ import { JsonDbService } from "./json-db.service";
 import { Command } from "@shared/models/command.model";
 import { SettingsModel } from "@shared/models/settings.model";
 import { WindowInfo } from "@models/app-selector.model";
-import { LoggingService } from "@services/logging.service";
 import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsStore } from "@stores/settings.store";
 import { CommandStore } from "@stores/command.store";

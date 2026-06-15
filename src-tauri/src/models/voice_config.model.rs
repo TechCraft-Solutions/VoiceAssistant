@@ -1,14 +1,18 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use std::sync::OnceLock;
-use std::sync::{Arc, Mutex};
 use ts_rs::TS;
 
-use crate::errors::MutexResult;
-
+#[cfg(feature = "vosk")]
+use std::collections::HashMap;
+#[cfg(feature = "vosk")]
+use std::sync::OnceLock;
+#[cfg(feature = "vosk")]
+use std::sync::{Arc, Mutex};
 #[cfg(feature = "vosk")]
 use vosk::Model;
+
+#[cfg(feature = "vosk")]
+use crate::errors::MutexResult;
 
 #[cfg(feature = "vosk")]
 static MODEL_CACHE: OnceLock<Mutex<HashMap<(Language, String), Arc<Model>>>> = OnceLock::new();
@@ -146,7 +150,7 @@ impl VoiceConfig {
   }
 
   #[cfg(not(feature = "vosk"))]
-  pub fn load_vosk_model(&self, language: &Language) -> Result<String, String> {
+  pub fn load_vosk_model(&self, _language: &Language) -> Result<String, String> {
     Err("Vosk feature not available in this build".to_string())
   }
 }

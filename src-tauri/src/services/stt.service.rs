@@ -66,7 +66,7 @@ impl SttService {
         self
           .logger
           .success("STT Service: Successfully fell back to Local STT");
-        new_service = Some(Box::new(service) as Box<dyn SttServiceTrait>);
+        new_service = Some(service);
 
         self.config.selected_provider = SttProvider::Local;
       }

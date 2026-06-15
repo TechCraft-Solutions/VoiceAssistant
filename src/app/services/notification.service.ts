@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 /* models */
 import { Notification, NOTIFICATION_DEFAULT_DURATION } from "@models/notification.model";
 import { Response } from "@models/generated/response.model";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({

@@ -15,7 +15,7 @@ struct SpeechResponse {
 #[derive(Debug, Deserialize)]
 struct Alternative {
   transcript: String,
-  #[allow(dead_code)]
+  #[serde(default)]
   confidence: f32,
 }
 

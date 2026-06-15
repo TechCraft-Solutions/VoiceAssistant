@@ -1,4 +1,4 @@
-use std::io::Result;
+use std::io::Error;
 use std::process::Command as OsCommand;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -27,7 +27,7 @@ impl Platform {
   }
 }
 
-pub fn open_url(url: &str) -> Result<std::process::Child> {
+pub fn open_url(url: &str) -> Result<std::process::Child, Error> {
   match Platform::current() {
     Platform::Windows => OsCommand::new("cmd").args(["/C", "start", "", url]).spawn(),
     Platform::Linux => OsCommand::new("xdg-open").arg(url).spawn(),
@@ -40,7 +40,7 @@ pub fn open_url(url: &str) -> Result<std::process::Child> {
   }
 }
 
-pub fn kill_process(name: &str) -> Result<std::process::Child> {
+pub fn kill_process(name: &str) -> Result<std::process::Child, Error> {
   match Platform::current() {
     Platform::Windows => OsCommand::new("taskkill").args(["/IM", name, "/F"]).spawn(),
     Platform::Linux | Platform::MacOS => OsCommand::new("pkill").args(["-f", name]).spawn(),
@@ -48,11 +48,11 @@ pub fn kill_process(name: &str) -> Result<std::process::Child> {
     Platform::IOS => Err(std::io::Error::new(
       std::io::ErrorKind::Unsupported,
       "Not implemented",
-    )), // TODO: Implement iOS process termination
+    )),
   }
 }
 
-pub fn spawn_shell(command: &str) -> Result<std::process::Child> {
+pub fn spawn_shell(command: &str) -> Result<std::process::Child, Error> {
   match Platform::current() {
     Platform::Windows => OsCommand::new("cmd").arg("/C").arg(command).spawn(),
     Platform::Linux | Platform::MacOS | Platform::Android | Platform::IOS => {
@@ -61,7 +61,7 @@ pub fn spawn_shell(command: &str) -> Result<std::process::Child> {
   }
 }
 
-pub fn play_audio_file(path: &str) -> Result<std::process::Child> {
+pub fn play_audio_file(path: &str) -> Result<std::process::Child, Error> {
   match Platform::current() {
     Platform::Windows => OsCommand::new("powershell")
       .args([

@@ -17,7 +17,7 @@ import { MatIconModule } from "@angular/material/icon";
 
 /* models */
 import { Command, Language } from "@models/command.model";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 /* components */

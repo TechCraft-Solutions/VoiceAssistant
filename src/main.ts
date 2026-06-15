@@ -11,7 +11,7 @@ bootstrapApplication(App, appConfig).catch((err) => {
   const error = err instanceof Error ? err : new Error(String(err));
   const loggingService = (
     window as unknown as {
-      loggingService?: import("./app/shared/services/logging.service").LoggingService;
+      loggingService?: import("@tauri-apps/logger").LoggingService;
     }
   ).loggingService;
   if (loggingService) {

@@ -5,7 +5,7 @@ import { TauriApiService } from "@app/api/tauri-api.service";
 import { AIOptions } from "@features/ai/providers/types";
 import { WindowInfo } from "@models/app-selector.model";
 import { Response } from "@shared/models/response.model";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({ providedIn: "root" })

@@ -5,7 +5,7 @@ import { SettingsStore } from "@stores/settings.store";
 import { CommandStore } from "@stores/command.store";
 import { Command } from "@models/command.model";
 import { SettingsModel } from "@models/generated/settings.model";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsResponse, CommandsResponse } from "@models/api.models";
 

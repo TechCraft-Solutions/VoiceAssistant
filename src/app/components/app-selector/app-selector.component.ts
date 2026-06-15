@@ -16,7 +16,7 @@ import { SettingsModel } from "@models/generated/settings.model";
 
 /* services */
 import { WindowService } from "@services/window.service";
-import { LoggingService } from "@services/logging.service";
+import { getLoggingService } from "@tauri-apps/logger";
 import { getLoggingService } from "@tauri-apps/logger";
 
 @Component({

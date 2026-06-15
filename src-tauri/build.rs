@@ -1,5 +1,3 @@
-use std::env;
-
 fn main() {
   // Build Vosk native libraries if the vosk feature is enabled
   #[cfg(feature = "vosk")]
@@ -11,6 +9,8 @@ fn main() {
 
 #[cfg(feature = "vosk")]
 fn build_vosk_library() {
+  use std::env;
+
   let target = env::var("TARGET").expect("TARGET environment variable not set");
 
   if target.contains("windows") {
