@@ -50,11 +50,11 @@ class LoggingServiceWrapper implements AppLogger {
   }
 
   debug(message: string, context?: Record<string, unknown>): void {
-    this.logger.warn(`[DEBUG] ${message}`, context);
+    this.logger.debug(`[DEBUG] ${message}`, context);
   }
 
   info(message: string, context?: Record<string, unknown>): void {
-    this.logger.warn(`[INFO] ${message}`, context);
+    this.logger.info(`[INFO] ${message}`, context);
   }
 
   warn(message: string, context?: Record<string, unknown>, data?: unknown): void {
