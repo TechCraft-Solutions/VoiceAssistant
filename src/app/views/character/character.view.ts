@@ -1,5 +1,6 @@
 /* sys lib */
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -14,8 +15,6 @@ import * as THREE from "three";
 /* services */
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
 import { ThreeSetupService } from "./three-setup.service";
@@ -51,7 +50,7 @@ export class CharacterView implements OnInit, OnDestroy {
   private currentEmotion = "idle";
   private onWindowResizeBind: () => void;
   private animationFrameId: number | null = null;
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private tauriApi = inject(TauriApiService);
 
   private emotionAnimations: { [key: string]: string } = {
@@ -170,7 +169,9 @@ export class CharacterView implements OnInit, OnDestroy {
       try {
         await this.tauriApi.invoke("set_character_emotion", { emotion });
       } catch (error) {
-        this.logger.error("Failed to set character emotion via Tauri", error, { context: "CharacterView" });
+        this.logger.error("Failed to set character emotion via Tauri", error, {
+          context: "CharacterView",
+        });
 
         this.setCharacterEmotionLocal(emotion);
       }

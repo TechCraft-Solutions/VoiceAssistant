@@ -19,8 +19,7 @@ import { AppSelectorComponent } from "@components/app-selector/app-selector.comp
 
 /* services */
 import { VoiceService } from "@services/voice.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getAppLogger } from "@services/logging.service";
 
 /* models */
 import { SettingsModel } from "@models/generated/settings.model";
@@ -35,7 +34,7 @@ import { SettingsModel } from "@models/generated/settings.model";
 export class ListeningButtonComponent implements OnInit {
   private voiceService = inject(VoiceService);
   private dialog = inject(MatDialog);
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   isListening = computed(() => this.voiceService.isListening());
   listen_to_app_audio: boolean = false;
@@ -49,7 +48,8 @@ export class ListeningButtonComponent implements OnInit {
     try {
       const settings = await this.voiceService.loadSettings();
       this.listen_to_app_audio = settings.listen_to_app_audio || false;
-      this.listeningMode = settings.listening_mode || "microphone";
+      this.listeningMode =
+        (settings.listening_mode as "microphone" | "microphone_apps" | "apps_only") || "microphone";
     } catch (error) {
       this.logger.error("Failed to load settings", error, { context: "ListeningButton" });
     }

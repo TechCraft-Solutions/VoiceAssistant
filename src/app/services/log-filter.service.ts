@@ -1,10 +1,9 @@
-import { Injectable, inject } from "@angular/core";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { Injectable } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 
 @Injectable({ providedIn: "root" })
 export class LogFilterService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   private filters: Record<string, boolean> = {
     error: true,
@@ -36,7 +35,11 @@ export class LogFilterService {
 
   setFilter(level: string, enabled: boolean): void {
     this.filters[level.toLowerCase()] = enabled;
-    this.logger.debug("Filter set", { context: "LogFilterService", level: level.toLowerCase(), enabled });
+    this.logger.debug("Filter set", {
+      context: "LogFilterService",
+      level: level.toLowerCase(),
+      enabled,
+    });
   }
 
   getFilters(): Record<string, boolean> {

@@ -4,11 +4,11 @@ export const environment = {
   appName: "Voice Assistant",
   logging: {
     enabled: true,
-    minLevel: 'debug',
+    minLevel: "debug",
     consoleOutput: true,
     memoryOutput: true,
     fileOutput: false,
-    fileLogLevel: 'error',
+    fileLogLevel: "error",
     levels: {
       debug: true,
       info: true,

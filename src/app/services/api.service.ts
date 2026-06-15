@@ -1,17 +1,16 @@
 import { Injectable, inject } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 
 import { invoke } from "@tauri-apps/api/core";
 import { SettingsStore } from "@stores/settings.store";
 import { CommandStore } from "@stores/command.store";
 import { Command } from "@models/command.model";
 import { SettingsModel } from "@models/generated/settings.model";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsResponse, CommandsResponse } from "@models/api.models";
 
 @Injectable({ providedIn: "root" })
 export class ApiService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private settingsStore = inject(SettingsStore);
   private commandStore = inject(CommandStore);
 

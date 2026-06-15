@@ -1,14 +1,13 @@
 import * as THREE from "three";
 import { inject } from "@angular/core";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getAppLogger } from "@services/logging.service";
 
 export class ThreeSetupService {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private renderer: THREE.WebGLRenderer;
   private clock: THREE.Clock;
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   constructor() {
     this.scene = new THREE.Scene();
@@ -35,7 +34,9 @@ export class ThreeSetupService {
   }
 
   init(containerId: string): void {
-    this.logger.debug(`init: Initializing Three.js scene in ${containerId}`, { context: "ThreeSetupService" });
+    this.logger.debug(`init: Initializing Three.js scene in ${containerId}`, {
+      context: "ThreeSetupService",
+    });
     this.scene.background = new THREE.Color(0xf3f4f6);
 
     this.camera = new THREE.PerspectiveCamera(75, this.getAspectRatio(containerId), 0.1, 1000);

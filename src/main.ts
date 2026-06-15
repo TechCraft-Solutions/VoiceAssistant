@@ -9,14 +9,5 @@ import { appConfig } from "./app/app.config";
 
 bootstrapApplication(App, appConfig).catch((err) => {
   const error = err instanceof Error ? err : new Error(String(err));
-  const loggingService = (
-    window as unknown as {
-      loggingService?: import("@tauri-apps/logger").LoggingService;
-    }
-  ).loggingService;
-  if (loggingService) {
-    loggingService.error("App bootstrap failed", error, { source: "App" });
-  } else {
-    console.error(err);
-  }
+  console.error(err);
 });

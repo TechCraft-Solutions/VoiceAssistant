@@ -1,11 +1,10 @@
 import { Injectable, inject } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getAppLogger } from "@services/logging.service";
 
 @Injectable({ providedIn: "root" })
 export class TauriApiService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   async invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
     const operationId = `${Date.now().toString(36)}-${Math.random().toString(36).substr(2, 9)}`;

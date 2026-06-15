@@ -12,8 +12,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { ChatService } from "@services/chat.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getAppLogger } from "@services/logging.service";
 
 /* components */
 import { BottomNavComponent } from "@components/bottom-nav/bottom-nav.component";
@@ -27,7 +26,7 @@ import { ChatComponent } from "@components/chat/chat.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   showNotifications = true;
   showDebugButton = false;
@@ -99,7 +98,9 @@ export class App implements OnInit, OnDestroy {
 
       this.logger.info("App initialization completed", { context: "App" });
     } catch (error) {
-      this.logger.error("Failed to load settings for theme initialization:", error, { context: "App" });
+      this.logger.error("Failed to load settings for theme initialization:", error, {
+        context: "App",
+      });
       this.themeService.initializeTheme("light");
     }
   }

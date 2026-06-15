@@ -1,6 +1,7 @@
 /* sys lib */
 import { CommonModule, DatePipe } from "@angular/common";
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { FormsModule } from "@angular/forms";
 
 /* materials */
@@ -13,8 +14,6 @@ import { WindowInfo } from "@models/app-selector.model";
 import { VlmService } from "@services/vlm/vlm.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 /* components */
 import { ButtonComponent } from "@components/ui/button/button.component";
@@ -37,7 +36,7 @@ export class VlmView implements OnInit, OnDestroy {
   selectedWindowId: number | null = null;
   lastScreenshot: string | null = null;
   captureTime: Date | null = null;
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   constructor(
     private vlmService: VlmService,
@@ -161,7 +160,9 @@ export class VlmView implements OnInit, OnDestroy {
         await this.voiceService.stopVoiceRecognition();
         this.isListening = false;
       } catch (error) {
-        this.logger.error("Failed to stop VLM mode on component destruction", error, { context: "VlmView" });
+        this.logger.error("Failed to stop VLM mode on component destruction", error, {
+          context: "VlmView",
+        });
       }
     }
   }

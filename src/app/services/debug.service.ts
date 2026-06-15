@@ -1,15 +1,14 @@
 /* sys lib */
-import { Injectable, inject } from "@angular/core";
+import { Injectable } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, Event } from "@tauri-apps/api/event";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({
   providedIn: "root",
 })
 export class DebugService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private eventUnlisten: (() => void) | null = null;
 
   constructor() {

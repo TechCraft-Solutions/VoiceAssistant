@@ -11,15 +11,13 @@ import { FormsModule } from "@angular/forms";
 import { MatIconModule } from "@angular/material/icon";
 
 import { SettingsChangedPayload } from "@models/api.models";
-import { Response } from "@models/generated/response.model";
-import { SettingsModel } from "@models/generated/settings.model";
+import { Response, Language, SettingsModel } from "@shared/models";
 import { VoskModelInfo, VoskModelStatus } from "./form-state";
 
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { BackendSyncService } from "./backend-sync.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getAppLogger } from "@services/logging.service";
 import { SettingsStore, SettingsState } from "@stores/settings.store";
 
 import { SettingsFormState, createInitialFormState } from "./form-state";
@@ -54,7 +52,7 @@ export class SettingsView implements OnInit {
   private themeService = inject(ThemeService);
   private settingsService = inject(SettingsService);
   private cdr = inject(ChangeDetectorRef);
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private backendSync = inject(BackendSyncService);
 
   currentTheme: "light" | "dark" = "light";
@@ -135,7 +133,7 @@ export class SettingsView implements OnInit {
   get selected_voice_language() {
     return this.formState.selected_voice_language;
   }
-  set selected_voice_language(v: string) {
+  set selected_voice_language(v: Language) {
     this.formState.selected_voice_language = v;
   }
   get current_model_path() {

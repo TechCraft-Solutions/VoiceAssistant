@@ -1,11 +1,10 @@
-import { Injectable, inject } from "@angular/core";
+import { Injectable } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { Response } from "@models/generated/response.model";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({ providedIn: "root" })
 export abstract class BaseService {
-  protected logger = getLoggingService();
+  protected logger = getAppLogger();
 
   protected createErrorResponse<T>(message: string, defaultData: T): Response<T> {
     return {

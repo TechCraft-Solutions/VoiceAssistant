@@ -1,12 +1,12 @@
 /* sys lib */
-import { Injectable, inject } from "@angular/core";
+import { Injectable } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { Command, CommandTemplateExtended, PlatformInfo } from "@models/command.model";
 import { v4 as uuidv4 } from "uuid";
 import { invoke } from "@tauri-apps/api/core";
 
 /* services */
 import { UnifiedStorageService } from "./core/unified-storage.service";
-import { getLoggingService } from "@tauri-apps/logger";
 
 export class CommandError extends Error {
   constructor(
@@ -23,7 +23,7 @@ export class CommandError extends Error {
 })
 export class CommandService {
   private isLoaded = false;
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   constructor(private unifiedStorage: UnifiedStorageService) {}
 

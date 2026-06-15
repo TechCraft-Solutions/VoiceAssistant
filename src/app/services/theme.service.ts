@@ -1,12 +1,11 @@
-import { Injectable, signal, inject } from "@angular/core";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { Injectable, signal } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 
 @Injectable({
   providedIn: "root",
 })
 export class ThemeService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private readonly _currentTheme = signal<"light" | "dark">("light");
 
   constructor() {

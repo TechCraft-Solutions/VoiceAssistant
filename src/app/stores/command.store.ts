@@ -1,7 +1,6 @@
-import { Injectable, signal, computed, inject } from "@angular/core";
+import { Injectable, signal, computed } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { Command } from "@models/command.model";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 export interface CommandState {
   commands: Command[];
@@ -17,7 +16,7 @@ const initialCommandState: CommandState = {
 
 @Injectable({ providedIn: "root" })
 export class CommandStore {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   private readonly _state = signal<CommandState>(initialCommandState);
 

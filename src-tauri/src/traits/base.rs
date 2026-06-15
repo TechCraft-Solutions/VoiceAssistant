@@ -6,5 +6,3 @@ use crate::helpers::debug_logger::Logger;
 pub trait ProviderTrait: Send + Sync {
   fn get_provider_name(&self) -> &'static str;
 }
-
-

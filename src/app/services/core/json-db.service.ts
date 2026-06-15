@@ -1,9 +1,8 @@
-import { Injectable, inject } from "@angular/core";
+import { Injectable } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { invoke } from "@tauri-apps/api/core";
 import { appDataDir, join } from "@tauri-apps/api/path";
 import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 import { DEFAULT_API_PORT, OLLAMA_API_PORT } from "../../shared/utils/constants";
 
 export interface ConfigFiles {
@@ -33,7 +32,7 @@ const DEFAULT_CONFIGS = {
     selected_vlm: "ollama",
     selected_tts: "google_tts",
     selected_stt: "local_stt",
-    selected_voice_language: "English",
+    selected_voice_language: "en",
     open_ai_api_key: "",
     google_gemini_api_key: "",
     anthropic_api_key: "",
@@ -135,7 +134,7 @@ const DEFAULT_CONFIGS = {
 
 @Injectable({ providedIn: "root" })
 export class JsonDbService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private configDir = "";
   private initialized = false;
 
@@ -162,7 +161,10 @@ export class JsonDbService {
     await this.initializeDefaults();
 
     this.initialized = true;
-    this.logger.info("JSON DB initialized", { context: "JsonDbService", configDir: this.configDir });
+    this.logger.info("JSON DB initialized", {
+      context: "JsonDbService",
+      configDir: this.configDir,
+    });
   }
 
   private async initializeDefaults(): Promise<void> {

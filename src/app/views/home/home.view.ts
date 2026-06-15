@@ -1,8 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { MatIconModule } from "@angular/material/icon";
 import { ListeningButtonComponent } from "@components/listening-button/listening-button.component";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 @Component({
   selector: "app-home",
@@ -12,7 +11,7 @@ import { getLoggingService } from "@tauri-apps/logger";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeView {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   constructor() {
     this.logger.debug("HomeView: Initialized", { context: "HomeView" });

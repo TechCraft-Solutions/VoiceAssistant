@@ -1,5 +1,6 @@
 /* sys lib */
 import { Component, ChangeDetectionStrategy, inject } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { CommonModule } from "@angular/common";
 import { RouterLink } from "@angular/router";
 
@@ -7,8 +8,6 @@ import { RouterLink } from "@angular/router";
 import { MatIconModule } from "@angular/material/icon";
 
 /* services */
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 interface BottomNavItem {
   url: string;
@@ -24,7 +23,7 @@ interface BottomNavItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BottomNavComponent {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   bottomNavItems: BottomNavItem[] = [
     { url: "/home", icon: "home", label: "Home" },

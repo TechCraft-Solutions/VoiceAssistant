@@ -51,7 +51,9 @@ export class WindowService extends BaseService {
       }
       throw new Error(response.message || "Failed to load settings");
     } catch (error) {
-      this.logger.error("loadSettings: Error loading settings", error, { context: "WindowService" });
+      this.logger.error("loadSettings: Error loading settings", error, {
+        context: "WindowService",
+      });
       throw error;
     }
   }

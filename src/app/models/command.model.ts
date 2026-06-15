@@ -1,4 +1,4 @@
-import { Language } from "@shared/models/voice_config.model";
+import { Language } from "@shared/models";
 import { Command, CommandType, TriggerPhrase } from "@shared/models/command.model";
 
 export type { Language };

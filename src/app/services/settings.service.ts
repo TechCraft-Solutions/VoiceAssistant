@@ -71,7 +71,9 @@ export class SettingsService extends BaseService {
       const devices: string[] = await this.tauriApi.invoke("get_input_devices");
       return devices;
     } catch (error) {
-      this.logger.error("Error fetching Tauri STT input devices:", error, { context: "SettingsService" });
+      this.logger.error("Error fetching Tauri STT input devices:", error, {
+        context: "SettingsService",
+      });
       throw error;
     }
   }
@@ -122,7 +124,9 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      this.logger.error("Error listing directory:", response.message, { context: "SettingsService" });
+      this.logger.error("Error listing directory:", response.message, {
+        context: "SettingsService",
+      });
       return [];
     } catch (error) {
       this.logger.error("Error listing directory:", error, { context: "SettingsService" });
@@ -136,7 +140,9 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      this.logger.error("Error getting default STT path:", response.message, { context: "SettingsService" });
+      this.logger.error("Error getting default STT path:", response.message, {
+        context: "SettingsService",
+      });
       return "";
     } catch (error) {
       this.logger.error("Error getting default STT path:", error, { context: "SettingsService" });
@@ -150,7 +156,9 @@ export class SettingsService extends BaseService {
       if (response.status === "success" && response.data) {
         return response.data;
       }
-      this.logger.error("Error getting default TTS path:", response.message, { context: "SettingsService" });
+      this.logger.error("Error getting default TTS path:", response.message, {
+        context: "SettingsService",
+      });
       return "";
     } catch (error) {
       this.logger.error("Error getting default TTS path:", error, { context: "SettingsService" });

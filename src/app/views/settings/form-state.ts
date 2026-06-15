@@ -1,4 +1,4 @@
-import { SettingsLocalModel } from "@models/generated/settings.model";
+import { SettingsLocalModel, Language } from "@shared/models";
 
 export type VoskModelStatus = "not_found" | "ready" | "downloading" | "error";
 
@@ -43,7 +43,7 @@ export interface SettingsFormState {
 
   local_stt_models: SettingsLocalModel[];
   local_stt_model_path: string;
-  new_model_language: string;
+  new_model_language: Language;
   new_model_path: string;
 
   vosk_model_status: {
@@ -52,7 +52,7 @@ export interface SettingsFormState {
   };
   vosk_model_download_progress: number;
 
-  selected_voice_language: string;
+  selected_voice_language: Language;
   current_model_path: string;
   wake_word: string;
   listening_timeout_seconds: number;
@@ -114,7 +114,7 @@ export function createInitialFormState(): SettingsFormState {
 
     local_stt_models: [],
     local_stt_model_path: "",
-    new_model_language: "English",
+    new_model_language: "en",
     new_model_path: "",
 
     vosk_model_status: {
@@ -123,7 +123,7 @@ export function createInitialFormState(): SettingsFormState {
     },
     vosk_model_download_progress: 0,
 
-    selected_voice_language: "English",
+    selected_voice_language: "en",
     current_model_path: "",
     wake_word: "ella",
     listening_timeout_seconds: 30,

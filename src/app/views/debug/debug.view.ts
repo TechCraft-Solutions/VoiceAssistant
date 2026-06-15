@@ -24,7 +24,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { DebugService } from "@services/debug.service";
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
-import { getLoggingService, LogEntry, LogLevel } from "@tauri-apps/logger";
+import { getAppLogger, LogEntry, LogLevel } from "@services/logging.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* utils */
@@ -52,7 +52,7 @@ export class DebugView implements OnInit, OnDestroy {
   private themeService = inject(ThemeService);
   private settingsService = inject(SettingsService);
   private logFilterService = inject(LogFilterService);
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private tauriApi = inject(TauriApiService);
   private destroyRef = inject(DestroyRef);
 
@@ -118,7 +118,10 @@ export class DebugView implements OnInit, OnDestroy {
         level: (payload.level as LogLevel) || "info",
         source: (payload.category as string) || "system",
         message: payload.message || "",
-        context: typeof payload.context === 'string' ? { source: payload.context } : (payload.context || { source: "Rust" }),
+        context:
+          typeof payload.context === "string"
+            ? { source: payload.context }
+            : payload.context || { source: "Rust" },
         timestamp: new Date(payload.timestamp || Date.now()).toISOString(),
         operationId: payload.operationId,
         data: payload.data,
@@ -263,7 +266,7 @@ export class DebugView implements OnInit, OnDestroy {
   }
 
   shareLogs(): void {
-    const summary = this.logger.shareLogs();
+    const summary = this.logger.getLogsForExport("txt");
     navigator.clipboard
       .writeText(summary)
       .then(() => {

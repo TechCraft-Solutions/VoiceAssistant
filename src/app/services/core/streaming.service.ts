@@ -1,6 +1,5 @@
 import { Observable } from "rxjs";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { AppLogger } from "@services/logging.service";
 
 export interface StreamingOptions {
   endpoint: string;
@@ -22,7 +21,7 @@ function getNestedValue(obj: object, path: string): unknown {
 
 export function createStreamingObservable(
   options: StreamingOptions,
-  loggingService?: LoggingService
+  loggingService?: AppLogger
 ): Observable<string> {
   const {
     endpoint,
@@ -68,7 +67,10 @@ export function createStreamingObservable(
                       subscriber.next(content);
                     }
                   } catch (e) {
-                    loggingService?.warn("[Streaming] Parse error", { context: "StreamingService", error: e });
+                    loggingService?.warn("[Streaming] Parse error", {
+                      context: "StreamingService",
+                      error: e,
+                    });
                   }
                 }
               }

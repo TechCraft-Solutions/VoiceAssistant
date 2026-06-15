@@ -1,19 +1,20 @@
-import { Injectable, inject } from "@angular/core";
-import { ProviderRegistry } from "@features/ai/providers/registry.service";
+import { Injectable } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
+import {
+  ProviderRegistry,
+  AIOptions,
+  providerRegistry,
+} from "@features/ai/providers/registry.service";
 import { UnifiedStorageService } from "../core/unified-storage.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
-import { AIOptions } from "@features/ai/providers/types";
 import { WindowInfo } from "@models/app-selector.model";
-import { Response } from "@shared/models/response.model";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { Response } from "@shared/models";
 
 @Injectable({ providedIn: "root" })
 export class VlmService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   constructor(
-    private providerRegistry: ProviderRegistry,
     private unifiedStorage: UnifiedStorageService,
     private tauriApi: TauriApiService
   ) {
@@ -28,9 +29,11 @@ export class VlmService {
       throw new Error("No VLM provider selected");
     }
 
-    const provider = this.providerRegistry.get(providerId);
+    const provider = providerRegistry.get(providerId);
     if (!provider) {
-      this.logger.error(`VLM provider ${providerId} not found`, undefined, { context: "VlmService" });
+      this.logger.error(`VLM provider ${providerId} not found`, undefined, {
+        context: "VlmService",
+      });
       throw new Error(`VLM provider ${providerId} not found`);
     }
 
@@ -65,7 +68,7 @@ export class VlmService {
   async testConnection(): Promise<boolean> {
     const providerId = this.unifiedStorage.settings()?.selected_vlm;
     if (!providerId) return false;
-    return this.providerRegistry.testProvider(providerId);
+    return providerRegistry.testProvider(providerId);
   }
 
   async startVlmRecognition(windowId: number | null, mode: string): Promise<void> {

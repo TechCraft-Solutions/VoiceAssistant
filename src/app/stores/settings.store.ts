@@ -1,7 +1,6 @@
 import { Injectable, signal, computed, inject } from "@angular/core";
-import { SettingsModel, SettingsLocalModel } from "@models/generated/settings.model";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getAppLogger } from "@services/logging.service";
+import { SettingsModel, SettingsLocalModel, Language } from "@shared/models";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
 
@@ -13,7 +12,7 @@ const DEFAULT_SETTINGS: SettingsState = {
   selected_vlm: "Google Gemini",
   selected_tts: "Google TTS",
   selected_stt: "Google STT",
-  selected_voice_language: "English",
+  selected_voice_language: "en",
   open_ai_api_key: "",
   google_gemini_api_key: "",
   anthropic_api_key: "",
@@ -38,7 +37,7 @@ const DEFAULT_SETTINGS: SettingsState = {
 
 @Injectable({ providedIn: "root" })
 export class SettingsStore {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private settingsService = inject(SettingsService);
   private themeService = inject(ThemeService);
 
@@ -183,7 +182,7 @@ export class SettingsStore {
     this.updateSettings({ character_window_enabled: enabled });
   }
 
-  updateLocalSttModelPath(language: string, path: string): void {
+  updateLocalSttModelPath(language: Language, path: string): void {
     const models = [...this._state().local_stt_models];
     const existingIndex = models.findIndex((m) => m.language === language);
     if (existingIndex >= 0) {

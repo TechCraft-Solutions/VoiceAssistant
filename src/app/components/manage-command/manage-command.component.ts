@@ -26,8 +26,9 @@ import {
   PlatformInfo,
   PlaceholderDefinition,
 } from "@models/command.model";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+
+/* services */
+import { getAppLogger } from "@services/logging.service";
 
 @Component({
   selector: "app-manage-command",
@@ -45,7 +46,7 @@ import { getLoggingService } from "@tauri-apps/logger";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManageCommandComponent implements OnChanges {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   @Input() showModal: boolean = false;
   @Input() isEditing: boolean = false;
@@ -95,9 +96,9 @@ export class ManageCommandComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["isEditing"] && this.isEditing && "trigger_phrases" in this.currentCommand) {
       this.englishPhrase =
-        this.currentCommand.trigger_phrases.find((p) => p.language === "English")?.phrase || "";
+        this.currentCommand.trigger_phrases.find((p) => p.language === "en")?.phrase || "";
       this.russianPhrase =
-        this.currentCommand.trigger_phrases.find((p) => p.language === "Russian")?.phrase || "";
+        this.currentCommand.trigger_phrases.find((p) => p.language === "ru")?.phrase || "";
     } else if (
       changes["showModal"] &&
       this.showModal &&
@@ -129,8 +130,8 @@ export class ManageCommandComponent implements OnChanges {
     const platformTarget = this.getPlatformTarget(template.template.platform_target);
     this.currentCommand.target = platformTarget;
 
-    const englishTp = template.template.trigger_phrases.find((tp) => tp.language === "English");
-    const russianTp = template.template.trigger_phrases.find((tp) => tp.language === "Russian");
+    const englishTp = template.template.trigger_phrases.find((tp) => tp.language === "en");
+    const russianTp = template.template.trigger_phrases.find((tp) => tp.language === "ru");
     this.englishPhrase = englishTp?.phrase_template || "";
     this.russianPhrase = russianTp?.phrase_template || "";
 
@@ -196,8 +197,8 @@ export class ManageCommandComponent implements OnChanges {
     }
 
     this.currentCommand.trigger_phrases = [
-      { language: "English", phrase: finalEnglishPhrase },
-      { language: "Russian", phrase: finalRussianPhrase },
+      { language: "en", phrase: finalEnglishPhrase },
+      { language: "ru", phrase: finalRussianPhrase },
     ];
     this.currentCommand.target = finalTarget;
 

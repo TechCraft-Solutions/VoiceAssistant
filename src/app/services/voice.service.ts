@@ -56,7 +56,9 @@ export class VoiceService extends BaseService {
       }
       return response;
     } catch (error) {
-      this.logger.error("Failed to start application-only voice recognition", error, { context: "VoiceService" });
+      this.logger.error("Failed to start application-only voice recognition", error, {
+        context: "VoiceService",
+      });
       return this.handleError<string>(
         error,
         "",

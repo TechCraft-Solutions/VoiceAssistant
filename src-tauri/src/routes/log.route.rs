@@ -36,5 +36,3 @@ pub fn write_enhanced_log(
   let _ = state.logger.log_entry(entry);
   Ok(())
 }
-
-

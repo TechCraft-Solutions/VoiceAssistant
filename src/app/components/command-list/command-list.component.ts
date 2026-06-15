@@ -17,11 +17,12 @@ import { MatIconModule } from "@angular/material/icon";
 
 /* models */
 import { Command, Language } from "@models/command.model";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 /* components */
 import { CommandItemComponent } from "@components/command-item/command-item.component";
+
+/* services */
+import { getAppLogger } from "@services/logging.service";
 
 @Component({
   selector: "app-command-list",
@@ -31,10 +32,10 @@ import { CommandItemComponent } from "@components/command-item/command-item.comp
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandListComponent implements OnChanges {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   @Input() commands: Command[] = [];
-  @Input() selectedLanguage: Language = "English";
+  @Input() selectedLanguage: Language = "en";
   @Input() selectedIds: string[] = [];
   @Output() edit = new EventEmitter<Command>();
   @Output() delete = new EventEmitter<string>();
@@ -60,12 +61,18 @@ export class CommandListComponent implements OnChanges {
   }
 
   onEdit(command: Command): void {
-    this.logger.debug("Edit command requested", { context: "CommandListComponent", commandId: command.id });
+    this.logger.debug("Edit command requested", {
+      context: "CommandListComponent",
+      commandId: command.id,
+    });
     this.edit.emit(command);
   }
 
   onDelete(id: string): void {
-    this.logger.debug("Delete command requested", { context: "CommandListComponent", commandId: id });
+    this.logger.debug("Delete command requested", {
+      context: "CommandListComponent",
+      commandId: id,
+    });
     this.delete.emit(id);
   }
 

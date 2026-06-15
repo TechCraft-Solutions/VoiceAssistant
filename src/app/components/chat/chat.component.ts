@@ -1,5 +1,6 @@
 /* sys lib */
 import { Component, ChangeDetectionStrategy, effect, ViewChild, inject } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { CommonModule } from "@angular/common";
 import { ScrollingModule } from "@angular/cdk/scrolling";
 import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
@@ -9,8 +10,6 @@ import { MatIconModule } from "@angular/material/icon";
 
 /* services */
 import { ChatService } from "@services/chat.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 /* models */
 import { UnifiedStorageService, ChatMessage } from "@services/core/unified-storage.service";
@@ -23,7 +22,7 @@ import { UnifiedStorageService, ChatMessage } from "@services/core/unified-stora
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatComponent {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   @ViewChild(CdkVirtualScrollViewport) viewport: CdkVirtualScrollViewport | null = null;
 
   messages: ChatMessage[] = [];

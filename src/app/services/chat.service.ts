@@ -1,16 +1,16 @@
 /* sys lib */
-import { Injectable, inject, signal, Signal } from "@angular/core";
+import { Injectable, inject, Signal } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 
 /* models */
 import { listen } from "@tauri-apps/api/event";
 import { UnifiedStorageService, ChatMessage } from "./core/unified-storage.service";
-import { getLoggingService } from "@tauri-apps/logger";
 
 @Injectable({
   providedIn: "root",
 })
 export class ChatService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private unifiedStorage = inject(UnifiedStorageService);
 
   readonly messages: Signal<ChatMessage[]>;

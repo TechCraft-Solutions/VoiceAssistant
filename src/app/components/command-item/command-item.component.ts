@@ -16,8 +16,9 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 /* models */
 import { Command, Language } from "@models/command.model";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+
+/* services */
+import { getAppLogger } from "@services/logging.service";
 
 @Component({
   selector: "app-command-item",
@@ -27,7 +28,7 @@ import { getLoggingService } from "@tauri-apps/logger";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandItemComponent {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   @Input() command: Command = {
     id: "",

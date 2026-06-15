@@ -1,5 +1,6 @@
 /* sys lib */
 import { Component, OnInit, ChangeDetectionStrategy, signal, inject, Signal } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
 
@@ -9,8 +10,6 @@ import { MatIconModule } from "@angular/material/icon";
 /* services */
 import { NotificationService } from "@services/notification.service";
 import { ThemeService } from "@services/theme.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 
 /* models */
 import { Notification as NotificationModel } from "@models/notification.model";
@@ -24,7 +23,7 @@ import { ThemeChangeEvent } from "@models/settings.model";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationComponent implements OnInit {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   notifications: Signal<NotificationModel[]> = signal([]);
   isFocused = signal(false);

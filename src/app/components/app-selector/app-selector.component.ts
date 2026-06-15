@@ -16,8 +16,7 @@ import { SettingsModel } from "@models/generated/settings.model";
 
 /* services */
 import { WindowService } from "@services/window.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getAppLogger } from "@services/logging.service";
 
 @Component({
   selector: "app-app-selector",
@@ -35,7 +34,7 @@ import { getLoggingService } from "@tauri-apps/logger";
 })
 export class AppSelectorComponent implements OnInit {
   private windowService = inject(WindowService);
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   windows: WindowInfo[] = [];
   filteredWindows: WindowInfo[] = [];

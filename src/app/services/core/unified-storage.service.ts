@@ -1,9 +1,9 @@
-import { Injectable, signal, computed, inject } from "@angular/core";
+import { Injectable, inject, signal, computed } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { JsonDbService } from "./json-db.service";
 import { Command } from "@shared/models/command.model";
 import { SettingsModel } from "@shared/models/settings.model";
 import { WindowInfo } from "@models/app-selector.model";
-import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsStore } from "@stores/settings.store";
 import { CommandStore } from "@stores/command.store";
 import { MAX_CHAT_MESSAGES } from "@shared/utils/constants";
@@ -17,7 +17,7 @@ export interface ChatMessage {
 
 @Injectable({ providedIn: "root" })
 export class UnifiedStorageService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
   private settingsStore = inject(SettingsStore);
   private commandStore = inject(CommandStore);
 
@@ -123,7 +123,10 @@ export class UnifiedStorageService {
     this._commands.set(commands);
     this.commandStore.setCommands(commands);
     await this.jsonDb.write("commands", { commands });
-    this.logger.debug("Commands saved", { context: "UnifiedStorageService", count: commands.length });
+    this.logger.debug("Commands saved", {
+      context: "UnifiedStorageService",
+      count: commands.length,
+    });
   }
 
   addChatMessage(type: "request" | "response", text: string): void {

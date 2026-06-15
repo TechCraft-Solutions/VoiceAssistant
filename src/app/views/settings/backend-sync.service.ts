@@ -1,13 +1,12 @@
 import { inject } from "@angular/core";
+import { getAppLogger } from "@services/logging.service";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
 import { SettingsFormState, VoskModelStatus } from "./form-state";
-import { SettingsModel } from "@models/generated/settings.model";
+import { SettingsModel, Language } from "@shared/models";
 
 export class BackendSyncService {
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   constructor(
     private settingsService: SettingsService,
@@ -17,16 +16,15 @@ export class BackendSyncService {
   }
 
   mapSettingsToFormState(settings: SettingsModel, state: SettingsFormState): void {
-    this.logger.debug(
-      "mapSettingsToFormState: Mapping settings to form state",
-      { context: "BackendSyncService" }
-    );
+    this.logger.debug("mapSettingsToFormState: Mapping settings to form state", {
+      context: "BackendSyncService",
+    });
     state.current_theme = settings.current_theme as "light" | "dark";
     state.selected_ai = settings.selected_ai;
     state.selected_vlm = settings.selected_vlm || state.available_vlms[0];
     state.selected_tts = settings.selected_tts;
     state.selected_stt = settings.selected_stt || state.available_stts[0];
-    state.selected_voice_language = settings.selected_voice_language;
+    state.selected_voice_language = settings.selected_voice_language as Language;
     state.open_ai_api_key = settings.open_ai_api_key;
     state.google_gemini_api_key = settings.google_gemini_api_key;
     state.anthropic_api_key = settings.anthropic_api_key;
@@ -52,10 +50,9 @@ export class BackendSyncService {
   }
 
   mapFormStateToSettings(state: SettingsFormState): SettingsModel {
-    this.logger.debug(
-      "mapFormStateToSettings: Mapping form state to settings",
-      { context: "BackendSyncService" }
-    );
+    this.logger.debug("mapFormStateToSettings: Mapping form state to settings", {
+      context: "BackendSyncService",
+    });
     return {
       current_theme: state.current_theme,
       selected_ai: state.selected_ai,

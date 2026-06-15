@@ -29,8 +29,7 @@ import { ButtonComponent } from "@components/ui/button/button.component";
 /* services */
 import { CommandService, CommandError } from "@services/command.service";
 import { SettingsService } from "@services/settings.service";
-import { getLoggingService } from "@tauri-apps/logger";
-import { getLoggingService } from "@tauri-apps/logger";
+import { getAppLogger } from "@services/logging.service";
 
 /* models */
 import { Command, CommandTemplateExtended, Language, PlatformInfo } from "@models/command.model";
@@ -66,7 +65,7 @@ export class CommandView implements OnInit, OnDestroy {
   isEditing: boolean = false;
   editingProgrammatic: boolean = false;
   showCommandModal: boolean = false;
-  selectedLanguage: Language = "English";
+  selectedLanguage: Language = "en";
   isLoading: boolean = false;
   errorMessage: string = "";
   selectedCommandIds: string[] = [];
@@ -74,7 +73,7 @@ export class CommandView implements OnInit, OnDestroy {
   platform: PlatformInfo = { os: "linux", is_mobile: false };
 
   private commandsEffect: ReturnType<typeof effect> | null = null;
-  private logger = getLoggingService();
+  private logger = getAppLogger();
 
   constructor(
     private commandService: CommandService,
@@ -175,7 +174,9 @@ export class CommandView implements OnInit, OnDestroy {
         await this.commandService.updateCommand(updatedCommand);
       }
     } catch (error) {
-      this.logger.error("Error toggling command enabled status:", error, { context: "CommandView" });
+      this.logger.error("Error toggling command enabled status:", error, {
+        context: "CommandView",
+      });
       this.errorMessage =
         error instanceof CommandError ? error.message : "Failed to update command";
     }
