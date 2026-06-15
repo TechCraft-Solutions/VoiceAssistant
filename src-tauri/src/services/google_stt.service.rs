@@ -16,6 +16,7 @@ struct SpeechResponse {
 struct Alternative {
   transcript: String,
   #[serde(default)]
+  #[allow(dead_code)]
   confidence: f32,
 }
 

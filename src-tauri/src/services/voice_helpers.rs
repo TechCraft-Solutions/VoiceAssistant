@@ -79,18 +79,6 @@ impl ContinuousSpeechProcessor {
   }
 
   pub fn add_audio_chunk(&mut self, audio_chunk: &[i16]) -> Option<&[i16]> {
-    static BUFFER_DEBUG_COUNTER: std::sync::atomic::AtomicU32 =
-      std::sync::atomic::AtomicU32::new(0);
-    let buffer_counter = BUFFER_DEBUG_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    if buffer_counter.is_multiple_of(100) {
-      self.logger.debug(&format!(
-        "Audio buffer status: len={}, min_length={}, max_length={}",
-        self.audio_buffer.len(),
-        self.min_audio_length,
-        self.max_audio_length
-      ));
-    }
-
     self.audio_buffer.extend_from_slice(audio_chunk);
 
     if self.audio_buffer.len() >= self.max_audio_length {
