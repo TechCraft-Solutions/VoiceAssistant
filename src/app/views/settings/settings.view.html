@@ -281,8 +281,7 @@
                     }
                     <div class="flex gap-2 mt-3">
                       @if (
-                        selected_voice_language === "en" &&
-                        vosk_model_status.english !== "ready"
+                        selected_voice_language === "en" && vosk_model_status.english !== "ready"
                       ) {
                         <app-button
                           variant="primary"
@@ -297,8 +296,7 @@
                         >
                       }
                       @if (
-                        selected_voice_language === "ru" &&
-                        vosk_model_status.russian !== "ready"
+                        selected_voice_language === "ru" && vosk_model_status.russian !== "ready"
                       ) {
                         <app-button
                           variant="primary"

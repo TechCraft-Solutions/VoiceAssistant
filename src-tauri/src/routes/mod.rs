@@ -2,8 +2,6 @@
 pub mod command;
 #[path = "log.route.rs"]
 pub mod log;
-#[path = "macros.rs"]
-pub mod macros;
 #[path = "settings.route.rs"]
 pub mod settings;
 #[path = "tauri_stt.route.rs"]
