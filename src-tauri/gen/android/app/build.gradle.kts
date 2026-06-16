@@ -16,13 +16,13 @@ val tauriProperties =
         }
 
 android {
-    compileSdk = 35
+    compileSdk = 36
     namespace = "com.tcs.voice_assistant"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.tcs.voice_assistant"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
