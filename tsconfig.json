@@ -9,6 +9,7 @@
       "@components/*": ["src/app/components/*"],
       "@views/*": ["src/app/views/*"],
       "@models/*": ["src/app/models/*"],
+      "@core/*": ["src/app/core/*"],
       "@services/*": ["src/app/services/*"],
       "@services/logging.service": ["src/app/shared/services/logging.service"],
       "@stores/*": ["src/app/stores/*"],

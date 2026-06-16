@@ -12,7 +12,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { ChatService } from "@services/chat.service";
 
 /* models */
-import { UnifiedStorageService, ChatMessage } from "@services/core/unified-storage.service";
+import { UnifiedStorageService, ChatMessage } from "@core/services/unified-storage.service";
 
 @Component({
   selector: "app-chat",
