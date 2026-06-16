@@ -122,7 +122,10 @@ export class DebugView implements OnInit, OnDestroy {
           typeof payload.context === "string"
             ? { source: payload.context }
             : payload.context || { source: "Rust" },
-        timestamp: new Date(payload.timestamp || Date.now()).toISOString(),
+        timestamp:
+          typeof payload.timestamp === "number"
+            ? payload.timestamp
+            : new Date(payload.timestamp || Date.now()).getTime(),
         operationId: payload.operationId,
         data: payload.data,
       };

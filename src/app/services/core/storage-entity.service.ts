@@ -2,13 +2,7 @@ import { Injectable, signal } from "@angular/core";
 import { Command } from "@shared/models/command.model";
 import { SettingsModel } from "@shared/models/settings.model";
 import { WindowInfo } from "@models/app-selector.model";
-
-export interface ChatMessage {
-  id: string;
-  type: "request" | "response";
-  text: string;
-  timestamp: number;
-}
+import { ChatMessage } from "./unified-storage.service";
 
 @Injectable({ providedIn: "root" })
 export class StorageEntityService {

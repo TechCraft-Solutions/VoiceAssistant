@@ -1,7 +1,8 @@
 import { Component, Input, ChangeDetectionStrategy, forwardRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
-import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from "@angular/forms";
+import { NG_VALUE_ACCESSOR, FormsModule } from "@angular/forms";
+import { BaseFormControlComponent } from "../base/base-form-control.component";
 
 @Component({
   selector: "app-input",
@@ -17,40 +18,38 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from "@angular/f
   templateUrl: "./input.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InputComponent implements ControlValueAccessor {
+export class InputComponent extends BaseFormControlComponent<string> {
   @Input() label?: string;
   @Input() hint?: string;
   @Input() error?: string;
   @Input() type: "text" | "password" | "email" | "number" | "search" = "text";
   @Input() placeholder = "";
-  @Input() disabled = false;
   @Input() icon?: string;
   @Input() iconRight?: string;
 
-  value = "";
-  onChange: (value: string) => void = () => {};
-  onTouched: () => void = () => {};
+  protected _value = "";
+  protected _disabled = false;
 
-  writeValue(value: string): void {
-    this.value = value || "";
+  get value(): string {
+    return this._value;
   }
 
-  registerOnChange(fn: (value: string) => void): void {
-    this.onChange = fn;
+  get disabled(): boolean {
+    return this._disabled;
   }
 
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
+  override writeValue(value: string): void {
+    this._value = value || "";
   }
 
-  setDisabledState(isDisabled: boolean): void {
-    this.disabled = isDisabled;
+  override setDisabledState(isDisabled: boolean): void {
+    this._disabled = isDisabled;
   }
 
   onInput(event: Event): void {
     const target = event.target as HTMLInputElement;
-    this.value = target.value;
-    this.onChange(this.value);
+    this._value = target.value;
+    this.notifyValueChange();
   }
 
   onIconRightClick(): void {}

@@ -7,7 +7,8 @@ import {
   forwardRef,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
+import { NG_VALUE_ACCESSOR } from "@angular/forms";
+import { BaseFormControlComponent } from "../base/base-form-control.component";
 
 @Component({
   selector: "app-toggle",
@@ -23,30 +24,34 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from "@angular/forms";
   templateUrl: "./toggle.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ToggleComponent implements ControlValueAccessor {
-  @Input() disabled = false;
-  @Input() checked = false;
+export class ToggleComponent extends BaseFormControlComponent<boolean> {
+  @Input() set disabled(val: boolean) {
+    this._disabled = val;
+  }
+  @Input() set checked(val: boolean) {
+    this._value = !!val;
+  }
   @Output() changed = new EventEmitter<boolean>();
 
-  onChange: (value: boolean) => void = () => {};
-  onTouched: () => void = () => {};
+  protected _value = false;
+  protected _disabled = false;
 
-  writeValue(value: boolean): void {
-    this.checked = !!value;
+  get checked(): boolean {
+    return this._value;
   }
 
-  registerOnChange(fn: (value: boolean) => void): void {
-    this.onChange = fn;
+  get disabled(): boolean {
+    return this._disabled;
   }
 
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
+  override writeValue(value: boolean): void {
+    this._value = !!value;
   }
 
   onToggle(event: Event): void {
     const target = event.target as HTMLInputElement;
-    this.checked = target.checked;
-    this.onChange(this.checked);
-    this.changed.emit(this.checked);
+    this._value = target.checked;
+    this.notifyValueChange();
+    this.changed.emit(this._value);
   }
 }
