@@ -7,15 +7,15 @@ pub mod screenshot;
 #[path = "window/mod.rs"]
 pub mod window;
 
-#[path = "audio_capture.helper.rs"]
+#[path = "audio-capture.helper.rs"]
 pub mod audio_capture;
-#[path = "audio_loopback.helper.rs"]
+#[path = "audio-loopback.helper.rs"]
 pub mod audio_loopback;
 
 #[path = "debug_logger.helper.rs"]
 pub mod debug_logger;
 
-#[path = "character_window.helper.rs"]
+#[path = "character-window.helper.rs"]
 pub mod character_window;
 
 #[path = "http_client.rs"]
@@ -24,7 +24,7 @@ pub mod http_client;
 #[path = "audio_utils.rs"]
 pub mod audio_utils;
 
-#[path = "phrase_matching.helper.rs"]
+#[path = "phrase-matching.helper.rs"]
 pub mod phrase_matching;
 
 #[path = "platform_detection.rs"]

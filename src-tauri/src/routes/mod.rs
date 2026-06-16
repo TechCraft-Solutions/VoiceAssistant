@@ -4,7 +4,7 @@ pub mod command;
 pub mod log;
 #[path = "settings.route.rs"]
 pub mod settings;
-#[path = "tauri_stt.route.rs"]
+#[path = "tauri-stt.route.rs"]
 pub mod tauri_stt;
 #[path = "vlm.route.rs"]
 pub mod vlm;
