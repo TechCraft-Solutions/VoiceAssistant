@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { invoke } from "@tauri-apps/api/core";
 
 /* services */
-import { UnifiedStorageService } from "./core/unified-storage.service";
+import { UnifiedStorageService } from "@core/services/unified-storage.service";
 
 export class CommandError extends Error {
   constructor(

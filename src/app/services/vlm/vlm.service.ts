@@ -5,7 +5,7 @@ import {
   AIOptions,
   providerRegistry,
 } from "@features/ai/providers/registry.service";
-import { UnifiedStorageService } from "../core/unified-storage.service";
+import { UnifiedStorageService } from "@core/services/unified-storage.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 import { WindowInfo } from "@models/app-selector.model";
 import { Response } from "@shared/models";

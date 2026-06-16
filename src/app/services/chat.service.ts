@@ -4,7 +4,7 @@ import { getAppLogger } from "@services/logging.service";
 
 /* models */
 import { listen } from "@tauri-apps/api/event";
-import { UnifiedStorageService, ChatMessage } from "./core/unified-storage.service";
+import { UnifiedStorageService, ChatMessage } from "@core/services/unified-storage.service";
 
 @Injectable({
   providedIn: "root",
