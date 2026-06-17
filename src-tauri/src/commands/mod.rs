@@ -1,0 +1,14 @@
+#[path = "command.command.rs"]
+pub mod command;
+#[path = "log.command.rs"]
+pub mod log;
+#[path = "logger.command.rs"]
+pub mod logger;
+#[path = "settings.command.rs"]
+pub mod settings;
+#[path = "tauri-stt.command.rs"]
+pub mod tauri_stt;
+#[path = "vlm.command.rs"]
+pub mod vlm;
+#[path = "voice.command.rs"]
+pub mod voice;
