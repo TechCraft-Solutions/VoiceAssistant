@@ -3,11 +3,11 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::utils::debug_logger::Logger;
 use crate::models::command::Command;
 use crate::services::command::{CommandExecutionContext, CommandService};
 use crate::services::tts::TtsService;
 use crate::services::voice_common::VoiceModeState;
+use crate::utils::debug_logger::Logger;
 
 pub struct ProgrammaticCommands;
 

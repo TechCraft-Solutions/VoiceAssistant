@@ -2,9 +2,9 @@ use std::sync::Arc;
 use tauri::async_runtime;
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::utils::debug_logger::Logger;
 use crate::models::settings::SettingsModel;
 use crate::services::ai::AiService;
+use crate::utils::debug_logger::Logger;
 
 use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
 

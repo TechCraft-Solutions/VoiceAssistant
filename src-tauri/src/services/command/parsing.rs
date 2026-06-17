@@ -1,7 +1,7 @@
 use crate::errors::MutexResult;
-use crate::utils::phrase_matching::PhraseMatcher;
 use crate::models::command::Command;
 use crate::services::command::types::CommandExecutionContext;
+use crate::utils::phrase_matching::PhraseMatcher;
 
 use super::service::CommandService;
 

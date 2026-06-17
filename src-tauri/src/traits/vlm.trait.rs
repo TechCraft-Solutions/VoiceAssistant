@@ -2,8 +2,8 @@
 use async_trait::async_trait;
 
 /* helpers */
-use crate::utils::debug_logger::Logger;
 use crate::traits::base::ProviderTrait;
+use crate::utils::debug_logger::Logger;
 
 #[async_trait]
 pub trait VlmServiceTrait: ProviderTrait + Send + Sync {

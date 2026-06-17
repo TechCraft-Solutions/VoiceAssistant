@@ -1,5 +1,5 @@
-use crate::utils::debug_logger::Logger;
 use crate::models::response::{Response, Status};
+use crate::utils::debug_logger::Logger;
 use crate::AppState;
 use tauri::WebviewWindow;
 use tauri::{AppHandle, Emitter, Manager};

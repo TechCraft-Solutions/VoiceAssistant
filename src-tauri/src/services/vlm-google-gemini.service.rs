@@ -3,10 +3,10 @@ use reqwest::Client;
 use serde_json::Value;
 
 use crate::constants::DEFAULT_MAX_TOKENS;
-use crate::utils::debug_logger::Logger;
 use crate::models::vlm_config::VlmGoogleGeminiConfig;
 use crate::traits::base::ProviderTrait;
 use crate::traits::vlm::VlmServiceTrait;
+use crate::utils::debug_logger::Logger;
 
 pub struct VlmGoogleGeminiService {
   client: Client,

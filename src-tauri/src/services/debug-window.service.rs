@@ -2,8 +2,8 @@
 use tauri::AppHandle;
 
 /* helpers */
-use crate::utils::debug_logger::Logger;
 use crate::services::base_subwindow::SubwindowService;
+use crate::utils::debug_logger::Logger;
 
 /* models */
 use crate::models::response::Response;

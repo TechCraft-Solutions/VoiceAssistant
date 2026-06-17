@@ -3,10 +3,10 @@ use std::sync::Arc;
 use tauri::async_runtime;
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::utils::debug_logger::Logger;
 use crate::models::settings::SettingsModel;
 use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
 use crate::services::{character_window::CharacterWindowService, debug_window::DebugWindowService};
+use crate::utils::debug_logger::Logger;
 
 #[derive(Clone)]
 pub struct HandlerServices {

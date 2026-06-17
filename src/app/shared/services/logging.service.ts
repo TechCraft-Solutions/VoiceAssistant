@@ -1,6 +1,6 @@
 import { logger } from "@services/logger.service";
 
-export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+export type LogLevel = "debug" | "info" | "warn" | "error";
 
 export interface LogEntry {
   id: string;
@@ -95,8 +95,7 @@ class LoggingServiceWrapper implements AppLogger {
     return "";
   }
 
-  completeOperation(name: string, operationId: string, success?: boolean, data?: unknown): void {
-  }
+  completeOperation(name: string, operationId: string, success?: boolean, data?: unknown): void {}
 
   getLogs(filter?: LogFilter): LogEntry[] {
     return [];
@@ -114,23 +113,17 @@ class LoggingServiceWrapper implements AppLogger {
     return "";
   }
 
-  exportLogs(filename?: string, format?: "json" | "csv" | "txt"): void {
-  }
+  exportLogs(filename?: string, format?: "json" | "csv" | "txt"): void {}
 
-  setConsoleOutput(enabled: boolean): void {
-  }
+  setConsoleOutput(enabled: boolean): void {}
 
-  setMemoryOutput(enabled: boolean): void {
-  }
+  setMemoryOutput(enabled: boolean): void {}
 
-  setFileOutput(enabled: boolean): void {
-  }
+  setFileOutput(enabled: boolean): void {}
 
-  clearLogs(): void {
-  }
+  clearLogs(): void {}
 
-  clearOperations(): void {
-  }
+  clearOperations(): void {}
 
   logApiCall(operationId: string, cmd: string, args?: Record<string, unknown>): void {
     this.loggerService.warn(`[API CALL] ${operationId}: ${cmd}`);

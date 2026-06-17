@@ -11,6 +11,7 @@
       "@models/*": ["src/app/models/*"],
       "@core/*": ["src/app/core/*"],
       "@services/*": ["src/app/services/*"],
+      "@services/logger.service": ["src/app/services/logger.service"],
       "@services/logging.service": ["src/app/shared/services/logging.service"],
       "@stores/*": ["src/app/stores/*"],
       "@mixins/*": ["src/app/mixins/*"],

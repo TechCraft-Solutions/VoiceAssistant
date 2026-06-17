@@ -4,9 +4,9 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter};
 
 use crate::errors::MutexResult;
-use crate::utils::debug_logger::Logger;
 use crate::models::command::Command;
 use crate::services::base_crud_service::BaseCrudService;
+use crate::utils::debug_logger::Logger;
 
 use super::db_repository::DbCommandRepository;
 use super::executors::{

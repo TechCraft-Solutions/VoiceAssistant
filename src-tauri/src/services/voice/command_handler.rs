@@ -3,7 +3,6 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::utils::debug_logger::Logger;
 use crate::models::command::Command;
 use crate::models::response::{Response, Status};
 use crate::models::voice_config::VoiceConfig;
@@ -11,6 +10,7 @@ use crate::services::command::{CommandExecutionContext, CommandService};
 use crate::services::search::SearchService;
 use crate::services::tts::TtsService;
 use crate::services::voice_common::VoiceModeState;
+use crate::utils::debug_logger::Logger;
 
 use super::ProgrammaticCommands;
 

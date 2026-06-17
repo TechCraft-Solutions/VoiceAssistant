@@ -1,8 +1,8 @@
 use std::process::Command;
 use tauri::{AppHandle, Emitter};
 
-use crate::utils::debug_logger::Logger;
 use crate::models::response::Response;
+use crate::utils::debug_logger::Logger;
 
 pub struct VlmCommandService {
   app_handle: Option<AppHandle>,

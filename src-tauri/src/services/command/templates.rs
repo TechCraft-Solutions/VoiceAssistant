@@ -1,4 +1,3 @@
-use crate::utils::platform_utils::Platform;
 use crate::models::{
   command::{
     CommandTemplate, CommandTemplateExtended, PlaceholderDefinition, PlatformInfo, PlatformTarget,
@@ -6,6 +5,7 @@ use crate::models::{
   },
   voice_config::Language,
 };
+use crate::utils::platform_utils::Platform;
 
 pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
   vec![

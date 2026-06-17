@@ -2,8 +2,8 @@
 use tauri::{AppHandle, Manager};
 
 /* models */
-use crate::utils::debug_logger::Logger;
 use crate::models::response::Response;
+use crate::utils::debug_logger::Logger;
 
 #[derive(Clone)]
 pub struct CharacterAnimationHelper {

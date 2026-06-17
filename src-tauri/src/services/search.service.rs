@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
-use crate::utils::debug_logger::Logger;
 use crate::models::response::Response;
+use crate::utils::debug_logger::Logger;
 
 #[derive(Serialize, Deserialize, Debug)]
 struct DuckDuckGoResponse {

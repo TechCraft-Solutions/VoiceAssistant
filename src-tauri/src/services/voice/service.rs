@@ -13,7 +13,6 @@ lazy_static! {
 }
 
 use crate::constants::SAMPLE_RATE;
-use crate::utils::{common::CommonHelper, debug_logger::Logger};
 use crate::models::{response::Response, settings::SettingsModel, voice_config::VoiceConfig};
 use crate::services::{
   ai::AiService,
@@ -24,6 +23,7 @@ use crate::services::{
   voice_common::VoiceCommon,
   voice_helpers::{AudioProcessor, ContinuousSpeechProcessor},
 };
+use crate::utils::{common::CommonHelper, debug_logger::Logger};
 
 const READY_AUDIO_FILES: [&str; 5] = [
   "ready_commands.wav",
