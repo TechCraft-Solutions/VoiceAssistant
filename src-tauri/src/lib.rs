@@ -2,16 +2,16 @@
 pub mod constants;
 pub mod entities;
 pub mod errors;
-pub mod helpers;
+pub mod utils;
 
 pub mod models;
 pub mod providers;
-pub mod routes;
+pub mod commands;
 pub mod services;
 pub mod traits;
 
 /* logging */
-use tauri_logger::{init_file_logger, log_error, FileLogger};
+use utils::logger::logger_backend::init_log_system_with_handle;
 
 /* sys lib */
 use std::collections::HashSet;
@@ -25,7 +25,7 @@ use tokio::sync::Mutex as TokioMutex;
 use crate::errors::AppError;
 
 /* routes */
-use routes::{
+use commands::{
   command::{get_command_templates, get_current_platform, load_commands, save_commands},
   settings::{
     download_vosk_model, get_default_stt_model_path, get_default_tts_model_path, get_device_type,
@@ -34,6 +34,7 @@ use routes::{
   },
   tauri_stt::{get_input_devices, start_tauri_stt_recognition, stop_tauri_stt_recognition},
   vlm::{list_windows, process_vlm_request, start_vlm_recognition, stop_vlm_recognition},
+  logger::log_message,
   voice::{
     get_voice_recognition_state, start_application_only_recognition, start_voice_recognition,
     stop_voice_recognition,
@@ -41,7 +42,7 @@ use routes::{
 };
 
 /* helpers */
-use crate::helpers::{common::CommonHelper, debug_logger::Logger};
+use crate::utils::{common::CommonHelper, debug_logger::Logger};
 
 /* models */
 use crate::models::{
@@ -58,7 +59,7 @@ use crate::services::{
 };
 
 /* nosql_orm */
-use crate::providers::json_provider::JsonProvider;
+use crate::repositories::json_provider::JsonProvider;
 
 /* domain state structs */
 pub struct VoiceState {
@@ -103,8 +104,6 @@ pub struct AppState {
   pub music_state: MusicState,
   pub debug_state: DebugState,
   pub search_service: Arc<TokioMutex<SearchService>>,
-  pub logger: Logger,
-  pub file_logger: FileLogger,
   pub debug_window: Arc<TokioMutex<HashSet<String>>>,
   pub character_window: Arc<TokioMutex<HashSet<String>>>,
   pub app_handle: Arc<TokioMutex<AppHandle>>,
@@ -116,6 +115,8 @@ pub struct AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  utils::logger::init_logger("voice_assistant", log::LevelFilter::Info).ok();
+
   #[cfg(target_os = "linux")]
   {
     std::env::set_var("ALSA_CONF_PATH", "/dev/null");
@@ -144,10 +145,11 @@ pub fn run() {
 
       let logger = Logger::new(app_handle.clone());
 
-      let file_logger = init_file_logger(&app_handle).map_err(|e| {
-        log_error!("Failed to initialize file logger: {}", e);
-        AppError::Unknown(format!("Failed to initialize file logger: {}", e))
-      })?;
+      init_log_system_with_handle(
+          "voice_assistant",
+          log::LevelFilter::Info,
+          app_handle.clone(),
+      ).ok();
 
       let app_data_dir = app
         .path()
@@ -336,8 +338,6 @@ pub fn run() {
           character_service: character_window_service.clone(),
         },
         search_service: search_service.clone(),
-        logger,
-        file_logger,
         debug_window: debug_window.clone(),
         character_window: character_window.clone(),
         app_handle: Arc::new(TokioMutex::new(app_handle.clone())),
@@ -408,6 +408,7 @@ pub fn run() {
       process_vlm_request,
       start_vlm_recognition,
       stop_vlm_recognition,
+      log_message,
     ])
     .run(tauri::generate_context!())
     .map_err(|e| AppError::Unknown(format!("error while running tauri application: {}", e)));

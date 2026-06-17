@@ -2,7 +2,7 @@
 use async_trait::async_trait;
 
 /* helpers */
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::traits::base::ProviderTrait;
 
 #[async_trait]

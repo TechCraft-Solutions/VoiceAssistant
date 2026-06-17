@@ -2,7 +2,7 @@
 use crate::models::{ai_config::AiConfig, response::Response, settings::SettingsModel};
 
 /* helpers */
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 /* traits */
 use crate::traits::ai::AiServiceFactory;

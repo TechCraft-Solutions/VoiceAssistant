@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use ts_rs::TS;
 
 use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 pub const DEFAULT_STT_MODEL_PATH: &str = "~/.vosk/models";
 pub const DEFAULT_TTS_MODEL_PATH: &str = "~/.piper/models";

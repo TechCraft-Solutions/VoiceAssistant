@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::models::command::Command;
 use crate::models::response::{Response, Status};
 use crate::models::voice_config::VoiceConfig;

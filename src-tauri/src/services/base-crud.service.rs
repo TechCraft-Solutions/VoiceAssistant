@@ -2,7 +2,7 @@ use nosql_orm::prelude::*;
 
 use crate::entities::command_entity::CommandEntity;
 use crate::entities::settings_entity::SettingsEntity;
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 pub struct BaseCrudService {
   json_provider: JsonProvider,

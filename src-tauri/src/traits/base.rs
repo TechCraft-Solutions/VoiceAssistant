@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 #[async_trait]
 pub trait ProviderTrait: Send + Sync {

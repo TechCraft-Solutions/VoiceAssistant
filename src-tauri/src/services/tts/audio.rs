@@ -2,7 +2,7 @@ use std::fs::File;
 use std::io::Read;
 use tokio::time::{sleep, Duration};
 
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 pub fn get_wav_duration(file_path: &str) -> Result<f64, String> {
   let mut file = File::open(file_path).map_err(|e| format!("Failed to open WAV file: {}", e))?;

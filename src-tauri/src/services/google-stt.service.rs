@@ -4,7 +4,7 @@ use reqwest::Client;
 use serde::Deserialize;
 
 use crate::constants::SAMPLE_RATE;
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::traits::stt::SttServiceTrait;
 
 #[derive(Debug, Deserialize)]

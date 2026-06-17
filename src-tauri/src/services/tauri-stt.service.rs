@@ -6,7 +6,7 @@ use tauri::{AppHandle, Listener};
 use tauri_plugin_stt::{ListenConfig, RecognitionResult, SttExt};
 use tokio::sync::mpsc;
 
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::traits::base::ProviderTrait;
 use crate::traits::stt::SttServiceTrait;
 

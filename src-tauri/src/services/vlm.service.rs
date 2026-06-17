@@ -9,7 +9,7 @@ use crate::models::{
 use crate::traits::vlm::VlmServiceFactory;
 
 /* helpers */
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 pub struct VlmService {
   config: VlmConfig,

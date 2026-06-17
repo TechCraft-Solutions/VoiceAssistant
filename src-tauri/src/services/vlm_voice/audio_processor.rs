@@ -4,8 +4,8 @@ use tauri::AppHandle;
 use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
 
 use crate::constants::SAMPLE_RATE;
-use crate::helpers::audio_capture::{AudioCaptureHelper, AudioCaptureMode, AudioCaptureResult};
-use crate::helpers::debug_logger::Logger;
+use crate::utils::audio_capture::{AudioCaptureHelper, AudioCaptureMode, AudioCaptureResult};
+use crate::utils::debug_logger::Logger;
 use crate::models::voice_config::VoiceConfig;
 use crate::services::command::CommandService;
 use crate::services::stt::SttService;

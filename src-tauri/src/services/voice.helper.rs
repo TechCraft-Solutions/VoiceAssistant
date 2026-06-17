@@ -1,5 +1,5 @@
 use crate::constants::SAMPLE_RATE;
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 #[async_trait::async_trait]
 pub trait AudioProcessor: Send + Sync {

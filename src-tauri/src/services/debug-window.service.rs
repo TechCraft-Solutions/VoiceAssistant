@@ -2,7 +2,7 @@
 use tauri::AppHandle;
 
 /* helpers */
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::services::base_subwindow::SubwindowService;
 
 /* models */

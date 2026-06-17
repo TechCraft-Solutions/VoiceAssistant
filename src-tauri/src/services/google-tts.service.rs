@@ -3,7 +3,7 @@ use base64::Engine as _;
 use reqwest::Client;
 use std::fs;
 
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::models::tts_config::GoogleTtsConfig;
 use crate::traits::base::ProviderTrait;
 use crate::traits::tts::TtsServiceTrait;

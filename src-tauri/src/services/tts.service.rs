@@ -3,8 +3,8 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
 use crate::errors::MutexResult;
-use crate::helpers::debug_logger::Logger;
-use crate::helpers::platform_utils::{kill_audio_processes, Platform};
+use crate::utils::debug_logger::Logger;
+use crate::utils::platform_utils::{kill_audio_processes, Platform};
 use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
 use crate::traits::tts::TtsServiceFactory;
 

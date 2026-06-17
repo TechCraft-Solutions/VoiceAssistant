@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use std::fs;
 use tokio::process::Command;
 
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::models::tts_config::LocalTtsConfig;
 use crate::traits::base::ProviderTrait;
 use crate::traits::tts::TtsServiceTrait;

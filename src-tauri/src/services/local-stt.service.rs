@@ -11,7 +11,7 @@ use crate::traits::stt::SttServiceTrait;
 #[cfg(feature = "vosk")]
 use crate::constants::SAMPLE_RATE;
 #[cfg(feature = "vosk")]
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 #[cfg(feature = "vosk")]
 use crate::models::voice_config::{Language, VoiceConfig};
 #[cfg(feature = "vosk")]

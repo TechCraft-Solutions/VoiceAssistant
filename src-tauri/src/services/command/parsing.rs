@@ -1,5 +1,5 @@
 use crate::errors::MutexResult;
-use crate::helpers::phrase_matching::PhraseMatcher;
+use crate::utils::phrase_matching::PhraseMatcher;
 use crate::models::command::Command;
 use crate::services::command::types::CommandExecutionContext;
 

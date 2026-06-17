@@ -13,7 +13,7 @@ lazy_static! {
 }
 
 use crate::constants::SAMPLE_RATE;
-use crate::helpers::{common::CommonHelper, debug_logger::Logger};
+use crate::utils::{common::CommonHelper, debug_logger::Logger};
 use crate::models::{response::Response, settings::SettingsModel, voice_config::VoiceConfig};
 use crate::services::{
   ai::AiService,

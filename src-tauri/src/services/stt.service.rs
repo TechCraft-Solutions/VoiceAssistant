@@ -9,7 +9,7 @@ use crate::models::{
 use crate::traits::stt::SttServiceTrait;
 
 /* helpers */
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 /* sys lib */
 use tauri::AppHandle;

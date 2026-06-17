@@ -1,7 +1,7 @@
 use tauri::async_runtime;
 use tauri::Manager;
 
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::models::response::Status;
 use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
 use crate::AppState;

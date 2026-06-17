@@ -3,9 +3,9 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex as TokioMutex;
 
-use crate::helpers::common::CommonHelper;
-use crate::helpers::debug_logger::Logger;
-use crate::helpers::screenshot::ScreenshotHelper;
+use crate::utils::common::CommonHelper;
+use crate::utils::debug_logger::Logger;
+use crate::utils::screenshot::ScreenshotHelper;
 use crate::models::response::Status;
 use crate::models::voice_config::VoiceConfig;
 use crate::services::command::CommandService;

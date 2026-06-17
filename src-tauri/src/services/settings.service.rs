@@ -22,7 +22,7 @@ use crate::services::settings_change_detector::build_change_registry;
 use crate::services::settings_handler::{build_settings_registry, HandlerServices};
 
 /* helpers */
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 pub struct SettingsService {
   app_handle: AppHandle,

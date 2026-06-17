@@ -2,8 +2,8 @@ use std::process::Command as OsCommand;
 use std::sync::{Arc, Mutex};
 
 use crate::errors::MutexResult;
-use crate::helpers::debug_logger::Logger;
-use crate::helpers::platform_utils::Platform;
+use crate::utils::debug_logger::Logger;
+use crate::utils::platform_utils::Platform;
 use crate::models::voice_config::Language;
 
 pub use super::commands::{extract_song_info, parse_music_query, MusicSearchQuery};

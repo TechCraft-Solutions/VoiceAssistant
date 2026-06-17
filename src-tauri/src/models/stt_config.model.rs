@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 /* helpers */
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 /* services */
 use crate::services::{google_stt::GoogleSTTService, tauri_stt::TauriSttService};

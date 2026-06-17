@@ -73,8 +73,8 @@ nosql_orm = { git = "https://github.com/rusnakdima/nosql_orm", branch = "main", 
 thiserror = "1.0"
 
 # Logging
+dirs = "5"
 log = "0.4"
-tauri-logger = { git = "https://github.com/rusnakdima/tauri-logger.git", branch = "main", features = ["tauri"] }
 
 # TypeScript bindings
 ts-rs = "12.0.1"

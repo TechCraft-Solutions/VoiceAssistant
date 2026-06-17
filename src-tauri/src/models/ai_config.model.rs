@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 /* helpers */
 use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 
 /* models */
 use crate::models::settings::SettingsModel;

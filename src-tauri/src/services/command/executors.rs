@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use tauri::{AppHandle, Manager};
 
-use crate::helpers::platform_utils::{kill_process, spawn_shell};
+use crate::utils::platform_utils::{kill_process, spawn_shell};
 use crate::models::{command::Command, voice_config::Language};
 use crate::services::music::MusicSearchQuery;
 use crate::AppState;

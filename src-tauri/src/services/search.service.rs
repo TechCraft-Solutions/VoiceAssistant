@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::helpers::debug_logger::Logger;
+use crate::utils::debug_logger::Logger;
 use crate::models::response::Response;
 
 #[derive(Serialize, Deserialize, Debug)]
