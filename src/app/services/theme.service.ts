@@ -1,44 +1,180 @@
-import { Injectable, signal } from "@angular/core";
+import { Injectable, signal, effect } from "@angular/core";
+import {
+  AppearanceSettings,
+  ThemePreset,
+  THEME_PRESETS,
+  DEFAULT_APPEARANCE_SETTINGS,
+  getAccentShades,
+} from "@models/theme.model";
 import { getAppLogger } from "@services/logging.service";
+
+const STORAGE_KEY = "appearance_settings";
 
 @Injectable({
   providedIn: "root",
 })
 export class ThemeService {
-  private logger = getAppLogger();
-  private readonly _currentTheme = signal<"light" | "dark">("light");
+  private loggingService = getAppLogger();
+  private settings = signal<AppearanceSettings>(this.loadSettings());
+
+  mode = signal<"light" | "dark" | "system">(this.settings().mode);
+  preset = signal<ThemePreset>(this.settings().preset);
+
+  private htmlEl = document.querySelector("html");
 
   constructor() {
-    this.logger.debug("ThemeService: Initialized", { context: "ThemeService" });
+    this.loggingService.debug("ThemeService initialized", { context: "ThemeService" });
+    effect(() => {
+      const mode = this.mode();
+      const preset = this.preset();
+      const effectiveMode =
+        mode === "system"
+          ? window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light"
+          : mode;
+
+      if (this.htmlEl) {
+        this.htmlEl.setAttribute("data-theme", effectiveMode);
+        this.htmlEl.classList.toggle("dark", effectiveMode === "dark");
+        this.htmlEl.classList.toggle("light", effectiveMode === "light");
+        this.applyAccentColor(preset.accentColor);
+      }
+    });
   }
 
-  initializeTheme(theme: "light" | "dark") {
-    this.logger.debug("Initializing theme", { context: "ThemeService", theme });
-    this._currentTheme.set(theme);
-    this.applyThemeToDOM(theme);
+  private applyAccentColor(hexColor: string): void {
+    if (!this.htmlEl) return;
+    const shades = getAccentShades(hexColor);
+    this.htmlEl.style.setProperty("--accent-color", shades["500"]);
+    this.htmlEl.style.setProperty("--accent-50", shades["50"]);
+    this.htmlEl.style.setProperty("--accent-100", shades["100"]);
+    this.htmlEl.style.setProperty("--accent-200", shades["200"]);
+    this.htmlEl.style.setProperty("--accent-300", shades["300"]);
+    this.htmlEl.style.setProperty("--accent-400", shades["400"]);
+    this.htmlEl.style.setProperty("--accent-500", shades["500"]);
+    this.htmlEl.style.setProperty("--accent-600", shades["600"]);
+    this.htmlEl.style.setProperty("--accent-700", shades["700"]);
+    this.htmlEl.style.setProperty("--accent-800", shades["800"]);
+    this.htmlEl.style.setProperty("--accent-900", shades["900"]);
   }
 
-  setTheme(theme: "light" | "dark") {
-    this.logger.debug("Setting theme", { context: "ThemeService", theme });
-    this._currentTheme.set(theme);
-    this.applyThemeToDOM(theme);
+  private loadSettings(): AppearanceSettings {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored) as AppearanceSettings;
+        const preset = THEME_PRESETS.find((p) => p.id === parsed.preset.id) || THEME_PRESETS[0];
+        return { ...parsed, preset };
+      }
+    } catch (error) {
+      this.loggingService.warn("Failed to load theme settings: " + error);
+    }
+
+    const legacyTheme = localStorage.getItem("theme");
+    if (legacyTheme === "dark" || legacyTheme === "light") {
+      return {
+        mode: legacyTheme,
+        preset: THEME_PRESETS[0],
+      };
+    }
+
+    return DEFAULT_APPEARANCE_SETTINGS;
   }
 
-  toggleTheme(): "light" | "dark" {
-    const newTheme: "light" | "dark" = this._currentTheme() === "light" ? "dark" : "light";
-    this.setTheme(newTheme);
-    return newTheme;
+  getSettings(): AppearanceSettings {
+    return {
+      mode: this.mode(),
+      preset: this.preset(),
+    };
+  }
+
+  updateMode(mode: "light" | "dark" | "system"): void {
+    this.mode.set(mode);
+    this.persistSettings();
+  }
+
+  updatePreset(preset: ThemePreset): void {
+    this.preset.set(preset);
+    this.applyAccentColor(preset.accentColor);
+    this.persistSettings();
+  }
+
+  updateAccentColor(color: string): void {
+    const currentPreset = this.preset();
+    this.preset.set({ ...currentPreset, accentColor: color });
+    this.persistSettings();
+  }
+
+  private persistSettings(): void {
+    const settings = this.getSettings();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  }
+
+  getAccentShades() {
+    return getAccentShades(this.preset().accentColor);
+  }
+
+  toggleMode(): void {
+    const current = this.mode();
+    if (current === "light") {
+      this.mode.set("dark");
+    } else if (current === "dark") {
+      this.mode.set("light");
+    } else {
+      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      this.mode.set(prefersDark ? "light" : "dark");
+    }
+    this.persistSettings();
+  }
+
+  getEffectiveMode(): "light" | "dark" {
+    const current = this.mode();
+    if (current === "system") {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    return current;
+  }
+
+  setMode(mode: "light" | "dark" | "system"): void {
+    this.updateMode(mode);
+  }
+
+  setPreset(preset: ThemePreset): void {
+    this.updatePreset(preset);
+  }
+
+  resetToDefaults(): void {
+    this.mode.set(DEFAULT_APPEARANCE_SETTINGS.mode);
+    this.preset.set(DEFAULT_APPEARANCE_SETTINGS.preset);
+    this.persistSettings();
   }
 
   getCurrentTheme(): "light" | "dark" {
-    return this._currentTheme();
+    return this.getEffectiveMode();
+  }
+
+  setTheme(theme: "light" | "dark"): void {
+    this.updateMode(theme);
+  }
+
+  toggleTheme(): "light" | "dark" {
+    const current = this.getEffectiveMode();
+    const next = current === "dark" ? "light" : "dark";
+    this.updateMode(next);
+    return next;
   }
 
   getThemeSignal() {
-    return this._currentTheme.asReadonly();
+    return this.mode.asReadonly();
   }
 
-  private applyThemeToDOM(theme: "light" | "dark") {
+  initializeTheme(theme: "light" | "dark"): void {
+    this.mode.set(theme);
+    this.applyThemeToDOM(theme);
+  }
+
+  private applyThemeToDOM(theme: "light" | "dark"): void {
     if (theme === "dark") {
       document.documentElement.classList.add("dark");
     } else {

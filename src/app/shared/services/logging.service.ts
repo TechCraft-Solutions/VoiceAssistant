@@ -1,7 +1,33 @@
-import { getLoggingService } from "@tauri-apps/logger";
-import type { LogEntry, LogFilter, LogFileInfo, LogLevel } from "@tauri-apps/logger";
+import { logger } from "@services/logger.service";
 
-export type { LogEntry, LogFilter, LogFileInfo, LogLevel };
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+export interface LogEntry {
+  id: string;
+  level: LogLevel;
+  source: string;
+  message: string;
+  context?: Record<string, unknown>;
+  timestamp: number;
+  operationId?: string;
+  data?: unknown;
+  durationMs?: number;
+  error?: unknown;
+}
+
+export interface LogFilter {
+  level?: LogLevel;
+  source?: string;
+  search?: string;
+  startTime?: number;
+  endTime?: number;
+}
+
+export interface LogFileInfo {
+  path: string;
+  size: number;
+  created: number;
+}
 
 export interface LogStats {
   total: number;
@@ -43,83 +69,71 @@ export interface AppLogger {
 }
 
 class LoggingServiceWrapper implements AppLogger {
-  private logger = getLoggingService();
+  private loggerService = logger;
 
   get logs(): LogEntry[] {
-    return this.logger.logs;
+    return [];
   }
 
   debug(message: string, context?: Record<string, unknown>): void {
-    this.logger.debug(`[DEBUG] ${message}`, context);
+    this.loggerService.debug(`[DEBUG] ${message}`);
   }
 
   info(message: string, context?: Record<string, unknown>): void {
-    this.logger.info(`[INFO] ${message}`, context);
+    this.loggerService.info(`[INFO] ${message}`);
   }
 
   warn(message: string, context?: Record<string, unknown>, data?: unknown): void {
-    this.logger.warn(message, context, data);
+    this.loggerService.warn(message);
   }
 
   error(message: string, error?: unknown, context?: Record<string, unknown>): void {
-    this.logger.error(message, error, context);
+    this.loggerService.error(message);
   }
 
   startOperation(name: string, context?: Record<string, unknown>): string {
-    return this.logger.startOperation(name, context);
+    return "";
   }
 
   completeOperation(name: string, operationId: string, success?: boolean, data?: unknown): void {
-    this.logger.completeOperation(name, operationId, success, data);
   }
 
   getLogs(filter?: LogFilter): LogEntry[] {
-    return this.logger.getLogs(filter);
+    return [];
   }
 
   getRecentLogs(count?: number): LogEntry[] {
-    return this.logger.getRecentLogs(count);
+    return [];
   }
 
   getLogStats(): LogStats {
-    const stats = this.logger.getLogStats();
-    return {
-      ...stats,
-      errors: stats.byLevel["error"] || 0,
-      warnings: stats.byLevel["warn"] || 0,
-    };
+    return { total: 0, byLevel: {}, bySource: {}, errors: 0, warnings: 0 };
   }
 
   getLogsForExport(format?: "json" | "csv" | "txt"): string {
-    return this.logger.getLogsForExport(format);
+    return "";
   }
 
   exportLogs(filename?: string, format?: "json" | "csv" | "txt"): void {
-    this.logger.exportLogs(filename, format);
   }
 
   setConsoleOutput(enabled: boolean): void {
-    this.logger.setConsoleOutput(enabled);
   }
 
   setMemoryOutput(enabled: boolean): void {
-    this.logger.setMemoryOutput(enabled);
   }
 
   setFileOutput(enabled: boolean): void {
-    this.logger.setFileOutput(enabled);
   }
 
   clearLogs(): void {
-    this.logger.clearLogs();
   }
 
   clearOperations(): void {
-    this.logger.clearOperations();
   }
 
   logApiCall(operationId: string, cmd: string, args?: Record<string, unknown>): void {
-    this.logger.warn(`[API CALL] ${operationId}: ${cmd}`, { operationId, cmd, args });
+    this.loggerService.warn(`[API CALL] ${operationId}: ${cmd}`);
   }
 
   logApiResponse(
@@ -129,27 +143,18 @@ class LoggingServiceWrapper implements AppLogger {
     durationMs: number,
     result?: unknown
   ): void {
-    this.logger.warn(`[API RESPONSE] ${operationId}: ${cmd} - ${status} (${durationMs}ms)`, {
-      operationId,
-      cmd,
-      status,
-      durationMs,
-      result,
-    });
+    this.loggerService.warn(`[API RESPONSE] ${operationId}: ${cmd} - ${status} (${durationMs}ms)`);
   }
 
   getProblemsSummary(): LogStats {
-    const stats = this.getLogStats();
-    return stats;
+    return { total: 0, byLevel: {}, bySource: {}, errors: 0, warnings: 0 };
   }
 
   shareLogs(): string {
-    return this.logger.getLogsForExport("txt");
+    return "";
   }
 }
 
 export function getAppLogger(): AppLogger {
   return new LoggingServiceWrapper();
 }
-
-export { getLoggingService } from "@tauri-apps/logger";
