@@ -1,6 +1,6 @@
 use crate::services::tts::audio;
 use serde_json::Value;
-use tauri::{AppHandle, Manager};
+use tauri::Manager;
 
 use crate::errors::MutexResult;
 use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
@@ -15,11 +15,11 @@ pub struct TtsService {
   microphone_active: std::sync::atomic::AtomicBool,
   last_playback_time: std::sync::Mutex<Option<std::time::Instant>>,
   current_playback: std::sync::Arc<std::sync::Mutex<Option<tokio::process::Child>>>,
-  app_handle: Option<AppHandle>,
+  app_handle: Option<tauri::AppHandle>,
 }
 
 impl TtsService {
-  pub fn new(config: TtsConfig, logger: Logger, app_handle: Option<AppHandle>) -> Self {
+  pub fn new(config: TtsConfig, logger: Logger, app_handle: Option<tauri::AppHandle>) -> Self {
     Self {
       config,
       logger,
@@ -59,7 +59,6 @@ impl TtsService {
     if let Ok(last_time) = self.last_playback_time.lock() {
       if let Some(time) = *last_time {
         let elapsed = time.elapsed();
-
         return elapsed < std::time::Duration::from_secs(2);
       }
     }
@@ -88,7 +87,7 @@ impl TtsService {
           self
             .logger
             .error(&format!("TTS Service: Failed to play file: {}", e));
-          Response::error(format!("Failed to play file: {}", e))
+          Response::error(e)
         }
       },
       "text" => {
@@ -320,108 +319,83 @@ impl TtsService {
         Err(e) => Err(format!("Failed to start system audio command: {}", e)),
       },
       Platform::Linux => {
-        use rodio::{source::Source, Decoder, OutputStream};
-        let resolved_path = if std::path::Path::new(path).is_absolute() {
-          path.to_string()
-        } else if let Some(handle) = &self.app_handle {
-          handle
-            .path()
-            .resolve(path, tauri::path::BaseDirectory::Resource)
-            .map_err(|e| format!("Failed to resolve resource path: {}", e))?
-            .to_string_lossy()
-            .to_string()
-        } else {
-          path.to_string()
-        };
-        let logger = self.logger.clone();
-        let audio_path = resolved_path.clone();
-
-        match tokio::task::spawn_blocking(move || {
-          let (_stream, stream_handle) = OutputStream::try_default().map_err(|e| e.to_string())?;
-          let file = std::fs::File::open(&audio_path).map_err(|e| e.to_string())?;
-          let source = Decoder::new(std::io::BufReader::new(file)).map_err(|e| e.to_string())?;
-          stream_handle
-            .play_raw(source.convert_samples())
-            .map_err(|e| e.to_string())?;
-          std::thread::sleep(std::time::Duration::from_secs(2));
-          Ok::<(), String>(())
-        })
-        .await
+        #[cfg(target_os = "linux")]
         {
-          Ok(Ok(_)) => {
-            logger.success("TTS Service: Audio playback completed using rodio");
-            Ok(())
-          }
-          Ok(Err(e)) => {
-            logger.error(&format!("TTS Service: Rodio playback failed: {}", e));
-            let commands = vec![
-              ("paplay", vec![resolved_path.clone()]),
-              ("aplay", vec![resolved_path.clone()]),
-              (
-                "cvlc",
-                vec!["--play-and-exit".to_string(), resolved_path.clone()],
-              ),
-              ("play", vec![resolved_path.clone()]),
-              ("mpg123", vec![resolved_path.clone()]),
-              ("mplayer", vec![resolved_path.clone()]),
-            ];
-
-            let mut last_error = String::new();
-            for (cmd, args) in commands {
-              match tokio::process::Command::new(cmd).args(&args).spawn() {
-                Ok(child) => {
-                  self
-                    .logger
-                    .debug(&format!("TTS Service: Using {} to play audio", cmd));
-                  {
-                    let mut playback = self.current_playback.lock_result()?;
-                    *playback = Some(child);
-                  }
-                  let logger = self.logger.clone();
-                  let playback = self.current_playback.clone();
-                  tokio::spawn(async move {
-                    let child = {
-                      let mut p = match playback.lock_result() {
-                        Ok(guard) => guard,
-                        Err(e) => {
-                          logger.error(&format!("Failed to lock playback: {}", e));
-                          return;
-                        }
-                      };
-                      p.take()
-                    };
-                    if let Some(mut child) = child {
-                      match child.wait().await {
-                        Ok(status) if status.success() => {
-                          logger.success("TTS Service: System audio playback completed");
-                        }
-                        Ok(status) => {
-                          logger.error(&format!(
-                            "System audio command failed with status: {}",
-                            status
-                          ));
-                        }
-                        Err(e) => {
-                          logger.error(&format!("Failed to wait for audio command: {}", e));
-                        }
-                      }
-                    }
-                  });
-                  return Ok(());
-                }
-                Err(e) => {
-                  last_error = format!("{}: {}", cmd, e);
-                  continue;
-                }
-              }
+          use crate::services::tts::audio::rodio_player;
+          if let Some(ref handle) = self.app_handle {
+            if let Ok(()) = rodio_player::play_with_rodio(path, &self.logger, Some(handle)) {
+              return Ok(());
             }
-            Err(format!(
-              "No suitable audio player found on Linux. Tried: {}",
-              last_error
-            ))
           }
-          Err(e) => Err(format!("Failed to run audio playback: {}", e)),
         }
+
+        let commands = vec![
+          ("paplay", vec![] as Vec<&str>),
+          ("aplay", vec![]),
+          ("cvlc", vec!["--play-and-exit".to_string()]),
+          ("play", vec![]),
+          ("mpg123", vec![]),
+          ("mplayer", vec![]),
+        ];
+
+        let mut last_error = String::new();
+        for (cmd, args) in commands {
+          let mut cmd_builder = std::process::Command::new(cmd);
+          cmd_builder.arg(path);
+          for arg in args {
+            cmd_builder.arg(arg);
+          }
+          match cmd_builder.spawn() {
+            Ok(child) => {
+              self
+                .logger
+                .debug(&format!("TTS Service: Using {} to play audio", cmd));
+              {
+                let mut playback = self.current_playback.lock_result()?;
+                *playback = Some(child);
+              }
+              let logger = self.logger.clone();
+              let playback = self.current_playback.clone();
+              tokio::spawn(async move {
+                let child = {
+                  let mut p = match playback.lock_result() {
+                    Ok(guard) => guard,
+                    Err(e) => {
+                      logger.error(&format!("Failed to lock playback: {}", e));
+                      return;
+                    }
+                  };
+                  p.take()
+                };
+                if let Some(mut child) = child {
+                  match child.wait().await {
+                    Ok(status) if status.success() => {
+                      logger.success("TTS Service: System audio playback completed");
+                    }
+                    Ok(status) => {
+                      logger.error(&format!(
+                        "System audio command failed with status: {}",
+                        status
+                      ));
+                    }
+                    Err(e) => {
+                      logger.error(&format!("Failed to wait for audio command: {}", e));
+                    }
+                  }
+                }
+              });
+              return Ok(());
+            }
+            Err(e) => {
+              last_error = format!("{}: {}", cmd, e);
+              continue;
+            }
+          }
+        }
+        Err(format!(
+          "No suitable audio player found on Linux. Tried: {}",
+          last_error
+        ))
       }
       _ => Err(format!(
         "Unsupported platform for system audio playback: {:?}",

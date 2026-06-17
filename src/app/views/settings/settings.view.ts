@@ -331,8 +331,6 @@ export class SettingsView implements OnInit {
     }
   }
 
-  onAccordionToggle(_itemId: string): void {}
-
   onAiTabChange(tabId: string): void {
     this.selectedAiTab = tabId;
   }

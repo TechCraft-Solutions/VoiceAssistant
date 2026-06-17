@@ -27,9 +27,6 @@ pub mod audio_utils;
 #[path = "phrase-matching.helper.rs"]
 pub mod phrase_matching;
 
-#[path = "platform_detection.rs"]
-pub mod platform_detection;
-
 #[path = "platform_utils.rs"]
 pub mod platform_utils;
 
