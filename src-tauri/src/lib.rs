@@ -4,9 +4,8 @@ pub mod entities;
 pub mod errors;
 pub mod utils;
 
-pub mod models;
-pub mod providers;
 pub mod commands;
+pub mod models;
 pub mod services;
 pub mod traits;
 
@@ -27,6 +26,7 @@ use crate::errors::AppError;
 /* routes */
 use commands::{
   command::{get_command_templates, get_current_platform, load_commands, save_commands},
+  logger::log_message,
   settings::{
     download_vosk_model, get_default_stt_model_path, get_default_tts_model_path, get_device_type,
     get_ollama_available_models, get_vosk_model_status, list_directory, load_settings,
@@ -34,7 +34,6 @@ use commands::{
   },
   tauri_stt::{get_input_devices, start_tauri_stt_recognition, stop_tauri_stt_recognition},
   vlm::{list_windows, process_vlm_request, start_vlm_recognition, stop_vlm_recognition},
-  logger::log_message,
   voice::{
     get_voice_recognition_state, start_application_only_recognition, start_voice_recognition,
     stop_voice_recognition,
@@ -146,10 +145,11 @@ pub fn run() {
       let logger = Logger::new(app_handle.clone());
 
       init_log_system_with_handle(
-          "voice_assistant",
-          log::LevelFilter::Info,
-          app_handle.clone(),
-      ).ok();
+        "voice_assistant",
+        log::LevelFilter::Info,
+        app_handle.clone(),
+      )
+      .ok();
 
       let app_data_dir = app
         .path()
