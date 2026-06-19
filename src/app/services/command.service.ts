@@ -1,12 +1,12 @@
 /* sys lib */
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import { getAppLogger } from "@services/logging.service";
 import { Command, CommandTemplateExtended, PlatformInfo } from "@models/command.model";
 import { v4 as uuidv4 } from "uuid";
-import { invoke } from "@tauri-apps/api/core";
 
 /* services */
 import { UnifiedStorageService } from "@core/services/unified-storage.service";
+import { TauriApiService } from "@app/api/tauri-api.service";
 
 export class CommandError extends Error {
   constructor(
@@ -24,6 +24,7 @@ export class CommandError extends Error {
 export class CommandService {
   private isLoaded = false;
   private logger = getAppLogger();
+  private tauriApi = inject(TauriApiService);
 
   constructor(private unifiedStorage: UnifiedStorageService) {}
 
@@ -138,7 +139,7 @@ export class CommandService {
 
   async getPlatform(): Promise<PlatformInfo> {
     try {
-      return await invoke<PlatformInfo>("get_current_platform");
+      return await this.tauriApi.invoke<PlatformInfo>("get_current_platform");
     } catch (error) {
       this.logger.error("Failed to get platform", error, { context: "CommandService" });
       throw new CommandError(`Error getting platform: ${error}`, "PLATFORM_ERROR");
@@ -147,7 +148,7 @@ export class CommandService {
 
   async getCommandTemplates(): Promise<CommandTemplateExtended[]> {
     try {
-      return await invoke<CommandTemplateExtended[]>("get_command_templates");
+      return await this.tauriApi.invoke<CommandTemplateExtended[]>("get_command_templates");
     } catch (error) {
       this.logger.error("Failed to get command templates", error, { context: "CommandService" });
       throw new CommandError(`Error getting command templates: ${error}`, "TEMPLATES_ERROR");

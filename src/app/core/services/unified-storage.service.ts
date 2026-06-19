@@ -1,11 +1,9 @@
-import { Injectable, inject, signal, computed } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
-import { JsonDbService } from "./json-db.service";
-import { Command } from "@shared/models/command.model";
-import { SettingsModel } from "@shared/models/settings.model";
+import { Injectable, signal, computed } from "@angular/core";
+import { getAppLogger } from "@shared/services/local-storage.service";
+import { JsonDbService } from "@services/json-db.service";
+import { Command } from "@models/command.model";
+import { SettingsModel } from "@models/generated/settings.model";
 import { WindowInfo } from "@models/app-selector.model";
-import { SettingsStore } from "@stores/settings.store";
-import { CommandStore } from "@stores/command.store";
 import { MAX_CHAT_MESSAGES } from "@shared/utils/constants";
 
 export interface ChatMessage {
@@ -18,8 +16,6 @@ export interface ChatMessage {
 @Injectable({ providedIn: "root" })
 export class UnifiedStorageService {
   private logger = getAppLogger();
-  private settingsStore = inject(SettingsStore);
-  private commandStore = inject(CommandStore);
 
   private readonly _settings = signal<SettingsModel | null>(null);
   private readonly _commands = signal<Command[]>([]);
@@ -69,7 +65,6 @@ export class UnifiedStorageService {
     try {
       const settings = await this.jsonDb.read<SettingsModel>("settings");
       this._settings.set(settings);
-      this.settingsStore.setSettings(settings!);
       this.logger.debug("Settings hydrated", { context: "UnifiedStorageService" });
       return settings;
     } catch (error) {
@@ -89,7 +84,6 @@ export class UnifiedStorageService {
     try {
       const data = await this.jsonDb.read<{ commands: Command[] }>("commands");
       this._commands.set(data?.commands || []);
-      this.commandStore.setCommands(data?.commands || []);
       this.logger.debug("Commands hydrated", {
         context: "UnifiedStorageService",
         count: data?.commands?.length || 0,
@@ -110,7 +104,6 @@ export class UnifiedStorageService {
 
   async saveSettings(settings: SettingsModel): Promise<void> {
     this._settings.set(settings);
-    this.settingsStore.setSettings(settings);
     await this.jsonDb.write("settings", settings);
     this.logger.debug("Settings saved", { context: "UnifiedStorageService" });
   }
@@ -121,7 +114,6 @@ export class UnifiedStorageService {
 
   async saveCommands(commands: Command[]): Promise<void> {
     this._commands.set(commands);
-    this.commandStore.setCommands(commands);
     await this.jsonDb.write("commands", { commands });
     this.logger.debug("Commands saved", {
       context: "UnifiedStorageService",

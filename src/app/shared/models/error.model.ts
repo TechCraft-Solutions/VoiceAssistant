@@ -3,10 +3,11 @@ export enum TauriApiErrorCode {
   ConnectionFailed = "CONNECTION_FAILED",
   PermissionDenied = "PERMISSION_DENIED",
   NotFound = "NOT_FOUND",
+  Unknown = "UNKNOWN",
 }
 
 export interface TauriApiError {
-  code: TauriApiErrorCode;
+  code: string;
   message: string;
 }
 

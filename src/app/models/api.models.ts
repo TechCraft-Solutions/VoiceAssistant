@@ -1,5 +1,5 @@
 import { Command } from "./command.model";
-import { SettingsModel } from "@shared/models/settings.model";
+import { SettingsModel } from "@models/generated/settings.model";
 
 export interface SettingsResponse {
   status: "success" | "info" | "warning" | "error";

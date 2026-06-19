@@ -11,7 +11,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { WindowInfo } from "@models/app-selector.model";
 
 /* services */
-import { VlmService } from "@services/vlm/vlm.service";
+import { VlmService } from "@services/vlm.service";
 import { VoiceService } from "@services/voice.service";
 import { SettingsService } from "@services/settings.service";
 

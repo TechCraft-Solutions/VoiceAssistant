@@ -3,7 +3,7 @@ import { Injectable, signal } from "@angular/core";
 import { listen } from "@tauri-apps/api/event";
 
 /* services */
-import { BaseService } from "@services/base.service";
+import { BaseService } from "@services/base-crud.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* models */

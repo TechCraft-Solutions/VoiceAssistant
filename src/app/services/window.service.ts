@@ -2,7 +2,7 @@
 import { Injectable } from "@angular/core";
 
 /* services */
-import { BaseService } from "@services/base.service";
+import { BaseService } from "@services/base-crud.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
 /* models */
@@ -25,7 +25,7 @@ export class WindowService extends BaseService {
       if (response.status !== "success") {
         throw new Error(response.message || "Failed to load windows");
       }
-      const windows: WindowInfo[] = response.data;
+      const windows: WindowInfo[] = response.data ?? [];
       return windows
         .filter((window) => window.app_name && window.app_name !== "System")
         .map((window) => ({
@@ -47,7 +47,7 @@ export class WindowService extends BaseService {
     try {
       const response = (await this.tauriApi.invoke("load_settings")) as Response<SettingsModel>;
       if (response.status === "success") {
-        return response.data;
+        return response.data!;
       }
       throw new Error(response.message || "Failed to load settings");
     } catch (error) {

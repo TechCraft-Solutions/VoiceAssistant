@@ -3,7 +3,7 @@ import { getAppLogger } from "@services/logging.service";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
 import { SettingsFormState, VoskModelStatus } from "./form-state";
-import { SettingsModel, Language } from "@shared/models";
+import { SettingsModel, Language } from "@models/generated/settings.model";
 
 export class BackendSyncService {
   private logger = getAppLogger();

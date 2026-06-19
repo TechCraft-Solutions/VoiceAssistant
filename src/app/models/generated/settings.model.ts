@@ -1,12 +1,10 @@
-export type Language = "en" | "ru";
-
-export interface SettingsLocalModel {
-  language: Language;
+export interface LocalSttModel {
+  language: string;
   path: string;
 }
 
 export interface SettingsModel {
-  current_theme: string;
+  current_theme: "light" | "dark";
   selected_ai: string;
   selected_vlm: string;
   selected_tts: string;
@@ -23,7 +21,7 @@ export interface SettingsModel {
   ollama_address: string;
   selected_ollama_model: string;
   local_tts_address: string;
-  local_stt_models: SettingsLocalModel[];
+  local_stt_models: LocalSttModel[];
   wake_word: string;
   listening_timeout_seconds: number;
   listen_to_app_audio: boolean;
@@ -34,27 +32,4 @@ export interface SettingsModel {
   tauri_stt_use_device: string;
 }
 
-export type Status = "success" | "info" | "warning" | "error";
-
-export interface Response<T = unknown> {
-  status: Status;
-  message: string;
-  data: T;
-}
-
-export interface TriggerPhrase {
-  language: Language;
-  phrase: string;
-}
-
-export interface Command {
-  id: string;
-  name: string;
-  trigger_phrases: TriggerPhrase[];
-  target: string;
-  command_type: string;
-  is_programmatic: boolean;
-  enabled?: boolean;
-}
-
-export type CommandType = "open" | "execute" | "vlm";
+export type Language = "en" | "ru";

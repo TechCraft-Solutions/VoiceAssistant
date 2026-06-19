@@ -11,14 +11,15 @@ import { FormsModule } from "@angular/forms";
 import { MatIconModule } from "@angular/material/icon";
 
 import { SettingsChangedPayload } from "@models/api.models";
-import { Response, Language, SettingsModel } from "@shared/models";
+import { Response } from "@models/generated/response.model";
+import { Language, SettingsModel } from "@models/generated/settings.model";
 import { VoskModelInfo, VoskModelStatus } from "./form-state";
 
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { BackendSyncService } from "./backend-sync.service";
-import { getAppLogger } from "@services/logging.service";
-import { SettingsStore, SettingsState } from "@stores/settings.store";
+import { getAppLogger } from "@shared/services/local-storage.service";
+import { SettingsStore } from "@stores/settings.store";
 
 import { SettingsFormState, createInitialFormState } from "./form-state";
 import { ToggleComponent } from "@components/ui/toggle/toggle.component";
@@ -347,6 +348,10 @@ export class SettingsView implements OnInit {
     this.selectedTtsTab = tabId;
   }
 
+  onAccordionToggle(itemId: string): void {
+    this.logger.debug("Accordion toggled", { itemId });
+  }
+
   async loadVoskModelStatus(): Promise<void> {
     try {
       const status = await this.settingsService.getVoskModelStatus();
@@ -421,7 +426,7 @@ export class SettingsView implements OnInit {
     this.backendSync.mapSettingsToFormState(settings, this.formState);
     this.currentTheme = this.formState.current_theme;
     this.backendSync.updateIndices(this.formState);
-    this.store.setSettings(this.formState as unknown as SettingsState);
+    this.store.setSettings(this.formState as any);
     await this.loadOllamaModels();
   }
 

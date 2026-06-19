@@ -1,3 +1,5 @@
+#[path = "character_window.command.rs"]
+pub mod character_window;
 #[path = "command.command.rs"]
 pub mod command;
 #[path = "log.command.rs"]

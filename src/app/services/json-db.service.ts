@@ -1,9 +1,8 @@
 import { Injectable } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
-import { invoke } from "@tauri-apps/api/core";
+import { getAppLogger } from "@shared/services/local-storage.service";
 import { appDataDir, join } from "@tauri-apps/api/path";
 import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { DEFAULT_API_PORT, OLLAMA_API_PORT } from "../../shared/utils/constants";
+import { DEFAULT_API_PORT, OLLAMA_API_PORT } from "../shared/utils/constants";
 
 export interface ConfigFiles {
   settings: string;

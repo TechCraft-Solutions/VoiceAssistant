@@ -113,7 +113,8 @@ export class ErrorHandlerService {
     if (error.code === TauriApiErrorCode.Timeout) return false;
     if (error.code === TauriApiErrorCode.ConnectionFailed) return true;
     if (isTauriApiError(error)) return false;
-    return error.code !== "UNKNOWN";
+    const appError = error as AppError;
+    return appError.code !== "UNKNOWN";
   }
 
   private showToast(appError: AppError): void {

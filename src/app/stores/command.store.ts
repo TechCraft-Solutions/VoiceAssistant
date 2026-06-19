@@ -1,83 +1,35 @@
 import { Injectable, signal, computed } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import { Command } from "@models/command.model";
 
 export interface CommandState {
   commands: Command[];
-  loaded: boolean;
-  loading: boolean;
 }
-
-const initialCommandState: CommandState = {
-  commands: [],
-  loaded: false,
-  loading: false,
-};
 
 @Injectable({ providedIn: "root" })
 export class CommandStore {
-  private logger = getAppLogger();
+  private _commands = signal<Command[]>([]);
 
-  private readonly _state = signal<CommandState>(initialCommandState);
+  commands = computed(() => this._commands());
 
-  readonly state = this._state.asReadonly();
-  readonly commands = computed(() => this._state().commands);
-  readonly loaded = computed(() => this._state().loaded);
-  readonly loading = computed(() => this._state().loading);
-
-  readonly commandCount = computed(() => this._state().commands.length);
-
-  readonly enabledCommands = computed(() => this._state().commands.filter((cmd) => cmd.enabled));
-
-  readonly programmaticCommands = computed(() =>
-    this._state().commands.filter((cmd) => cmd.is_programmatic)
-  );
-
-  readonly regularCommands = computed(() =>
-    this._state().commands.filter((cmd) => !cmd.is_programmatic)
-  );
+  state = computed<CommandState>(() => ({ commands: this._commands() }));
 
   setCommands(commands: Command[]): void {
-    this._state.update((current) => ({
-      ...current,
-      commands,
-      loaded: true,
-      loading: false,
-    }));
-  }
-
-  addCommand(command: Command): void {
-    this._state.update((current) => ({
-      ...current,
-      commands: [command, ...current.commands],
-    }));
-  }
-
-  updateCommand(updatedCommand: Command): void {
-    this._state.update((current) => ({
-      ...current,
-      commands: current.commands.map((cmd) =>
-        cmd.id === updatedCommand.id ? updatedCommand : cmd
-      ),
-    }));
-  }
-
-  removeCommand(commandId: string): void {
-    this._state.update((current) => ({
-      ...current,
-      commands: current.commands.filter((cmd) => cmd.id !== commandId),
-    }));
-  }
-
-  setLoading(loading: boolean): void {
-    this._state.update((current) => ({ ...current, loading }));
-  }
-
-  reset(): void {
-    this._state.set(initialCommandState);
+    this._commands.set(commands);
   }
 
   getCommandById(id: string): Command | undefined {
-    return this._state().commands.find((cmd) => cmd.id === id);
+    return this._commands().find((c) => c.id === id);
+  }
+
+  updateCommand(updated: Command): void {
+    this._commands.update((cmds) => cmds.map((c) => (c.id === updated.id ? updated : c)));
+  }
+
+  addCommand(command: Command): void {
+    this._commands.update((cmds) => [...cmds, command]);
+  }
+
+  removeCommand(id: string): void {
+    this._commands.update((cmds) => cmds.filter((c) => c.id !== id));
   }
 }

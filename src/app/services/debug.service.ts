@@ -1,7 +1,6 @@
 /* sys lib */
 import { Injectable } from "@angular/core";
 import { getAppLogger } from "@services/logging.service";
-import { invoke } from "@tauri-apps/api/core";
 import { listen, Event } from "@tauri-apps/api/event";
 
 @Injectable({

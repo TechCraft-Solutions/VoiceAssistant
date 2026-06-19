@@ -25,6 +25,7 @@ use crate::errors::AppError;
 
 /* routes */
 use commands::{
+  character_window::set_character_emotion,
   command::{get_command_templates, get_current_platform, load_commands, save_commands},
   logger::log_message,
   settings::{
@@ -409,6 +410,7 @@ pub fn run() {
       start_vlm_recognition,
       stop_vlm_recognition,
       log_message,
+      set_character_emotion,
     ])
     .run(tauri::generate_context!())
     .map_err(|e| AppError::Unknown(format!("error while running tauri application: {}", e)));

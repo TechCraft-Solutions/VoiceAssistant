@@ -9,7 +9,7 @@ export const routes: Routes = [
   },
   {
     path: "vlm",
-    loadComponent: () => import("@views/vlm/vlm.view").then((m) => m.VlmView),
+    loadComponent: () => import("@views/vlm.view").then((m) => m.VlmView),
   },
   {
     path: "settings",

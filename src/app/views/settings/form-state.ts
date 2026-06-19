@@ -1,4 +1,4 @@
-import { SettingsLocalModel, Language } from "@shared/models";
+import { LocalSttModel, Language } from "@models/generated/settings.model";
 
 export type VoskModelStatus = "not_found" | "ready" | "downloading" | "error";
 
@@ -41,7 +41,7 @@ export interface SettingsFormState {
   google_tts_api_key: string;
   local_tts_address: string;
 
-  local_stt_models: SettingsLocalModel[];
+  local_stt_models: LocalSttModel[];
   local_stt_model_path: string;
   new_model_language: Language;
   new_model_path: string;

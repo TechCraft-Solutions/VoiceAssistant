@@ -2,7 +2,7 @@
 import { Injectable } from "@angular/core";
 
 /* services */
-import { BaseService } from "@services/base.service";
+import { BaseService } from "@services/base-crud.service";
 import { UnifiedStorageService } from "@core/services/unified-storage.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 

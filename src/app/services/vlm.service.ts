@@ -8,7 +8,7 @@ import {
 import { UnifiedStorageService } from "@core/services/unified-storage.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 import { WindowInfo } from "@models/app-selector.model";
-import { Response } from "@shared/models";
+import { Response } from "@models/generated/response.model";
 
 @Injectable({ providedIn: "root" })
 export class VlmService {
@@ -42,6 +42,9 @@ export class VlmService {
     }
 
     const enhancedPrompt = `[Image analysis] ${prompt}\n\nImage data: ${imageData.substring(0, 100)}...`;
+    if (!provider.complete) {
+      throw new Error(`Provider ${providerId} does not support text completion`);
+    }
     return provider.complete(enhancedPrompt, options);
   }
 
@@ -51,7 +54,7 @@ export class VlmService {
         await this.tauriApi.invoke<
           Response<Array<{ id: number; title: string; app_name: string }>>
         >("list_windows");
-      const windows: WindowInfo[] = response.data.map((w) => ({
+      const windows: WindowInfo[] = (response.data ?? []).map((w) => ({
         id: w.id,
         pid: null,
         title: w.title,

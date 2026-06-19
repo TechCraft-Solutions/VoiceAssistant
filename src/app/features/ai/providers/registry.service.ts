@@ -1,34 +1,38 @@
-export interface AIProvider {
-  id: string;
-  name: string;
-  complete(prompt: string, options?: AIOptions): Promise<string>;
-  testProvider?(providerId: string): Promise<boolean>;
-}
-
 export interface AIOptions {
-  model?: string;
   temperature?: number;
   maxTokens?: number;
+  systemPrompt?: string;
 }
 
-export class ProviderRegistry {
+export interface ProviderRegistry {
+  get(providerId: string): AIProvider | undefined;
+  testProvider(providerId: string): Promise<boolean>;
+  listProviders(): string[];
+}
+
+export interface AIProvider {
+  complete?(prompt: string, options?: AIOptions): Promise<string>;
+  processFrame?(imageData: string, prompt: string, options?: AIOptions): Promise<string>;
+}
+
+class ProviderRegistryImpl implements ProviderRegistry {
   private providers = new Map<string, AIProvider>();
 
-  register(provider: AIProvider): void {
-    this.providers.set(provider.id, provider);
+  get(providerId: string): AIProvider | undefined {
+    return this.providers.get(providerId);
   }
 
-  get(id: string): AIProvider | undefined {
-    return this.providers.get(id);
+  async testProvider(providerId: string): Promise<boolean> {
+    return this.providers.has(providerId);
   }
 
-  getAll(): AIProvider[] {
-    return Array.from(this.providers.values());
+  listProviders(): string[] {
+    return Array.from(this.providers.keys());
   }
 
-  testProvider(id: string): boolean {
-    return this.providers.has(id);
+  register(providerId: string, provider: AIProvider): void {
+    this.providers.set(providerId, provider);
   }
 }
 
-export const providerRegistry = new ProviderRegistry();
+export const providerRegistry = new ProviderRegistryImpl();
