@@ -11,8 +11,7 @@
       "@models/*": ["src/app/models/*"],
       "@core/*": ["src/app/core/*"],
       "@services/*": ["src/app/services/*"],
-      "@services/logger.service": ["src/app/services/logger.service"],
-      "@services/logging.service": ["src/app/shared/services/logging.service"],
+      "@services/logging.service": ["src/app/core/services/local-storage.service"],
       "@stores/*": ["src/app/stores/*"],
       "@mixins/*": ["src/app/mixins/*"],
       "@helpers/*": ["src/app/helpers/*"],
@@ -23,7 +22,7 @@
       "@shared/*": ["src/app/shared/*"],
       "@shared/services/*": ["src/app/shared/services/*"],
       "@shared/utils/*": ["src/app/shared/utils/*"],
-      "@models/generated/*": ["src/app/shared/models/*"],
+      "@models/generated/*": ["src/app/models/generated/*"],
       "@features/*": ["src/app/features/*"],
       "@tauri-shared/*": ["../_shared/*"]
     },
