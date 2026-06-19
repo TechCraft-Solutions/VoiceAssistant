@@ -16,7 +16,6 @@ import { SettingsModel } from "@models/generated/settings.model";
 
 /* services */
 import { WindowService } from "@services/window.service";
-import { getAppLogger } from "@services/logging.service";
 
 @Component({
   selector: "app-app-selector",
@@ -34,7 +33,6 @@ import { getAppLogger } from "@services/logging.service";
 })
 export class AppSelectorComponent implements OnInit {
   private windowService = inject(WindowService);
-  private logger = getAppLogger();
 
   windows: WindowInfo[] = [];
   filteredWindows: WindowInfo[] = [];
@@ -55,7 +53,6 @@ export class AppSelectorComponent implements OnInit {
     try {
       return await this.windowService.loadWindows();
     } catch (error) {
-      this.logger.error("Failed to load windows", error, { context: "AppSelector" });
       return [];
     }
   }
@@ -67,9 +64,7 @@ export class AppSelectorComponent implements OnInit {
       this.windows.forEach((window) => {
         window.is_enabled = enabledApps.includes(window.app_name);
       });
-    } catch (error) {
-      this.logger.error("Failed to load enabled apps", error, { context: "AppSelector" });
-    }
+    } catch (error) {}
   }
 
   toggleApp(window: WindowInfo, checked: boolean): void {
@@ -85,9 +80,7 @@ export class AppSelectorComponent implements OnInit {
       settings.app_audio_whitelist = [...new Set(enabledApps)];
       await this.windowService.saveSettings(settings);
       this.dialogRef.close();
-    } catch (error) {
-      this.logger.error("Failed to save app whitelist", error, { context: "AppSelector" });
-    }
+    } catch (error) {}
   }
 
   searchApps(query: string): void {

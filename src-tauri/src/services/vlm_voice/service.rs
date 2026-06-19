@@ -13,7 +13,11 @@ lazy_static! {
 
 /* models */
 use crate::constants::SAMPLE_RATE;
-use crate::models::{response::Response, settings::SettingsModel, voice_config::VoiceConfig};
+use crate::models::{
+  response::{Response, Status},
+  settings::SettingsModel,
+  voice_config::VoiceConfig,
+};
 
 /* services */
 use crate::services::{
@@ -148,7 +152,7 @@ impl VlmVoiceService {
         .logger
         .warn("Failed to start VLM voice recognition - already listening");
 
-      return Response::error("Already listening".to_string());
+      return Response::error(Status::Error, "Already listening".to_string());
     }
 
     if self.app_handle.is_none()
@@ -162,7 +166,7 @@ impl VlmVoiceService {
         .logger
         .error("VLM voice recognition failed to start - services not initialized");
 
-      return Response::error("Services not initialized".to_string());
+      return Response::error(Status::Error, "Services not initialized".to_string());
     }
 
     self.listening.store(true, Ordering::SeqCst);

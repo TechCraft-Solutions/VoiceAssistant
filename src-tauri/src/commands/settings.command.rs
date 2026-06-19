@@ -6,6 +6,7 @@ use crate::models::{
   response::{Response, Status},
   settings::SettingsModel,
 };
+use crate::utils::debug_logger::Logger;
 
 #[tauri::command]
 pub async fn load_settings(state: State<'_, AppState>) -> Result<Response<SettingsModel>, String> {
@@ -34,9 +35,7 @@ pub async fn get_ollama_available_models(
       address: ollama_config.address.clone(),
       model: ollama_config.model.clone(),
     };
-    return ollama_settings
-      .get_available_models(state.logger.clone())
-      .await;
+    return ollama_settings.get_available_models(Logger::new()).await;
   }
 
   Err("Ollama configuration not found".to_string())
@@ -127,10 +126,9 @@ pub async fn download_vosk_model(
       "Vosk model downloaded successfully".to_string(),
       (),
     )),
-    Err(e) => Ok(Response::<()>::new(
+    Err(e) => Ok(Response::<()>::error(
       Status::Error,
       format!("Failed to download Vosk model: {}", e),
-      (),
     )),
   }
 }
@@ -160,7 +158,7 @@ pub async fn list_directory(
   path: String,
   filter_extension: Option<String>,
 ) -> Result<Response<Vec<String>>, String> {
-  let expanded = crate::models::settings::expand_path(&path, &state.logger);
+  let expanded = crate::models::settings::expand_path(&path, &Logger::new());
 
   if !expanded.exists() {
     return Ok(Response {
@@ -205,7 +203,7 @@ pub async fn list_directory(
 #[tauri::command]
 pub fn get_default_stt_model_path(state: State<'_, AppState>) -> Result<Response<String>, String> {
   let path = crate::models::settings::DEFAULT_STT_MODEL_PATH;
-  let expanded = crate::models::settings::expand_path(path, &state.logger);
+  let expanded = crate::models::settings::expand_path(path, &Logger::new());
   if !expanded.exists() {
     std::fs::create_dir_all(&expanded)
       .map_err(|e| format!("Failed to create default STT directory: {}", e))?;
@@ -220,7 +218,7 @@ pub fn get_default_stt_model_path(state: State<'_, AppState>) -> Result<Response
 #[tauri::command]
 pub fn get_default_tts_model_path(state: State<'_, AppState>) -> Result<Response<String>, String> {
   let path = crate::models::settings::DEFAULT_TTS_MODEL_PATH;
-  let expanded = crate::models::settings::expand_path(path, &state.logger);
+  let expanded = crate::models::settings::expand_path(path, &Logger::new());
   if !expanded.exists() {
     std::fs::create_dir_all(&expanded)
       .map_err(|e| format!("Failed to create default TTS directory: {}", e))?;

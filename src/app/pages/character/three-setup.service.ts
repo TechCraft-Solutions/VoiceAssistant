@@ -1,20 +1,16 @@
 import * as THREE from "three";
-import { inject } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 
 export class ThreeSetupService {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private renderer: THREE.WebGLRenderer;
   private clock: THREE.Clock;
-  private logger = getAppLogger();
 
   constructor() {
     this.scene = new THREE.Scene();
     this.camera = {} as THREE.PerspectiveCamera;
     this.renderer = {} as THREE.WebGLRenderer;
     this.clock = new THREE.Clock();
-    this.logger.debug("ThreeSetupService: Initialized", { context: "ThreeSetupService" });
   }
 
   getScene(): THREE.Scene {
@@ -34,9 +30,6 @@ export class ThreeSetupService {
   }
 
   init(containerId: string): void {
-    this.logger.debug(`init: Initializing Three.js scene in ${containerId}`, {
-      context: "ThreeSetupService",
-    });
     this.scene.background = new THREE.Color(0xf3f4f6);
 
     this.camera = new THREE.PerspectiveCamera(75, this.getAspectRatio(containerId), 0.1, 1000);
@@ -76,7 +69,6 @@ export class ThreeSetupService {
   }
 
   onWindowResize(containerId: string): void {
-    this.logger.debug("onWindowResize: Handling window resize", { context: "ThreeSetupService" });
     if (this.camera && this.renderer) {
       this.camera.aspect = this.getAspectRatio(containerId);
       this.camera.updateProjectionMatrix();
@@ -97,7 +89,6 @@ export class ThreeSetupService {
   }
 
   dispose(): void {
-    this.logger.debug("dispose: Cleaning up Three.js resources", { context: "ThreeSetupService" });
     if (this.renderer) {
       this.renderer.dispose();
     }

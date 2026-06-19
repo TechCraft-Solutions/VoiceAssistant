@@ -17,7 +17,7 @@ pub async fn save_commands(
   service.save_all_commands(commands.clone()).await?;
 
   let message = format!("Successfully saved {} commands", commands.len());
-  Ok(Response::new(Status::Success, message, ()))
+  Ok(Response::success(message, ()))
 }
 
 #[tauri::command]
@@ -25,8 +25,7 @@ pub async fn load_commands(state: State<'_, AppState>) -> Result<Response<Vec<Co
   let service = state.command_state.service.lock().await;
   let commands = service.get_commands();
 
-  Ok(Response::new(
-    Status::Success,
+  Ok(Response::success(
     format!("Loaded {} commands", commands.len()),
     commands,
   ))

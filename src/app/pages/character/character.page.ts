@@ -1,6 +1,5 @@
 /* sys lib */
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, inject } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -20,7 +19,7 @@ import { TauriApiService } from "@app/api/tauri-api.service";
 import { ThreeSetupService } from "./three-setup.service";
 
 /* components */
-import { ButtonComponent } from "@components/ui/button/button.component";
+import { ButtonComponent } from "@shared/ui/button/button.component";
 import { ModelLoaderService } from "./model-loader.service";
 
 /* utils */
@@ -30,10 +29,10 @@ import { IDLE_TIMEOUT_MS } from "@shared/utils/constants";
   selector: "app-character",
   standalone: true,
   imports: [CommonModule, FormsModule, MatIconModule, MatCheckboxModule, ButtonComponent],
-  templateUrl: "./character.view.html",
+  templateUrl: "./character.page.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CharacterView implements OnInit, OnDestroy {
+export class CharacterPage implements OnInit, OnDestroy {
   isLoading = true;
   isMobile = false;
 
@@ -50,7 +49,6 @@ export class CharacterView implements OnInit, OnDestroy {
   private currentEmotion = "idle";
   private onWindowResizeBind: () => void;
   private animationFrameId: number | null = null;
-  private logger = getAppLogger();
   private tauriApi = inject(TauriApiService);
 
   private emotionAnimations: { [key: string]: string } = {
@@ -169,10 +167,7 @@ export class CharacterView implements OnInit, OnDestroy {
       try {
         await this.tauriApi.invoke("set_character_emotion", { emotion });
       } catch (error) {
-        this.logger.error("Failed to set character emotion via Tauri", error, {
-          context: "CharacterView",
-        });
-
+        console.error("Failed to set character emotion via Tauri", error);
         this.setCharacterEmotionLocal(emotion);
       }
     } else {
@@ -252,7 +247,7 @@ export class CharacterView implements OnInit, OnDestroy {
       const deviceType = await this.tauriApi.invoke("get_device_type");
       this.isMobile = deviceType === "mobile";
     } catch (error) {
-      this.logger.error("Failed to get device type", error, { context: "CharacterView" });
+      console.error("Failed to get device type", error);
       this.isMobile = false;
     }
   }

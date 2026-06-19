@@ -131,7 +131,7 @@ impl SettingsService {
         "Service: Failed to save settings to database: {}",
         e
       ));
-      let response = Response::new(Status::Error, format!("Failed to save settings: {}", e), ());
+      let response = Response::error(Status::Error, format!("Failed to save settings: {}", e));
       let _ = self
         .app_handle
         .emit("ResponseNotification", response.clone());

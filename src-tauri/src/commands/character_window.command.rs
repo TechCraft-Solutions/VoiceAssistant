@@ -1,7 +1,7 @@
 use crate::AppState;
-use tauri::command;
+use tauri::Manager;
 
-#[command]
+#[tauri::command]
 pub async fn set_character_emotion(
   app_handle: tauri::AppHandle,
   emotion: String,

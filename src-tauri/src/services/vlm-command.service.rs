@@ -1,7 +1,7 @@
 use std::process::Command;
 use tauri::{AppHandle, Emitter};
 
-use crate::models::response::Response;
+use crate::models::response::{Response, Status};
 use crate::utils::debug_logger::Logger;
 
 pub struct VlmCommandService {
@@ -26,7 +26,10 @@ impl VlmCommandService {
       self
         .logger
         .error("VLM Command Service: No executable command found in response");
-      return Response::error("No executable command found in response".to_string());
+      return Response::error(
+        Status::Error,
+        "No executable command found in response".to_string(),
+      );
     }
 
     self.logger.debug(&format!(
@@ -76,7 +79,7 @@ impl VlmCommandService {
           e
         ));
 
-        Response::error(format!("Command execution failed: {}", e))
+        Response::error(Status::Error, format!("Command execution failed: {}", e))
       }
     }
   }

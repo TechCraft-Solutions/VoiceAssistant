@@ -1,5 +1,4 @@
 import { Injectable } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import {
   ProviderRegistry,
   AIOptions,
@@ -7,33 +6,27 @@ import {
 } from "@features/ai/providers/registry.service";
 import { UnifiedStorageService } from "@core/services/unified-storage.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
-import { WindowInfo } from "@models/app-selector.model";
-import { Response } from "@models/generated/response.model";
+import { WindowInfo } from "@entities/app-selector.model";
+import { Response } from "@entities/generated/response.model";
 
 @Injectable({ providedIn: "root" })
 export class VlmService {
-  private logger = getAppLogger();
-
   constructor(
     private unifiedStorage: UnifiedStorageService,
     private tauriApi: TauriApiService
-  ) {
-    this.logger.debug("VlmService: Initialized", { context: "VlmService" });
-  }
+  ) {}
 
   async processFrame(imageData: string, prompt: string, options?: AIOptions): Promise<string> {
     const providerId = this.unifiedStorage.settings()?.selected_vlm;
 
     if (!providerId) {
-      this.logger.error("No VLM provider selected", undefined, { context: "VlmService" });
+      console.error("No VLM provider selected");
       throw new Error("No VLM provider selected");
     }
 
     const provider = providerRegistry.get(providerId);
     if (!provider) {
-      this.logger.error(`VLM provider ${providerId} not found`, undefined, {
-        context: "VlmService",
-      });
+      console.error(`VLM provider ${providerId} not found`);
       throw new Error(`VLM provider ${providerId} not found`);
     }
 
@@ -63,7 +56,7 @@ export class VlmService {
       }));
       return { status: "success", data: windows };
     } catch (error) {
-      this.logger.error("List windows failed", error, { context: "VlmService" });
+      console.error("List windows failed", error);
       return { status: "error", data: [], message: String(error) };
     }
   }
@@ -76,20 +69,18 @@ export class VlmService {
 
   async startVlmRecognition(windowId: number | null, mode: string): Promise<void> {
     try {
-      this.logger.debug("Starting VLM recognition", { context: "VlmService", windowId, mode });
       await this.tauriApi.invoke("start_vlm_recognition", { windowId, mode });
     } catch (error) {
-      this.logger.error("Start VLM recognition failed", error, { context: "VlmService" });
+      console.error("Start VLM recognition failed", error);
       throw error;
     }
   }
 
   async stopVlmRecognition(): Promise<void> {
     try {
-      this.logger.debug("Stopping VLM recognition", { context: "VlmService" });
       await this.tauriApi.invoke("stop_vlm_recognition");
     } catch (error) {
-      this.logger.error("Stop VLM recognition failed", error, { context: "VlmService" });
+      console.error("Stop VLM recognition failed", error);
       throw error;
     }
   }

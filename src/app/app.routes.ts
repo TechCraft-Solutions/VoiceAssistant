@@ -5,22 +5,22 @@ export const routes: Routes = [
   { path: "", redirectTo: "/home", pathMatch: "full" },
   {
     path: "home",
-    loadComponent: () => import("@views/home/home.view").then((m) => m.HomeView),
+    loadComponent: () => import("@pages/home/home.page").then((m) => m.HomePage),
   },
   {
     path: "vlm",
-    loadComponent: () => import("@views/vlm.view").then((m) => m.VlmView),
+    loadComponent: () => import("@pages/vlm/vlm.page").then((m) => m.VlmPage),
   },
   {
     path: "settings",
-    loadComponent: () => import("@views/settings/settings.view").then((m) => m.SettingsView),
+    loadComponent: () => import("@pages/settings/settings.page").then((m) => m.SettingsPage),
   },
   {
     path: "command",
-    loadComponent: () => import("@views/command/command.view").then((m) => m.CommandView),
+    loadComponent: () => import("@pages/command/command.page").then((m) => m.CommandPage),
   },
   {
     path: "character",
-    loadComponent: () => import("@views/character/character.view").then((m) => m.CharacterView),
+    loadComponent: () => import("@pages/character/character.page").then((m) => m.CharacterPage),
   },
 ];

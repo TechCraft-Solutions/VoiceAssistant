@@ -2,15 +2,13 @@
 pub mod constants;
 pub mod entities;
 pub mod errors;
+pub mod repositories;
 pub mod utils;
 
 pub mod commands;
 pub mod models;
 pub mod services;
 pub mod traits;
-
-/* logging */
-use utils::logger::logger_backend::init_log_system_with_handle;
 
 /* sys lib */
 use std::collections::HashSet;
@@ -27,7 +25,7 @@ use crate::errors::AppError;
 use commands::{
   character_window::set_character_emotion,
   command::{get_command_templates, get_current_platform, load_commands, save_commands},
-  logger::log_message,
+  log::log_message,
   settings::{
     download_vosk_model, get_default_stt_model_path, get_default_tts_model_path, get_device_type,
     get_ollama_available_models, get_vosk_model_status, list_directory, load_settings,
@@ -59,7 +57,7 @@ use crate::services::{
 };
 
 /* nosql_orm */
-use crate::repositories::json_provider::JsonProvider;
+use crate::repositories::providers::json_provider::JsonProvider;
 
 /* domain state structs */
 pub struct VoiceState {
@@ -115,8 +113,6 @@ pub struct AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  utils::logger::init_logger("voice_assistant", log::LevelFilter::Info).ok();
-
   #[cfg(target_os = "linux")]
   {
     std::env::set_var("ALSA_CONF_PATH", "/dev/null");
@@ -143,14 +139,7 @@ pub fn run() {
 
       let app_handle = app.handle().clone();
 
-      let logger = Logger::new(app_handle.clone());
-
-      init_log_system_with_handle(
-        "voice_assistant",
-        log::LevelFilter::Info,
-        app_handle.clone(),
-      )
-      .ok();
+      let logger = Logger::new();
 
       let app_data_dir = app
         .path()

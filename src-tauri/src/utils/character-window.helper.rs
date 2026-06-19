@@ -2,7 +2,7 @@
 use tauri::{AppHandle, Manager};
 
 /* models */
-use crate::models::response::Response;
+use crate::models::response::{Response, Status};
 use crate::utils::debug_logger::Logger;
 
 #[derive(Clone)]
@@ -46,10 +46,9 @@ impl CharacterAnimationHelper {
             "CharacterAnimationHelper: Failed to execute emotion script: {}",
             e
           ));
-          Response::<serde_json::Value>::new(
+          Response::<serde_json::Value>::error(
             crate::models::response::Status::Error,
             format!("Failed to execute emotion script: {}", e),
-            serde_json::Value::Null,
           )
         }
       }
@@ -57,10 +56,9 @@ impl CharacterAnimationHelper {
       self
         .logger
         .warn("CharacterAnimationHelper: Character window does not exist");
-      Response::<serde_json::Value>::new(
+      Response::<serde_json::Value>::error(
         crate::models::response::Status::Error,
         "Character window does not exist".to_string(),
-        serde_json::Value::Null,
       )
     }
   }
@@ -96,14 +94,17 @@ impl CharacterAnimationHelper {
             "CharacterAnimationHelper: Failed to execute animation script: {}",
             e
           ));
-          Response::error(format!("Failed to execute animation script: {}", e))
+          Response::error(
+            Status::Error,
+            format!("Failed to execute animation script: {}", e),
+          )
         }
       }
     } else {
       self
         .logger
         .warn("CharacterAnimationHelper: Character window does not exist");
-      Response::error("Character window does not exist".to_string())
+      Response::error(Status::Error, "Character window does not exist".to_string())
     }
   }
 
@@ -131,14 +132,17 @@ impl CharacterAnimationHelper {
             "CharacterAnimationHelper: Failed to execute idle animation script: {}",
             e
           ));
-          Response::error(format!("Failed to execute idle animation script: {}", e))
+          Response::error(
+            Status::Error,
+            format!("Failed to execute idle animation script: {}", e),
+          )
         }
       }
     } else {
       self
         .logger
         .warn("CharacterAnimationHelper: Character window does not exist");
-      Response::error("Character window does not exist".to_string())
+      Response::error(Status::Error, "Character window does not exist".to_string())
     }
   }
 
@@ -178,14 +182,17 @@ impl CharacterAnimationHelper {
             "CharacterAnimationHelper: Failed to execute animation signal script: {}",
             e
           ));
-          Response::error(format!("Failed to execute animation signal script: {}", e))
+          Response::error(
+            Status::Error,
+            format!("Failed to execute animation signal script: {}", e),
+          )
         }
       }
     } else {
       self
         .logger
         .warn("CharacterAnimationHelper: Character window does not exist");
-      Response::error("Character window does not exist".to_string())
+      Response::error(Status::Error, "Character window does not exist".to_string())
     }
   }
 }

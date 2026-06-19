@@ -1,7 +1,6 @@
 /* sys lib */
 import { Injectable, inject } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
-import { Command, CommandTemplateExtended, PlatformInfo } from "@models/command.model";
+import { Command, CommandTemplateExtended, PlatformInfo } from "@entities/command.model";
 import { v4 as uuidv4 } from "uuid";
 
 /* services */
@@ -23,7 +22,6 @@ export class CommandError extends Error {
 })
 export class CommandService {
   private isLoaded = false;
-  private logger = getAppLogger();
   private tauriApi = inject(TauriApiService);
 
   constructor(private unifiedStorage: UnifiedStorageService) {}
@@ -44,7 +42,7 @@ export class CommandService {
       await this.unifiedStorage.loadCommands();
       this.isLoaded = true;
     } catch (error) {
-      this.logger.error("Failed to load commands", error, { context: "CommandService" });
+      console.error("Failed to load commands", error);
       throw new CommandError(`Error loading commands: ${error}`, "LOAD_ERROR");
     }
   }
@@ -53,7 +51,7 @@ export class CommandService {
     try {
       await this.unifiedStorage.saveCommands(commands);
     } catch (error) {
-      this.logger.error("Error saving commands:", error, { context: "CommandService" });
+      console.error("Error saving commands:", error);
       throw new CommandError(`Error saving commands: ${error}`, "SAVE_ERROR");
     }
   }
@@ -141,7 +139,7 @@ export class CommandService {
     try {
       return await this.tauriApi.invoke<PlatformInfo>("get_current_platform");
     } catch (error) {
-      this.logger.error("Failed to get platform", error, { context: "CommandService" });
+      console.error("Failed to get platform", error);
       throw new CommandError(`Error getting platform: ${error}`, "PLATFORM_ERROR");
     }
   }
@@ -150,7 +148,7 @@ export class CommandService {
     try {
       return await this.tauriApi.invoke<CommandTemplateExtended[]>("get_command_templates");
     } catch (error) {
-      this.logger.error("Failed to get command templates", error, { context: "CommandService" });
+      console.error("Failed to get command templates", error);
       throw new CommandError(`Error getting command templates: ${error}`, "TEMPLATES_ERROR");
     }
   }

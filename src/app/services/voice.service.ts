@@ -6,9 +6,9 @@ import { listen } from "@tauri-apps/api/event";
 import { BaseService } from "@services/base-crud.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
-/* models */
-import { Response } from "@models/generated/response.model";
-import { SettingsModel } from "@models/generated/settings.model";
+/* entities */
+import { Response } from "@entities/generated/response.model";
+import { SettingsModel } from "@entities/generated/settings.model";
 
 @Injectable({
   providedIn: "root",
@@ -19,7 +19,6 @@ export class VoiceService extends BaseService {
 
   constructor(private tauriApi: TauriApiService) {
     super();
-    this.logger.debug("VoiceService: Initialized", { context: "VoiceService" });
     this.setupListener();
   }
 
@@ -39,7 +38,7 @@ export class VoiceService extends BaseService {
       }
       return response;
     } catch (error) {
-      this.logger.error("Failed to start voice recognition", error, { context: "VoiceService" });
+      console.error("Failed to start voice recognition", error);
       return this.handleError<string>(error, "", "Failed to start voice recognition");
     }
   }
@@ -56,9 +55,7 @@ export class VoiceService extends BaseService {
       }
       return response;
     } catch (error) {
-      this.logger.error("Failed to start application-only voice recognition", error, {
-        context: "VoiceService",
-      });
+      console.error("Failed to start application-only voice recognition", error);
       return this.handleError<string>(
         error,
         "",
@@ -75,7 +72,7 @@ export class VoiceService extends BaseService {
       }
       return response;
     } catch (error) {
-      this.logger.error("Failed to stop voice recognition", error, { context: "VoiceService" });
+      console.error("Failed to stop voice recognition", error);
       return this.handleError<string>(error, "", "Failed to stop voice recognition");
     }
   }
@@ -89,7 +86,7 @@ export class VoiceService extends BaseService {
       }
       throw new Error(response.message || "Failed to load settings");
     } catch (error) {
-      this.logger.error("Failed to load settings", error, { context: "VoiceService" });
+      console.error("Failed to load settings", error);
       throw error;
     }
   }
@@ -99,7 +96,7 @@ export class VoiceService extends BaseService {
       const response: Response = await this.tauriApi.invoke("save_settings", { settings });
       return response;
     } catch (error) {
-      this.logger.error("Failed to save settings", error, { context: "VoiceService" });
+      console.error("Failed to save settings", error);
       throw error;
     }
   }

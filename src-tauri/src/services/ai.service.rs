@@ -1,5 +1,9 @@
 /* models */
-use crate::models::{ai_config::AiConfig, response::Response, settings::SettingsModel};
+use crate::models::{
+  ai_config::AiConfig,
+  response::{Response, Status},
+  settings::SettingsModel,
+};
 
 /* helpers */
 use crate::utils::debug_logger::Logger;
@@ -49,15 +53,15 @@ impl AiService {
             provider_name, e
           ));
 
-          Response::error(format!(
-            "Failed to generate text with {}: {}",
-            provider_name, e
-          ))
+          Response::error(
+            Status::Error,
+            format!("Failed to generate text with {}: {}", provider_name, e),
+          )
         }
       }
     } else {
       self.logger.error("AI Service: AI service not configured");
-      Response::error("AI service not configured.".to_string())
+      Response::error(Status::Error, "AI service not configured.".to_string())
     }
   }
 

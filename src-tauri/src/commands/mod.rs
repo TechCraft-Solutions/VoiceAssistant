@@ -4,8 +4,6 @@ pub mod character_window;
 pub mod command;
 #[path = "log.command.rs"]
 pub mod log;
-#[path = "logger.command.rs"]
-pub mod logger;
 #[path = "settings.command.rs"]
 pub mod settings;
 #[path = "tauri-stt.command.rs"]

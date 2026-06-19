@@ -1,5 +1,4 @@
 import { Component, ChangeDetectionStrategy, inject } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import { MatIconModule } from "@angular/material/icon";
 import { ListeningButtonComponent } from "@components/listening-button/listening-button.component";
 
@@ -7,13 +6,9 @@ import { ListeningButtonComponent } from "@components/listening-button/listening
   selector: "app-home",
   standalone: true,
   imports: [ListeningButtonComponent, MatIconModule],
-  templateUrl: "./home.view.html",
+  templateUrl: "./home.page.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeView {
-  private logger = getAppLogger();
-
-  constructor() {
-    this.logger.debug("HomeView: Initialized", { context: "HomeView" });
-  }
+export class HomePage {
+  constructor() {}
 }

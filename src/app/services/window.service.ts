@@ -5,10 +5,10 @@ import { Injectable } from "@angular/core";
 import { BaseService } from "@services/base-crud.service";
 import { TauriApiService } from "@app/api/tauri-api.service";
 
-/* models */
-import { SettingsModel } from "@models/generated/settings.model";
-import { Response } from "@models/generated/response.model";
-import { WindowInfo } from "@models/app-selector.model";
+/* entities */
+import { SettingsModel } from "@entities/generated/settings.model";
+import { Response } from "@entities/generated/response.model";
+import { WindowInfo } from "@entities/app-selector.model";
 
 @Injectable({
   providedIn: "root",
@@ -19,7 +19,6 @@ export class WindowService extends BaseService {
   }
 
   async loadWindows(): Promise<WindowInfo[]> {
-    this.logger.debug("loadWindows: Loading window list", { context: "WindowService" });
     try {
       const response = (await this.tauriApi.invoke("list_windows")) as Response<WindowInfo[]>;
       if (response.status !== "success") {
@@ -37,13 +36,12 @@ export class WindowService extends BaseService {
         }))
         .sort((a, b) => a.app_name.localeCompare(b.app_name));
     } catch (error) {
-      this.logger.error("loadWindows: Error loading windows", error, { context: "WindowService" });
+      console.error("loadWindows: Error loading windows", error);
       throw error;
     }
   }
 
   async loadSettings(): Promise<SettingsModel> {
-    this.logger.debug("loadSettings: Loading settings", { context: "WindowService" });
     try {
       const response = (await this.tauriApi.invoke("load_settings")) as Response<SettingsModel>;
       if (response.status === "success") {
@@ -51,20 +49,17 @@ export class WindowService extends BaseService {
       }
       throw new Error(response.message || "Failed to load settings");
     } catch (error) {
-      this.logger.error("loadSettings: Error loading settings", error, {
-        context: "WindowService",
-      });
+      console.error("loadSettings: Error loading settings", error);
       throw error;
     }
   }
 
   async saveSettings(settings: SettingsModel): Promise<Response> {
-    this.logger.debug("saveSettings: Saving settings", { context: "WindowService" });
     try {
       const response = (await this.tauriApi.invoke("save_settings", { settings })) as Response;
       return response;
     } catch (error) {
-      this.logger.error("saveSettings: Error saving settings", error, { context: "WindowService" });
+      console.error("saveSettings: Error saving settings", error);
       throw error;
     }
   }

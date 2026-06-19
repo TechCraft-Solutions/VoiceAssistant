@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from "@angular/core";
-import { Command } from "@models/command.model";
+import { Command } from "@entities/command.model";
 
 export interface CommandState {
   commands: Command[];

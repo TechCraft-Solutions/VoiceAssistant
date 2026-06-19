@@ -12,6 +12,7 @@ fn status_to_string(status: Status) -> &'static str {
     Status::Info => "Info",
     Status::Warning => "Warning",
     Status::Error => "Error",
+    _ => "Unknown",
   }
 }
 
@@ -149,6 +150,7 @@ pub fn register_ui_handlers(
                 Status::Info => "Info",
                 Status::Warning => "Warning",
                 Status::Error => "Error",
+                _ => "Unknown",
               };
               logger_clone.info(&format!(
                 "[DEBUG_HANDLER] create_debug_window returned. status={}, message={}",

@@ -1,6 +1,6 @@
 import { Injectable, signal, computed } from "@angular/core";
-import { SettingsModel } from "@models/generated/settings.model";
-import { Language } from "@models/generated/settings.model";
+import { SettingsModel } from "@entities/generated/settings.model";
+import { Language } from "@entities/generated/settings.model";
 
 export interface SettingsState extends Partial<SettingsModel> {
   selected_ai_index?: number;

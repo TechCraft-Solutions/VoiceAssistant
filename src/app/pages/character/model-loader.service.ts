@@ -1,8 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { GLTFResult } from "@models/three-js.model";
-import { inject } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
+import { GLTFResult } from "@entities/three-js.model";
 
 export interface ModelLoadResult {
   model: THREE.Object3D;
@@ -12,23 +10,17 @@ export interface ModelLoadResult {
 }
 
 export class ModelLoaderService {
-  private logger = getAppLogger();
-
   async loadModel(
     scene: THREE.Scene,
     path: string,
     onProgress?: (loading: boolean) => void
   ): Promise<ModelLoadResult | null> {
-    this.logger.debug(`loadModel: Loading model from ${path}`, { context: "ModelLoaderService" });
     return new Promise((resolve) => {
       const loader = new GLTFLoader();
 
       loader.load(
         path,
         (gltf: GLTFResult) => {
-          this.logger.debug("loadModel: Model loaded successfully", {
-            context: "ModelLoaderService",
-          });
           onProgress?.(false);
 
           const model = gltf.scene as THREE.Group;
@@ -75,9 +67,7 @@ export class ModelLoaderService {
         },
         undefined,
         (error: unknown) => {
-          this.logger.error("loadModel: Error loading model", error, {
-            context: "ModelLoaderService",
-          });
+          console.error("loadModel: Error loading model", error);
           onProgress?.(false);
           resolve(null);
         }

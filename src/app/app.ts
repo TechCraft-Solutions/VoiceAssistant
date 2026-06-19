@@ -12,7 +12,6 @@ import { MatIconModule } from "@angular/material/icon";
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { ChatService } from "@services/chat.service";
-import { getAppLogger } from "@services/logging.service";
 
 /* components */
 import { BottomNavComponent } from "@components/bottom-nav/bottom-nav.component";
@@ -26,8 +25,6 @@ import { ChatComponent } from "@components/chat/chat.component";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
-  private logger = getAppLogger();
-
   showNotifications = true;
   showDebugButton = false;
   showCharacterButton = false;
@@ -62,9 +59,7 @@ export class App implements OnInit, OnDestroy {
     private settingsService: SettingsService,
     private router: Router,
     private chatService: ChatService
-  ) {
-    this.logger.debug("App: Initialized", { context: "App" });
-  }
+  ) {}
 
   async ngOnInit() {
     try {
@@ -95,12 +90,7 @@ export class App implements OnInit, OnDestroy {
         .subscribe((event: NavigationEnd) => {
           this.isOnSubPage = event.url === "/debug" || event.url === "/character";
         });
-
-      this.logger.info("App initialization completed", { context: "App" });
     } catch (error) {
-      this.logger.error("Failed to load settings for theme initialization:", error, {
-        context: "App",
-      });
       this.themeService.initializeTheme("light");
     }
   }

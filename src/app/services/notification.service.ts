@@ -1,18 +1,16 @@
 /* sys lib */
 import { Injectable, OnDestroy, signal } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import { timer, Subscription } from "rxjs";
 import { listen } from "@tauri-apps/api/event";
 
-/* models */
-import { Notification, NOTIFICATION_DEFAULT_DURATION } from "@models/notification.model";
-import { Response } from "@models/generated/response.model";
+/* entities */
+import { Notification, NOTIFICATION_DEFAULT_DURATION } from "@entities/notification.model";
+import { Response } from "@entities/generated/response.model";
 
 @Injectable({
   providedIn: "root",
 })
 export class NotificationService implements OnDestroy {
-  private logger = getAppLogger();
   private readonly _notifications = signal<Notification[]>([]);
   private dismissSubscriptions: { [id: string]: Subscription } = {};
   private responseSubscription: Subscription = new Subscription();
@@ -26,9 +24,6 @@ export class NotificationService implements OnDestroy {
   }
 
   private async setupListener() {
-    this.logger.debug("NotificationService: Setting up listener", {
-      context: "NotificationService",
-    });
     this.responseSubscription.add(
       await listen<Response>("ResponseNotification", (event) => {
         const response = event.payload;
@@ -56,9 +51,6 @@ export class NotificationService implements OnDestroy {
     const fullNotification: Notification = { ...notification, id };
     const current = this._notifications();
     this._notifications.set([...current, fullNotification]);
-    this.logger.debug(`NotificationService: Showing notification - ${notification.message}`, {
-      context: "NotificationService",
-    });
 
     const duration = notification.duration || NOTIFICATION_DEFAULT_DURATION;
     this.dismissSubscriptions[id] = timer(duration).subscribe(() => {

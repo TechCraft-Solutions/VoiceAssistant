@@ -1,4 +1,4 @@
-import { Language } from "@models/generated/settings.model";
+import { Language } from "@entities/generated/settings.model";
 
 export type { Language };
 

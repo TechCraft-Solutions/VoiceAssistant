@@ -17,9 +17,6 @@ import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 /* models */
 import { Command, Language } from "@models/command.model";
 
-/* services */
-import { getAppLogger } from "@services/logging.service";
-
 @Component({
   selector: "app-command-item",
   standalone: true,
@@ -28,8 +25,6 @@ import { getAppLogger } from "@services/logging.service";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandItemComponent {
-  private logger = getAppLogger();
-
   @Input() command: Command = {
     id: "",
     name: "",
@@ -45,10 +40,6 @@ export class CommandItemComponent {
   @Output() edit = new EventEmitter<Command>();
   @Output() delete = new EventEmitter<string>();
   @Output() toggleEnabled = new EventEmitter<{ id: string; enabled: boolean }>();
-
-  constructor() {
-    this.logger.debug("CommandItemComponent: Initialized", { context: "CommandItemComponent" });
-  }
 
   getPhrase(): string {
     return (

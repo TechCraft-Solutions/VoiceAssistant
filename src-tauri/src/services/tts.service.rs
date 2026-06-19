@@ -3,7 +3,11 @@ use serde_json::Value;
 use tauri::Manager;
 
 use crate::errors::MutexResult;
-use crate::models::{response::Response, settings::SettingsModel, tts_config::TtsConfig};
+use crate::models::{
+  response::{Response, Status},
+  settings::SettingsModel,
+  tts_config::TtsConfig,
+};
 use crate::traits::tts::TtsServiceFactory;
 use crate::utils::debug_logger::Logger;
 use crate::utils::platform_utils::{kill_audio_processes, Platform};
@@ -87,7 +91,7 @@ impl TtsService {
           self
             .logger
             .error(&format!("TTS Service: Failed to play file: {}", e));
-          Response::error(e)
+          Response::error(Status::Error, e)
         }
       },
       "text" => {
@@ -144,7 +148,7 @@ impl TtsService {
                 self
                   .logger
                   .error(&format!("TTS Service: Failed to play TTS file: {}", e));
-                Response::error(format!("Failed to play TTS file: {}", e))
+                Response::error(Status::Error, format!("Failed to play TTS file: {}", e))
               }
             },
             Err(e) => {
@@ -153,23 +157,26 @@ impl TtsService {
                 service.get_provider_name(),
                 e
               ));
-              Response::error(format!(
-                "Failed to generate {} TTS audio: {}",
-                service.get_provider_name(),
-                e
-              ))
+              Response::error(
+                Status::Error,
+                format!(
+                  "Failed to generate {} TTS audio: {}",
+                  service.get_provider_name(),
+                  e
+                ),
+              )
             }
           }
         } else {
           self.logger.error("TTS Service: TTS service not configured");
-          Response::error("TTS service not configured.".to_string())
+          Response::error(Status::Error, "TTS service not configured.".to_string())
         }
       }
       _ => {
         self
           .logger
           .error(&format!("TTS Service: Invalid speak type: {}", type_speak));
-        Response::error(format!("Invalid speak type: {}", type_speak))
+        Response::error(Status::Error, format!("Invalid speak type: {}", type_speak))
       }
     }
   }
@@ -332,7 +339,7 @@ impl TtsService {
         let commands = vec![
           ("paplay", vec![] as Vec<&str>),
           ("aplay", vec![]),
-          ("cvlc", vec!["--play-and-exit".to_string()]),
+          ("cvlc", vec!["--play-and-exit"]),
           ("play", vec![]),
           ("mpg123", vec![]),
           ("mplayer", vec![]),
@@ -340,7 +347,7 @@ impl TtsService {
 
         let mut last_error = String::new();
         for (cmd, args) in commands {
-          let mut cmd_builder = std::process::Command::new(cmd);
+          let mut cmd_builder = tokio::process::Command::new(cmd);
           cmd_builder.arg(path);
           for arg in args {
             cmd_builder.arg(arg);

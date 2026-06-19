@@ -29,5 +29,3 @@ pub mod phrase_matching;
 
 #[path = "platform_utils.rs"]
 pub mod platform_utils;
-
-pub mod logger;

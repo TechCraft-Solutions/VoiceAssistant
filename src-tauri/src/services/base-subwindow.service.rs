@@ -58,7 +58,10 @@ impl SubwindowService {
         "Service: {} window already exists",
         self.window_label
       ));
-      return Response::error(format!("{} window already exists", self.window_label));
+      return Response::error(
+        Status::Error,
+        format!("{} window already exists", self.window_label),
+      );
     }
     self.logger.debug(&format!(
       "No existing {} window, proceeding to build",
@@ -86,10 +89,10 @@ impl SubwindowService {
         self
           .logger
           .error(&format!("build_window failed with error: {}", e));
-        Response::error(format!(
-          "Failed to create {} window: {}",
-          self.window_label, e
-        ))
+        Response::error(
+          Status::Error,
+          format!("Failed to create {} window: {}", self.window_label, e),
+        )
       }
     }
   }
@@ -257,10 +260,10 @@ impl SubwindowService {
             "Service: Failed to close {} window: {}",
             self.window_label, e
           ));
-          Response::error(format!(
-            "Failed to close {} window: {}",
-            self.window_label, e
-          ))
+          Response::error(
+            Status::Error,
+            format!("Failed to close {} window: {}", self.window_label, e),
+          )
         }
       }
     } else {
@@ -268,7 +271,10 @@ impl SubwindowService {
         "Service: No {} window found to close",
         self.window_label
       ));
-      Response::error(format!("No {} window found", self.window_title))
+      Response::error(
+        Status::Error,
+        format!("No {} window found", self.window_title),
+      )
     }
   }
 
@@ -314,14 +320,17 @@ impl SubwindowService {
             "Service: Failed to execute script in {} window: {}",
             self.window_label, e
           ));
-          Response::error(format!("Failed to execute script: {}", e))
+          Response::error(Status::Error, format!("Failed to execute script: {}", e))
         }
       }
     } else {
       self
         .logger
         .warn(&format!("Service: No {} window found", self.window_label));
-      Response::error(format!("No {} window found", self.window_title))
+      Response::error(
+        Status::Error,
+        format!("No {} window found", self.window_title),
+      )
     }
   }
 }

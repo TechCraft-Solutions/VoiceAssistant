@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::models::response::Response;
+use crate::models::response::{Response, Status};
 use crate::utils::debug_logger::Logger;
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -73,14 +73,17 @@ impl SearchService {
           self
             .logger
             .error(&format!("Failed to parse DuckDuckGo response: {}", e));
-          Response::error(format!("Failed to parse search response: {}", e))
+          Response::error(
+            Status::Error,
+            format!("Failed to parse search response: {}", e),
+          )
         }
       },
       Err(e) => {
         self
           .logger
           .error(&format!("Failed to query DuckDuckGo: {}", e));
-        Response::error(format!("Failed to perform search: {}", e))
+        Response::error(Status::Error, format!("Failed to perform search: {}", e))
       }
     }
   }

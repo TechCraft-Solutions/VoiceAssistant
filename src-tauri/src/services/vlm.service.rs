@@ -49,20 +49,15 @@ impl VlmService {
             "VLM Service: Failed to generate text with {}: {}",
             provider_name, e
           ));
-          Response::new(
+          Response::error(
             Status::Error,
-            format!("Failed to generate text with {}: {}", provider_name, e),
             format!("Failed to generate text with {}: {}", provider_name, e),
           )
         }
       }
     } else {
       self.logger.error("VLM Service: VLM service not configured");
-      Response::new(
-        Status::Error,
-        "VLM service not configured.".to_string(),
-        "VLM service not configured.".to_string(),
-      )
+      Response::error(Status::Error, "VLM service not configured.".to_string())
     }
   }
 

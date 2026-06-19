@@ -116,13 +116,13 @@ pub async fn start_tauri_stt_recognition(
   device_name: Option<String>,
   language: Option<String>,
 ) -> Result<(), String> {
-  let logger = Logger::new(app_handle.clone());
+  let logger = Logger::new();
   TauriSttService::start_recognition_internal(app_handle, device_name, logger, language).await
 }
 
 #[tauri::command]
 pub async fn stop_tauri_stt_recognition(app_handle: AppHandle) -> Result<(), String> {
-  let logger = Logger::new(app_handle.clone());
+  let logger = Logger::new();
   TauriSttService::stop_recognition_internal(app_handle, logger).await
 }
 

@@ -21,9 +21,6 @@ import { Command, Language } from "@models/command.model";
 /* components */
 import { CommandItemComponent } from "@components/command-item/command-item.component";
 
-/* services */
-import { getAppLogger } from "@services/logging.service";
-
 @Component({
   selector: "app-command-list",
   standalone: true,
@@ -32,8 +29,6 @@ import { getAppLogger } from "@services/logging.service";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommandListComponent implements OnChanges {
-  private logger = getAppLogger();
-
   @Input() commands: Command[] = [];
   @Input() selectedLanguage: Language = "en";
   @Input() selectedIds: string[] = [];
@@ -46,10 +41,6 @@ export class CommandListComponent implements OnChanges {
   selectedCommandIds: Set<string> = new Set();
   lastClickedIndex: number = -1;
 
-  constructor() {
-    this.logger.debug("CommandListComponent: Initialized", { context: "CommandListComponent" });
-  }
-
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["selectedIds"]) {
       this.selectedCommandIds.clear();
@@ -61,32 +52,18 @@ export class CommandListComponent implements OnChanges {
   }
 
   onEdit(command: Command): void {
-    this.logger.debug("Edit command requested", {
-      context: "CommandListComponent",
-      commandId: command.id,
-    });
     this.edit.emit(command);
   }
 
   onDelete(id: string): void {
-    this.logger.debug("Delete command requested", {
-      context: "CommandListComponent",
-      commandId: id,
-    });
     this.delete.emit(id);
   }
 
   onDrop(event: CdkDragDrop<Command[]>): void {
-    this.logger.debug("Command dropped", {
-      context: "CommandListComponent",
-      previousIndex: event.previousIndex,
-      currentIndex: event.currentIndex,
-    });
     this.dropped.emit(event);
   }
 
   onToggleEnabled(event: { id: string; enabled: boolean }): void {
-    this.logger.debug("Toggle command enabled", { context: "CommandListComponent", ...event });
     this.toggleEnabled.emit(event);
   }
 

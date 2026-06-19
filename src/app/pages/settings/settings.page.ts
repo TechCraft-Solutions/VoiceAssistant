@@ -10,25 +10,24 @@ import { FormsModule } from "@angular/forms";
 
 import { MatIconModule } from "@angular/material/icon";
 
-import { SettingsChangedPayload } from "@models/api.models";
-import { Response } from "@models/generated/response.model";
-import { Language, SettingsModel } from "@models/generated/settings.model";
+import { SettingsChangedPayload } from "@entities/api.models";
+import { Response } from "@entities/generated/response.model";
+import { Language, SettingsModel } from "@entities/generated/settings.model";
 import { VoskModelInfo, VoskModelStatus } from "./form-state";
 
 import { ThemeService } from "@services/theme.service";
 import { SettingsService } from "@services/settings.service";
 import { BackendSyncService } from "./backend-sync.service";
-import { getAppLogger } from "@shared/services/local-storage.service";
-import { SettingsStore } from "@stores/settings.store";
+import { SettingsStore } from "@store/settings.store";
 
 import { SettingsFormState, createInitialFormState } from "./form-state";
-import { ToggleComponent } from "@components/ui/toggle/toggle.component";
-import { InputComponent } from "@components/ui/input/input.component";
-import { SelectComponent, SelectOption } from "@components/ui/select/select.component";
-import { TabsComponent, Tab } from "@components/ui/tabs/tabs.component";
-import { AccordionComponent } from "@components/ui/accordion/accordion.component";
-import { BadgeComponent } from "@components/ui/badge/badge.component";
-import { ButtonComponent } from "@components/ui/button/button.component";
+import { ToggleComponent } from "@shared/ui/toggle/toggle.component";
+import { InputComponent } from "@shared/ui/input/input.component";
+import { SelectComponent, SelectOption } from "@shared/ui/select/select.component";
+import { TabsComponent, Tab } from "@shared/ui/tabs/tabs.component";
+import { AccordionComponent } from "@shared/ui/accordion/accordion.component";
+import { BadgeComponent } from "@shared/ui/badge/badge.component";
+import { ButtonComponent } from "@shared/ui/button/button.component";
 
 @Component({
   selector: "app-settings",
@@ -45,15 +44,14 @@ import { ButtonComponent } from "@components/ui/button/button.component";
     BadgeComponent,
     ButtonComponent,
   ],
-  templateUrl: "./settings.view.html",
+  templateUrl: "./settings.page.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SettingsView implements OnInit {
+export class SettingsPage implements OnInit {
   store = inject(SettingsStore);
   private themeService = inject(ThemeService);
   private settingsService = inject(SettingsService);
   private cdr = inject(ChangeDetectorRef);
-  private logger = getAppLogger();
   private backendSync = inject(BackendSyncService);
 
   currentTheme: "light" | "dark" = "light";
@@ -349,7 +347,7 @@ export class SettingsView implements OnInit {
   }
 
   onAccordionToggle(itemId: string): void {
-    this.logger.debug("Accordion toggled", { itemId });
+    console.debug("Accordion toggled", { itemId });
   }
 
   async loadVoskModelStatus(): Promise<void> {
@@ -360,7 +358,7 @@ export class SettingsView implements OnInit {
         russian: status.russian as VoskModelStatus,
       };
     } catch (error) {
-      this.logger.error("Failed to load Vosk model status:", error, { context: "Settings" });
+      console.error("Failed to load Vosk model status:", error);
       this.formState.vosk_model_status = { english: "not_found", russian: "not_found" };
     }
   }
@@ -377,7 +375,7 @@ export class SettingsView implements OnInit {
       this.formState.vosk_model_status[langKey] = "ready";
       this.formState.vosk_model_download_progress = 0;
     } catch (error) {
-      this.logger.error("Failed to download Vosk model:", error, { context: "Settings" });
+      console.error("Failed to download Vosk model:", error);
       this.formState.vosk_model_status[langKey] = "error";
     }
   }
@@ -439,7 +437,7 @@ export class SettingsView implements OnInit {
       this.formState.available_tauri_stt_input_devices =
         await this.settingsService.getTauriSttInputDevices();
     } catch (error) {
-      this.logger.error("Failed to load Tauri STT input devices:", error, { context: "Settings" });
+      console.error("Failed to load Tauri STT input devices:", error);
       this.formState.available_tauri_stt_input_devices = [];
     }
   }
@@ -492,7 +490,7 @@ export class SettingsView implements OnInit {
       this.formState.available_ollama_models =
         await this.settingsService.getOllamaAvailableModels();
     } catch (error) {
-      this.logger.error("Failed to load Ollama models:", error, { context: "Settings" });
+      console.error("Failed to load Ollama models:", error);
       this.formState.available_ollama_models = [];
     }
   }
@@ -538,7 +536,7 @@ export class SettingsView implements OnInit {
         this.onModelPathChange();
       }
     } catch (error) {
-      this.logger.error("Error opening folder dialog:", error, { context: "Settings" });
+      console.error("Error opening folder dialog:", error);
     }
   }
 
@@ -553,7 +551,7 @@ export class SettingsView implements OnInit {
         await this.onSettingChange();
       }
     } catch (error) {
-      this.logger.error("Error opening TTS file dialog:", error, { context: "Settings" });
+      console.error("Error opening TTS file dialog:", error);
     }
   }
 
@@ -562,7 +560,7 @@ export class SettingsView implements OnInit {
       try {
         this.formState.default_stt_path = await this.settingsService.getDefaultSttModelPath();
       } catch (error) {
-        this.logger.error("Failed to load default STT model path:", error, { context: "Settings" });
+        console.error("Failed to load default STT model path:", error);
         this.formState.default_stt_path = "";
       }
     }
@@ -570,7 +568,7 @@ export class SettingsView implements OnInit {
       const models = await this.settingsService.listDirectory(this.formState.default_stt_path, "");
       this.formState.available_stt_models = models;
     } catch (error) {
-      this.logger.error("Failed to load available STT models:", error, { context: "Settings" });
+      console.error("Failed to load available STT models:", error);
       this.formState.available_stt_models = [];
     }
   }
@@ -580,7 +578,7 @@ export class SettingsView implements OnInit {
       try {
         this.formState.default_tts_path = await this.settingsService.getDefaultTtsModelPath();
       } catch (error) {
-        this.logger.error("Failed to load default TTS model path:", error, { context: "Settings" });
+        console.error("Failed to load default TTS model path:", error);
         this.formState.default_tts_path = "";
       }
     }
@@ -591,7 +589,7 @@ export class SettingsView implements OnInit {
       );
       this.formState.available_tts_models = models;
     } catch (error) {
-      this.logger.error("Failed to load available TTS models:", error, { context: "Settings" });
+      console.error("Failed to load available TTS models:", error);
       this.formState.available_tts_models = [];
     }
   }

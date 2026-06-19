@@ -27,9 +27,6 @@ import {
   PlaceholderDefinition,
 } from "@models/command.model";
 
-/* services */
-import { getAppLogger } from "@services/logging.service";
-
 @Component({
   selector: "app-manage-command",
   standalone: true,
@@ -46,8 +43,6 @@ import { getAppLogger } from "@services/logging.service";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManageCommandComponent implements OnChanges {
-  private logger = getAppLogger();
-
   @Input() showModal: boolean = false;
   @Input() isEditing: boolean = false;
   @Input() editingProgrammatic: boolean = false;
@@ -69,10 +64,6 @@ export class ManageCommandComponent implements OnChanges {
   russianPhrase: string = "";
   selectedTemplate: CommandTemplateExtended | null = null;
   placeholderValues: { [key: string]: string } = {};
-
-  constructor() {
-    this.logger.debug("ManageCommandComponent: Initialized", { context: "ManageCommandComponent" });
-  }
 
   get isCustom(): boolean {
     return this.selectedTemplate === null;
@@ -206,21 +197,14 @@ export class ManageCommandComponent implements OnChanges {
       this.currentCommand.command_type = "programmatic";
     }
 
-    this.logger.debug("Command save requested", {
-      context: "ManageCommandComponent",
-      name: this.currentCommand.name,
-      isEditing: this.isEditing,
-    });
     this.save.emit(this.currentCommand);
   }
 
   onClose(): void {
-    this.logger.debug("Modal close requested", { context: "ManageCommandComponent" });
     this.closeModal.emit();
   }
 
   onCancel(): void {
-    this.logger.debug("Modal cancel requested", { context: "ManageCommandComponent" });
     this.closeModal.emit();
   }
 }

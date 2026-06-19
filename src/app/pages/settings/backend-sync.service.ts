@@ -1,24 +1,16 @@
 import { inject } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import { SettingsService } from "@services/settings.service";
 import { ThemeService } from "@services/theme.service";
 import { SettingsFormState, VoskModelStatus } from "./form-state";
-import { SettingsModel, Language } from "@models/generated/settings.model";
+import { SettingsModel, Language } from "@entities/generated/settings.model";
 
 export class BackendSyncService {
-  private logger = getAppLogger();
-
   constructor(
     private settingsService: SettingsService,
     private themeService: ThemeService
-  ) {
-    this.logger.debug("BackendSyncService: Initialized", { context: "BackendSyncService" });
-  }
+  ) {}
 
   mapSettingsToFormState(settings: SettingsModel, state: SettingsFormState): void {
-    this.logger.debug("mapSettingsToFormState: Mapping settings to form state", {
-      context: "BackendSyncService",
-    });
     state.current_theme = settings.current_theme as "light" | "dark";
     state.selected_ai = settings.selected_ai;
     state.selected_vlm = settings.selected_vlm || state.available_vlms[0];
@@ -50,9 +42,6 @@ export class BackendSyncService {
   }
 
   mapFormStateToSettings(state: SettingsFormState): SettingsModel {
-    this.logger.debug("mapFormStateToSettings: Mapping form state to settings", {
-      context: "BackendSyncService",
-    });
     return {
       current_theme: state.current_theme,
       selected_ai: state.selected_ai,
@@ -84,7 +73,6 @@ export class BackendSyncService {
   }
 
   updateIndices(state: SettingsFormState): void {
-    this.logger.debug("updateIndices: Updating form indices", { context: "BackendSyncService" });
     state.selected_ai_index = state.available_ais.indexOf(state.selected_ai);
     if (state.selected_ai_index === -1) {
       state.selected_ai_index = 0;

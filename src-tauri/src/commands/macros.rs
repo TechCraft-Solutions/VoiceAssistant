@@ -5,7 +5,7 @@ macro_rules! impl_state_command {
     pub async fn $name(state: State<'_, AppState>) -> Result<Response<$response_type>, String> {
       let service = state.$state_field.service.lock().await;
       let result = service.$name().await;
-      Ok(Response::new(Status::Success, format!("{} completed", stringify!($name)), result))
+      Ok(Response::success(format!("{} completed", stringify!($name)), result))
     }
   };
 }
@@ -20,7 +20,7 @@ macro_rules! impl_state_command_with_data {
     ) -> Result<Response<$response_type>, String> {
       let service = state.$state_field.service.lock().await;
       let result = service.$name(data).await;
-      Ok(Response::new(Status::Success, format!("{} completed", stringify!($name)), result))
+      Ok(Response::success(format!("{} completed", stringify!($name)), result))
     }
   };
 }
@@ -61,7 +61,7 @@ macro_rules! impl_command_route {
       let service = state.$store_field.service.lock().await;
       service.$name(data.clone()).await?;
       let message = format!("Successfully processed {}", stringify!($name));
-      Ok(Response::new(Status::Success, message, ()))
+      Ok(Response::success(message, ()))
     }
   };
 }
@@ -73,7 +73,7 @@ macro_rules! impl_command_route_no_data {
     pub async fn $name(state: State<'_, AppState>) -> Result<Response<$response_type>, String> {
       let service = state.$store_field.service.lock().await;
       let result = service.$name().await;
-      Ok(Response::new(Status::Success, format!("{} completed", stringify!($name)), result))
+      Ok(Response::success(format!("{} completed", stringify!($name)), result))
     }
   };
 }

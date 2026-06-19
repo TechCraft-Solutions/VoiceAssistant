@@ -1,8 +1,7 @@
 import { Injectable } from "@angular/core";
-import { getAppLogger } from "@shared/services/local-storage.service";
 import { appDataDir, join } from "@tauri-apps/api/path";
 import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { DEFAULT_API_PORT, OLLAMA_API_PORT } from "../shared/utils/constants";
+import { DEFAULT_API_PORT, OLLAMA_API_PORT } from "@shared/utils/constants";
 
 export interface ConfigFiles {
   settings: string;
@@ -133,18 +132,11 @@ const DEFAULT_CONFIGS = {
 
 @Injectable({ providedIn: "root" })
 export class JsonDbService {
-  private logger = getAppLogger();
   private configDir = "";
   private initialized = false;
 
-  constructor() {
-    this.logger.debug("JsonDbService: Initialized", { context: "JsonDbService" });
-  }
-
   async initialize(): Promise<void> {
     if (this.initialized) return;
-
-    this.logger.debug("Initializing JSON DB", { context: "JsonDbService" });
 
     const appData = await appDataDir();
     this.configDir = await join(appData, "config");
@@ -160,10 +152,6 @@ export class JsonDbService {
     await this.initializeDefaults();
 
     this.initialized = true;
-    this.logger.info("JSON DB initialized", {
-      context: "JsonDbService",
-      configDir: this.configDir,
-    });
   }
 
   private async initializeDefaults(): Promise<void> {
@@ -179,7 +167,6 @@ export class JsonDbService {
 
     if (!fileExists) {
       await writeTextFile(filePath, JSON.stringify(defaultData, null, 2));
-      this.logger.debug("Created default config", { context: "JsonDbService", key });
     }
   }
 

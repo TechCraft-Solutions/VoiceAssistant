@@ -109,10 +109,7 @@ async fn execute_emotion(app_handle: &AppHandle, emotion: &str) -> Result<(), St
   let service = state.character_window_service.lock().await;
   let result = service.set_character_emotion(emotion.to_string()).await;
   if result.status != crate::models::response::Status::Success {
-    state.logger.error(&format!(
-      "Error setting {} emotion: {}",
-      emotion, result.message
-    ));
+    log::error!("Error setting {} emotion: {}", emotion, result.message);
   }
   Ok(())
 }

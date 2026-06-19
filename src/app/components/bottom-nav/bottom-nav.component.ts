@@ -1,6 +1,5 @@
 /* sys lib */
 import { Component, ChangeDetectionStrategy, inject } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import { CommonModule } from "@angular/common";
 import { RouterLink } from "@angular/router";
 
@@ -23,8 +22,6 @@ interface BottomNavItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BottomNavComponent {
-  private logger = getAppLogger();
-
   bottomNavItems: BottomNavItem[] = [
     { url: "/home", icon: "home", label: "Home" },
     { url: "/vlm", icon: "image", label: "VLM" },
@@ -32,7 +29,5 @@ export class BottomNavComponent {
     { url: "/settings", icon: "settings", label: "Settings" },
   ];
 
-  constructor() {
-    this.logger.debug("BottomNavComponent: Initialized", { context: "BottomNavComponent" });
-  }
+  constructor() {}
 }

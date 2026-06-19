@@ -32,7 +32,7 @@ impl CommonHelper {
       "CommonHelper: Emitting user error: {}",
       user_message
     ));
-    let notification = Response::<()>::new(Status::Error, user_message.to_string(), ());
+    let notification = Response::<()>::error(Status::Error, user_message.to_string());
     let _ = app.emit("ResponseNotification", notification);
   }
 }

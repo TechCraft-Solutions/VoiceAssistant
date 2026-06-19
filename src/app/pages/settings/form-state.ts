@@ -1,4 +1,4 @@
-import { LocalSttModel, Language } from "@models/generated/settings.model";
+import { LocalSttModel, Language } from "@entities/generated/settings.model";
 
 export type VoskModelStatus = "not_found" | "ready" | "downloading" | "error";
 

@@ -1,6 +1,5 @@
 /* sys lib */
 import { Component, ChangeDetectionStrategy, effect, ViewChild, inject } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import { CommonModule } from "@angular/common";
 import { ScrollingModule } from "@angular/cdk/scrolling";
 import { CdkVirtualScrollViewport } from "@angular/cdk/scrolling";
@@ -22,7 +21,6 @@ import { UnifiedStorageService, ChatMessage } from "@core/services/unified-stora
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatComponent {
-  private logger = getAppLogger();
   @ViewChild(CdkVirtualScrollViewport) viewport: CdkVirtualScrollViewport | null = null;
 
   messages: ChatMessage[] = [];
@@ -33,7 +31,6 @@ export class ChatComponent {
     private chatService: ChatService,
     private unifiedStorage: UnifiedStorageService
   ) {
-    this.logger.debug("ChatComponent: Initialized", { context: "ChatComponent" });
     effect(() => {
       const newMessages = this.unifiedStorage.chatMessages();
       const prevLength = this.messages.length;
@@ -56,7 +53,6 @@ export class ChatComponent {
   }
 
   clearChat() {
-    this.logger.debug("ChatComponent: Clearing chat", { context: "ChatComponent" });
     this.chatService.clearMessages();
   }
 

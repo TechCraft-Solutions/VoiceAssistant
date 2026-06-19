@@ -1,6 +1,5 @@
 /* sys lib */
 import { Component, OnInit, ChangeDetectionStrategy, signal, inject, Signal } from "@angular/core";
-import { getAppLogger } from "@services/logging.service";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { CommonModule } from "@angular/common";
 
@@ -23,8 +22,6 @@ import { ThemeChangeEvent } from "@models/settings.model";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationComponent implements OnInit {
-  private logger = getAppLogger();
-
   notifications: Signal<NotificationModel[]> = signal([]);
   isFocused = signal(false);
   currentTheme = signal<"light" | "dark">("light");
@@ -33,7 +30,6 @@ export class NotificationComponent implements OnInit {
     private notificationService: NotificationService,
     private themeService: ThemeService
   ) {
-    this.logger.debug("NotificationComponent: Initialized", { context: "NotificationComponent" });
     this.notifications = this.notificationService.notifications;
   }
 
@@ -61,7 +57,6 @@ export class NotificationComponent implements OnInit {
   }
 
   dismiss(id: string) {
-    this.logger.debug("Notification dismissed", { context: "NotificationComponent", id });
     this.notificationService.dismiss(id);
   }
 
