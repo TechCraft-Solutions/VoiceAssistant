@@ -1,18 +1,3 @@
-const logger = {
-  debug(message: string, component: string = "app"): void {
-    console.debug(`[${component}]`, message);
-  },
-  info(message: string, component: string = "app"): void {
-    console.info(`[${component}]`, message);
-  },
-  warn(message: string, component: string = "app"): void {
-    console.warn(`[${component}]`, message);
-  },
-  error(message: string, component: string = "app"): void {
-    console.error(`[${component}]`, message);
-  },
-};
-
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 export interface LogEntry {
@@ -81,86 +66,46 @@ export interface AppLogger {
   logs: LogEntry[];
 }
 
-class LoggingServiceWrapper implements AppLogger {
-  private loggerService = logger;
-
+class NoopLogger implements AppLogger {
   get logs(): LogEntry[] {
     return [];
   }
-
-  debug(message: string, context?: Record<string, unknown>): void {
-    this.loggerService.debug(`[DEBUG] ${message}`);
-  }
-
-  info(message: string, context?: Record<string, unknown>): void {
-    this.loggerService.info(`[INFO] ${message}`);
-  }
-
-  warn(message: string, context?: Record<string, unknown>, data?: unknown): void {
-    this.loggerService.warn(message);
-  }
-
-  error(message: string, error?: unknown, context?: Record<string, unknown>): void {
-    this.loggerService.error(message);
-  }
-
-  startOperation(name: string, context?: Record<string, unknown>): string {
+  debug(): void {}
+  info(): void {}
+  warn(): void {}
+  error(): void {}
+  startOperation(): string {
     return "";
   }
-
-  completeOperation(name: string, operationId: string, success?: boolean, data?: unknown): void {}
-
-  getLogs(filter?: LogFilter): LogEntry[] {
+  completeOperation(): void {}
+  getLogs(): LogEntry[] {
     return [];
   }
-
-  getRecentLogs(count?: number): LogEntry[] {
+  getRecentLogs(): LogEntry[] {
     return [];
   }
-
   getLogStats(): LogStats {
     return { total: 0, byLevel: {}, bySource: {}, errors: 0, warnings: 0 };
   }
-
-  getLogsForExport(format?: "json" | "csv" | "txt"): string {
+  getLogsForExport(): string {
     return "";
   }
-
-  exportLogs(filename?: string, format?: "json" | "csv" | "txt"): void {}
-
-  setConsoleOutput(enabled: boolean): void {}
-
-  setMemoryOutput(enabled: boolean): void {}
-
-  setFileOutput(enabled: boolean): void {}
-
+  exportLogs(): void {}
+  setConsoleOutput(): void {}
+  setMemoryOutput(): void {}
+  setFileOutput(): void {}
   clearLogs(): void {}
-
   clearOperations(): void {}
-
-  logApiCall(operationId: string, cmd: string, args?: Record<string, unknown>): void {
-    this.loggerService.warn(`[API CALL] ${operationId}: ${cmd}`);
-  }
-
-  logApiResponse(
-    operationId: string,
-    cmd: string,
-    status: number,
-    durationMs: number,
-    result?: unknown
-  ): void {
-    this.loggerService.warn(`[API RESPONSE] ${operationId}: ${cmd} - ${status} (${durationMs}ms)`);
-  }
-
+  logApiCall(): void {}
+  logApiResponse(): void {}
   getProblemsSummary(): LogStats {
     return { total: 0, byLevel: {}, bySource: {}, errors: 0, warnings: 0 };
   }
-
   shareLogs(): string {
     return "";
   }
 }
 
 export function getAppLogger(): AppLogger {
-  return new LoggingServiceWrapper();
+  return new NoopLogger();
 }
