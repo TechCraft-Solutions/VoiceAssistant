@@ -2,6 +2,10 @@
 pub mod character_window;
 #[path = "command.command.rs"]
 pub mod command;
+#[path = "crud_command.rs"]
+pub mod crud_command;
+#[path = "crud.macro.rs"]
+pub mod crud_macro;
 #[path = "log.command.rs"]
 pub mod log;
 #[path = "settings.command.rs"]

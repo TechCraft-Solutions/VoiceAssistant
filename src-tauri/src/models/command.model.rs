@@ -2,7 +2,6 @@
 use super::voice_config::Language;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[allow(non_snake_case)]
 #[ts(rename_all = "snake_case")]
@@ -10,7 +9,6 @@ pub struct TriggerPhrase {
   pub language: Language,
   pub phrase: String,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct Command {
@@ -23,18 +21,15 @@ pub struct Command {
   #[serde(default = "default_enabled")]
   pub enabled: bool,
 }
-
 fn default_enabled() -> bool {
   true
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct TriggerPhraseTemplate {
   pub language: Language,
   pub phrase_template: String,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct PlaceholderDefinition {
@@ -42,7 +37,6 @@ pub struct PlaceholderDefinition {
   pub display_name: String,
   pub description: String,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct PlatformTarget {
@@ -52,7 +46,6 @@ pub struct PlatformTarget {
   pub android: Option<String>,
   pub ios: Option<String>,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct CommandTemplate {
@@ -63,7 +56,6 @@ pub struct CommandTemplate {
   pub platform_target: PlatformTarget,
   pub trigger_phrases: Vec<TriggerPhraseTemplate>,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct CommandTemplateExtended {
@@ -71,7 +63,6 @@ pub struct CommandTemplateExtended {
   pub placeholders: Vec<PlaceholderDefinition>,
   pub is_programmatic: bool,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct PlatformInfo {

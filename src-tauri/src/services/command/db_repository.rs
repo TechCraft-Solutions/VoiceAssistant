@@ -1,20 +1,15 @@
-use async_trait::async_trait;
-
+use super::types::CommandRepository;
 use crate::entities::command_entity::CommandEntity;
 use crate::models::command::Command;
 use crate::services::base_crud_service::BaseCrudService;
-
-use super::types::CommandRepository;
-
+use async_trait::async_trait;
 pub struct DbCommandRepository {
   base_crud_service: std::sync::Arc<BaseCrudService>,
 }
-
 #[async_trait]
 impl CommandRepository for DbCommandRepository {
   async fn load_commands(&self) -> Result<Vec<Command>, String> {
     let entities = self.base_crud_service.get_commands().await?;
-
     let commands: Vec<Command> = entities
       .into_iter()
       .map(|e| Command {
@@ -38,10 +33,8 @@ impl CommandRepository for DbCommandRepository {
         enabled: e.enabled,
       })
       .collect();
-
     Ok(commands)
   }
-
   async fn save_commands(&self, commands: &[Command]) -> Result<(), String> {
     let entities: Vec<CommandEntity> = commands
       .iter()
@@ -65,11 +58,9 @@ impl CommandRepository for DbCommandRepository {
         enabled: c.enabled,
       })
       .collect();
-
     self.base_crud_service.save_commands(entities).await
   }
 }
-
 impl DbCommandRepository {
   pub fn new(base_crud_service: std::sync::Arc<BaseCrudService>) -> Self {
     Self { base_crud_service }

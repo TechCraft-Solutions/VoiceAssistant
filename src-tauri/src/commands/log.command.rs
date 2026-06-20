@@ -6,7 +6,6 @@ pub fn write_log_file(
 ) -> Result<(), String> {
   Ok(())
 }
-
 #[tauri::command]
 pub fn write_enhanced_log(
   _level: String,
@@ -18,7 +17,6 @@ pub fn write_enhanced_log(
 ) -> Result<(), String> {
   Ok(())
 }
-
 #[tauri::command]
 pub fn log_message(_level: String, _message: String) -> Result<(), String> {
   Ok(())

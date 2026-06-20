@@ -1,7 +1,5 @@
 use crate::models::settings::SettingsModel;
-use log::debug;
 use std::collections::HashMap;
-
 pub trait SettingsChangeDetector: Send + 'static {
   fn detect_change(
     &self,
@@ -10,29 +8,24 @@ pub trait SettingsChangeDetector: Send + 'static {
     old_settings: &SettingsModel,
   ) -> bool;
 }
-
 pub struct SettingsChangeRegistry {
   detectors: HashMap<&'static str, Box<dyn SettingsChangeDetector>>,
 }
-
 impl Default for SettingsChangeRegistry {
   fn default() -> Self {
     Self::new()
   }
 }
-
 impl SettingsChangeRegistry {
   pub fn new() -> Self {
     Self {
       detectors: HashMap::new(),
     }
   }
-
   pub fn register<D: SettingsChangeDetector>(mut self, detector: D, key: &'static str) -> Self {
     self.detectors.insert(key, Box::new(detector));
     self
   }
-
   pub fn detect_change(
     &self,
     key: &str,
@@ -46,17 +39,14 @@ impl SettingsChangeRegistry {
       .unwrap_or(true)
   }
 }
-
 pub struct EqualityDetector<F> {
   extract: F,
 }
-
 impl<F> EqualityDetector<F> {
   pub fn new(extract: F) -> Self {
     Self { extract }
   }
 }
-
 impl<F, T: PartialEq> SettingsChangeDetector for EqualityDetector<F>
 where
   F: Fn(&SettingsModel) -> T + Send + 'static,
@@ -70,9 +60,7 @@ where
     (self.extract)(new_settings) != (self.extract)(old_settings)
   }
 }
-
 pub struct DebugWindowDetector;
-
 impl SettingsChangeDetector for DebugWindowDetector {
   fn detect_change(
     &self,
@@ -80,19 +68,10 @@ impl SettingsChangeDetector for DebugWindowDetector {
     new_settings: &SettingsModel,
     old_settings: &SettingsModel,
   ) -> bool {
-    let changed = new_settings.debug_window_enabled != old_settings.debug_window_enabled;
-    if changed {
-      debug!(
-        "Settings change detected: {}: new={}, old={}, changed={}",
-        key, new_settings.debug_window_enabled, old_settings.debug_window_enabled, changed
-      );
-    }
-    changed
+    new_settings.debug_window_enabled != old_settings.debug_window_enabled
   }
 }
-
 pub struct CharacterWindowDetector;
-
 impl SettingsChangeDetector for CharacterWindowDetector {
   fn detect_change(
     &self,
@@ -100,20 +79,11 @@ impl SettingsChangeDetector for CharacterWindowDetector {
     new_settings: &SettingsModel,
     old_settings: &SettingsModel,
   ) -> bool {
-    let changed = new_settings.character_window_enabled != old_settings.character_window_enabled;
-    if changed {
-      debug!(
-        "Settings change detected: {}: new={}, old={}, changed={}",
-        key, new_settings.character_window_enabled, old_settings.character_window_enabled, changed
-      );
-    }
-    changed
+    new_settings.character_window_enabled != old_settings.character_window_enabled
   }
 }
-
 pub fn build_change_registry() -> SettingsChangeRegistry {
   let mut registry = SettingsChangeRegistry::new();
-
   registry.detectors.insert(
     "current_theme",
     Box::new(EqualityDetector::new(|s: &SettingsModel| {
@@ -247,6 +217,5 @@ pub fn build_change_registry() -> SettingsChangeRegistry {
     "character_window_enabled",
     Box::new(CharacterWindowDetector),
   );
-
   registry
 }

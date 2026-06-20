@@ -1,76 +1,46 @@
+use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
 use nosql_orm::Model;
 use nosql_orm::Validate;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-
-use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
-
 #[derive(Debug, Clone, Serialize, Deserialize, Model, Validate, TS)]
 #[table_name("settings")]
 #[serde(rename_all = "snake_case")]
 pub struct SettingsEntity {
   pub id: Option<String>,
-
   pub current_theme: String,
-
   pub selected_ai: String,
-
   pub selected_vlm: String,
-
   pub selected_tts: String,
-
   pub selected_stt: String,
-
   pub selected_voice_language: String,
-
   pub open_ai_api_key: String,
-
   pub google_gemini_api_key: String,
-
   pub anthropic_api_key: String,
-
   pub grok_api_key: String,
-
   pub deepseek_api_key: String,
-
   pub qwen_api_key: String,
-
   pub lm_studio_address: String,
-
   pub vlm_lm_studio_address: String,
-
   pub ollama_address: String,
-
   pub selected_ollama_model: String,
-
   pub local_tts_address: String,
-
   pub local_stt_models: Vec<LocalSttModel>,
-
   pub wake_word: String,
-
   pub listening_timeout_seconds: u64,
-
   pub listen_to_app_audio: bool,
-
   pub listening_mode: String,
-
   pub app_audio_whitelist: Vec<String>,
-
   pub character_window_enabled: bool,
-
   pub debug_window_enabled: bool,
-
   pub tauri_stt_use_device: String,
 }
-
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 pub struct LocalSttModel {
   pub language: String,
   pub path: String,
 }
-
 impl Default for SettingsEntity {
   fn default() -> Self {
     Self {
@@ -104,7 +74,6 @@ impl Default for SettingsEntity {
     }
   }
 }
-
 impl From<SettingsEntity> for crate::models::settings::SettingsModel {
   fn from(entity: SettingsEntity) -> Self {
     Self {
@@ -144,7 +113,6 @@ impl From<SettingsEntity> for crate::models::settings::SettingsModel {
     }
   }
 }
-
 impl From<crate::models::settings::SettingsModel> for SettingsEntity {
   fn from(model: crate::models::settings::SettingsModel) -> Self {
     Self {

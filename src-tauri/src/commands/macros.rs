@@ -9,7 +9,6 @@ macro_rules! impl_state_command {
     }
   };
 }
-
 #[macro_export]
 macro_rules! impl_state_command_with_data {
   ($name:ident, $state_field:ident, $data_type:ty, $response_type:ty) => {
@@ -24,7 +23,6 @@ macro_rules! impl_state_command_with_data {
     }
   };
 }
-
 #[macro_export]
 macro_rules! impl_settings_command {
   ($name:ident) => {
@@ -35,7 +33,6 @@ macro_rules! impl_settings_command {
     }
   };
 }
-
 #[macro_export]
 macro_rules! impl_settings_command_with_data {
   ($name:ident, $data_type:ty) => {
@@ -49,7 +46,6 @@ macro_rules! impl_settings_command_with_data {
     }
   };
 }
-
 #[macro_export]
 macro_rules! impl_command_route {
   ($name:ident, $store_field:ident, $data_type:ty) => {
@@ -65,7 +61,6 @@ macro_rules! impl_command_route {
     }
   };
 }
-
 #[macro_export]
 macro_rules! impl_command_route_no_data {
   ($name:ident, $store_field:ident, $response_type:ty) => {

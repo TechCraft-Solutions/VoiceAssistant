@@ -1,11 +1,9 @@
-use tauri::async_runtime;
-use tauri::Manager;
-
 use crate::models::response::Status;
 use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
 use crate::utils::debug_logger::Logger;
 use crate::AppState;
-
+use tauri::async_runtime;
+use tauri::Manager;
 fn status_to_string(status: Status) -> &'static str {
   match status {
     Status::Success => "Success",
@@ -15,7 +13,6 @@ fn status_to_string(status: Status) -> &'static str {
     _ => "Unknown",
   }
 }
-
 async fn handle_character_window_change(
   app_handle: tauri::AppHandle,
   should_enable: bool,
@@ -34,7 +31,6 @@ async fn handle_character_window_change(
   }
   logger.info("[CHAR_HANDLER] Async task completing");
 }
-
 async fn handle_character_window_enable(state: &AppState, logger: &Logger) {
   logger.info("Service: Attempting to show character window as per setting");
   logger.info("[CHAR_HANDLER] Locking character_window_service...");
@@ -56,7 +52,6 @@ async fn handle_character_window_enable(state: &AppState, logger: &Logger) {
     ));
   }
 }
-
 async fn handle_character_window_disable(state: &AppState, logger: &Logger) {
   logger.info("Service: Attempting to hide character window as per setting");
   logger.info("[CHAR_HANDLER] Locking character_window_service for close...");
@@ -71,7 +66,6 @@ async fn handle_character_window_disable(state: &AppState, logger: &Logger) {
     ));
   }
 }
-
 pub fn register_ui_handlers(
   mut registry: SettingsHandlerRegistry,
   app_handle: tauri::AppHandle,
@@ -83,18 +77,15 @@ pub fn register_ui_handlers(
         let logger_clone = l.clone();
         let app_handle_clone = app_handle_clone.clone();
         let should_enable = settings.character_window_enabled;
-
         l.info(&format!(
           "[CHAR_HANDLER] character_window_enabled changed handler triggered. value={}",
           should_enable
         ));
-
         if settings.character_window_enabled {
           l.info("Service: Character window enabled by user setting");
         } else {
           l.info("Service: Character window disabled by user setting");
         }
-
         l.info("[CHAR_HANDLER] About to spawn async task...");
         async_runtime::spawn(async move {
           logger_clone.info(&format!(
@@ -107,7 +98,6 @@ pub fn register_ui_handlers(
       },
     ));
   }
-
   {
     let app_handle_clone = app_handle.clone();
     registry.register(SettingHandler::new("debug_window_enabled").on_change(
@@ -115,25 +105,21 @@ pub fn register_ui_handlers(
         let logger_clone = l.clone();
         let app_handle_clone = app_handle_clone.clone();
         let should_enable = settings.debug_window_enabled;
-
         l.info(&format!(
           "[DEBUG_HANDLER] debug_window_enabled changed handler triggered. value={}",
           should_enable
         ));
-
         if settings.debug_window_enabled {
           l.info("Service: Debug window enabled by user setting");
         } else {
           l.info("Service: Debug window disabled by user setting");
         }
-
         l.info("[DEBUG_HANDLER] About to spawn async task...");
         async_runtime::spawn(async move {
           logger_clone.info(&format!(
             "[DEBUG_HANDLER] Async task started. debug_window_enabled should be: {}",
             should_enable
           ));
-
           logger_clone.info("[DEBUG_HANDLER] Attempting to get AppState...");
           if let Some(state) = app_handle_clone.try_state::<AppState>() {
             logger_clone.info("[DEBUG_HANDLER] AppState acquired successfully");
@@ -188,6 +174,5 @@ pub fn register_ui_handlers(
       },
     ));
   }
-
   registry
 }

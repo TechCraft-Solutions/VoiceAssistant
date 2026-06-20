@@ -1,12 +1,9 @@
-use cpal::SupportedInputConfigs;
-
 use crate::utils::debug_logger::Logger;
-
+use cpal::SupportedInputConfigs;
 pub struct AudioConfig {
   pub config: cpal::SupportedStreamConfig,
   pub sample_rate: u32,
 }
-
 pub fn select_preferred_audio_config<F>(
   supported_configs: SupportedInputConfigs,
   preferred_rates: &[u32],

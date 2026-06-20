@@ -1,15 +1,12 @@
+use crate::utils::debug_logger::Logger;
 use reqwest::Client;
 use serde_json::Value;
 use std::collections::HashMap;
-
-use crate::utils::debug_logger::Logger;
-
 #[derive(Clone)]
 pub struct HttpClient {
   client: Client,
   logger: Logger,
 }
-
 impl HttpClient {
   pub fn new(logger: Logger) -> Self {
     Self {
@@ -17,7 +14,6 @@ impl HttpClient {
       logger,
     }
   }
-
   pub async fn get(&self, url: &str) -> Result<String, String> {
     self
       .logger
@@ -28,7 +24,6 @@ impl HttpClient {
         .error(&format!("HttpClient: Request failed: {}", e));
       format!("Request failed: {}", e)
     })?;
-
     if response.status().is_success() {
       let json: Value = response.json().await.map_err(|e| {
         self
@@ -53,7 +48,6 @@ impl HttpClient {
       Err(format!("API returned {} - {}", status, error_text))
     }
   }
-
   pub async fn make_api_request(
     &self,
     url: &str,
@@ -68,14 +62,12 @@ impl HttpClient {
     for (key, value) in headers {
       request = request.header(key, &value[..]);
     }
-
     let response = request.json(&body).send().await.map_err(|e| {
       self
         .logger
         .error(&format!("HttpClient: Request failed: {}", e));
       format!("Request failed: {}", e)
     })?;
-
     if response.status().is_success() {
       let json: Value = response.json().await.map_err(|e| {
         self

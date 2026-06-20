@@ -3,7 +3,6 @@ pub mod tts;
 pub mod ui;
 pub mod vlm;
 pub mod voice;
-
 pub use crate::services::settings_service::SettingsService;
 pub use ai::register_ai_handlers;
 pub use tts::register_tts_handlers;

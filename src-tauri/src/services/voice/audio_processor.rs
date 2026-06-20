@@ -1,9 +1,5 @@
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-use tauri::AppHandle;
-use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
-use tokio::time::Duration;
-
+use super::service::VoiceService;
+use super::VoiceState;
 use crate::models::voice_config::VoiceConfig;
 use crate::services::ai::AiService;
 use crate::services::command::CommandService;
@@ -13,10 +9,11 @@ use crate::services::tts::TtsService;
 use crate::services::voice_helpers::{AudioProcessor, ContinuousSpeechProcessor};
 use crate::utils::audio_capture::{AudioCaptureHelper, AudioCaptureMode, AudioCaptureResult};
 use crate::utils::debug_logger::Logger;
-
-use super::service::VoiceService;
-use super::VoiceState;
-
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use tauri::AppHandle;
+use tokio::sync::{mpsc::unbounded_channel, Mutex as TokioMutex};
+use tokio::time::Duration;
 pub async fn process_audio_stream(
   listening: Arc<AtomicBool>,
   app_handle: AppHandle,
@@ -34,7 +31,6 @@ pub async fn process_audio_stream(
   target_device: Option<String>,
 ) -> Result<(), String> {
   let logger_clone = logger.clone();
-
   let capture_mode = if listen_to_app_audio && microphone_enabled {
     AudioCaptureMode::MicrophoneAndApplication
   } else if listen_to_app_audio && !microphone_enabled {
@@ -44,17 +40,13 @@ pub async fn process_audio_stream(
   } else {
     return Err("No audio sources enabled".to_string());
   };
-
   let mut audio_capture = AudioCaptureHelper::new(logger_clone.clone());
   logger_clone.debug("VoiceService: System-wide audio capture enabled (no whitelist filtering)");
-
   let (audio_tx, mut audio_rx) = unbounded_channel::<AudioCaptureResult>();
-
   let is_tauri_stt = {
     let stt = stt_service.lock().await;
     stt.get_provider_name() == "Tauri STT"
   };
-
   if is_tauri_stt {
     logger_clone.debug("Tauri STT detected, skipping manual microphone capture in VoiceService");
     if listen_to_app_audio {
@@ -63,7 +55,6 @@ pub async fn process_audio_stream(
         .await
         .map_err(|e| format!("Failed to start application audio capture: {}", e))?;
     }
-
     let mut stt = stt_service.lock().await;
     stt.start().await?;
   } else {
@@ -72,29 +63,23 @@ pub async fn process_audio_stream(
       .await
       .map_err(|e| format!("Failed to start audio capture: {}", e))?;
   }
-
   logger_clone.debug("Audio recognition started");
-
   let mut state = initial_state;
   let is_application_only = listen_to_app_audio && !microphone_enabled;
   audio_processor.set_application_only(is_application_only);
   audio_processor.set_modes(false, true);
-
   while listening.load(Ordering::SeqCst) {
     if let Ok(audio_result) = audio_rx.try_recv() {
       let is_command_mode = matches!(state, VoiceState::WaitingCommand(_));
       let is_wake_word_mode = matches!(state, VoiceState::Standby);
       audio_processor.set_modes(is_command_mode, is_wake_word_mode);
-
       if let Some(microphone_data) = audio_result.microphone_data {
         match audio_processor.process_audio_chunk(&microphone_data).await {
           Ok(Some(processed_audio)) => {
             let mut stt = stt_service.lock().await;
-
             match stt.recognize_speech(&processed_audio).await {
               Ok(recognized_text) if !recognized_text.is_empty() => {
                 logger_clone.debug(&format!("Microphone STT: {}", recognized_text));
-
                 if let Err(e) = VoiceService::handle_recognized_text(
                   &recognized_text,
                   &config,
@@ -126,19 +111,16 @@ pub async fn process_audio_stream(
           }
         }
       }
-
       if let Some(application_data) = audio_result.application_data {
         static APP_AUDIO_COUNTER: std::sync::atomic::AtomicU32 =
           std::sync::atomic::AtomicU32::new(0);
         let counter = APP_AUDIO_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-
         if counter.is_multiple_of(500) {
           logger_clone.debug(&format!(
             "Processing application audio data for speech recognition - samples: {}",
             application_data.len()
           ));
         }
-
         match audio_processor.process_audio_chunk(&application_data).await {
           Ok(Some(processed_audio)) => {
             logger_clone.debug(&format!(
@@ -146,11 +128,9 @@ pub async fn process_audio_stream(
               processed_audio.len()
             ));
             let mut stt = stt_service.lock().await;
-
             match stt.recognize_speech(&processed_audio).await {
               Ok(recognized_text) if !recognized_text.is_empty() => {
                 logger_clone.debug(&format!("Application audio STT: '{}'", recognized_text));
-
                 if let Err(e) = VoiceService::handle_recognized_text(
                   &recognized_text,
                   &config,
@@ -185,12 +165,9 @@ pub async fn process_audio_stream(
         }
       }
     }
-
     tokio::time::sleep(Duration::from_millis(10)).await;
   }
-
   audio_capture.stop_capture();
   logger_clone.debug("Audio recognition stopped");
-
   Ok(())
 }

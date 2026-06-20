@@ -1,5 +1,4 @@
 use std::process::Command;
-
 pub async fn is_gui_application_window(window_id: u32) -> bool {
   if let Ok(output) = Command::new("xprop")
     .args(["-id", &window_id.to_string(), "WM_STATE"])
@@ -16,7 +15,6 @@ pub async fn is_gui_application_window(window_id: u32) -> bool {
   } else {
     return false;
   }
-
   if let Ok(output) = Command::new("xprop")
     .args(["-id", &window_id.to_string(), "WM_TRANSIENT_FOR"])
     .output()
@@ -28,7 +26,6 @@ pub async fn is_gui_application_window(window_id: u32) -> bool {
       }
     }
   }
-
   if let Ok(output) = Command::new("xprop")
     .args(["-id", &window_id.to_string(), "_NET_WM_WINDOW_TYPE"])
     .output()
@@ -57,7 +54,6 @@ pub async fn is_gui_application_window(window_id: u32) -> bool {
       }
     }
   }
-
   if let Ok(output) = Command::new("xprop")
     .args(["-id", &window_id.to_string(), "WM_NAME"])
     .output()
@@ -67,7 +63,6 @@ pub async fn is_gui_application_window(window_id: u32) -> bool {
       if !output_str.contains("WM_NAME") {
         return false;
       }
-
       for line in output_str.lines() {
         if line.contains("WM_NAME") && line.contains('"') {
           let parts: Vec<&str> = line.split('"').collect();
@@ -85,6 +80,5 @@ pub async fn is_gui_application_window(window_id: u32) -> bool {
   } else {
     return false;
   }
-
   true
 }

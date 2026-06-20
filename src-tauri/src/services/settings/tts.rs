@@ -1,11 +1,8 @@
+use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
+use crate::services::tts::TtsService;
 use std::sync::Arc;
 use tauri::async_runtime;
 use tokio::sync::Mutex as TokioMutex;
-
-use crate::services::tts::TtsService;
-
-use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
-
 pub fn register_tts_handlers(
   mut registry: SettingsHandlerRegistry,
   tts_service: Arc<TokioMutex<TtsService>>,
@@ -30,7 +27,6 @@ pub fn register_tts_handlers(
       },
     ));
   }
-
   {
     let tts_svc = tts_service.clone();
     registry.register(SettingHandler::new("local_tts_address").on_change(
@@ -51,6 +47,5 @@ pub fn register_tts_handlers(
       },
     ));
   }
-
   registry
 }

@@ -3,7 +3,6 @@ use super::patterns::{
 };
 use crate::models::voice_config::Language;
 use serde::{Deserialize, Serialize};
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MusicSearchQuery {
   pub query: String,
@@ -11,13 +10,11 @@ pub struct MusicSearchQuery {
   pub artist: Option<String>,
   pub album: Option<String>,
 }
-
 pub fn parse_music_query(voice_input: &str, language: &Language) -> Option<MusicSearchQuery> {
   let patterns = match language {
     Language::English => &*MUSIC_PATTERNS_EN,
     _ => &*MUSIC_PATTERNS_RU,
   };
-
   for (pattern, _action) in patterns.iter() {
     if let Some(captures) = pattern.captures(voice_input) {
       if let Some(query_match) = captures.get(1) {
@@ -26,19 +23,15 @@ pub fn parse_music_query(voice_input: &str, language: &Language) -> Option<Music
       }
     }
   }
-
   None
 }
-
 pub fn extract_song_info(query: &str, language: &Language) -> MusicSearchQuery {
   let mut song_title = None;
   let mut artist = None;
-
   let pattern = match language {
     Language::Russian => &*SONG_ARTIST_PATTERN_RU,
     _ => &*SONG_ARTIST_PATTERN,
   };
-
   if let Some(captures) = pattern.captures(query) {
     if let Some(title) = captures.get(1) {
       song_title = Some(title.as_str().trim().to_string());
@@ -47,11 +40,9 @@ pub fn extract_song_info(query: &str, language: &Language) -> MusicSearchQuery {
       artist = Some(art.as_str().trim().to_string());
     }
   }
-
   if song_title.is_none() && artist.is_none() {
     song_title = Some(query.to_string());
   }
-
   MusicSearchQuery {
     query: query.to_string(),
     song_title: song_title,

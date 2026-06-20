@@ -1,14 +1,11 @@
-use nosql_orm::prelude::*;
-
 use crate::entities::command_entity::CommandEntity;
 use crate::entities::settings_entity::SettingsEntity;
 use crate::utils::debug_logger::Logger;
-
+use nosql_orm::prelude::*;
 pub struct BaseCrudService {
   json_provider: JsonProvider,
   logger: Logger,
 }
-
 impl BaseCrudService {
   pub fn new(json_provider: JsonProvider, logger: Logger) -> Self {
     Self {
@@ -16,7 +13,6 @@ impl BaseCrudService {
       logger,
     }
   }
-
   pub async fn get_settings(&self) -> Result<Option<SettingsEntity>, String> {
     self.logger.debug("BaseCrudService: Getting settings");
     let repo: Repository<SettingsEntity, _> = Repository::new(self.json_provider.clone());
@@ -26,7 +22,6 @@ impl BaseCrudService {
       .debug(&format!("BaseCrudService: Got {} settings", result.len()));
     Ok(result.into_iter().next())
   }
-
   pub async fn save_settings(&self, settings: SettingsEntity) -> Result<SettingsEntity, String> {
     self.logger.debug("BaseCrudService: Saving settings");
     let repo: Repository<SettingsEntity, _> = Repository::new(self.json_provider.clone());
@@ -37,7 +32,6 @@ impl BaseCrudService {
       e.to_string()
     })
   }
-
   pub async fn get_commands(&self) -> Result<Vec<CommandEntity>, String> {
     self.logger.debug("BaseCrudService: Getting commands");
     let repo: Repository<CommandEntity, _> = Repository::new(self.json_provider.clone());
@@ -48,7 +42,6 @@ impl BaseCrudService {
       e.to_string()
     })
   }
-
   pub async fn save_commands(&self, commands: Vec<CommandEntity>) -> Result<(), String> {
     self.logger.debug(&format!(
       "BaseCrudService: Saving {} commands",

@@ -1,5 +1,4 @@
 use serde::{Deserialize, Serialize};
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum MusicApp {
   Spotify,
@@ -10,7 +9,6 @@ pub enum MusicApp {
   AmazonMusic,
   WebBrowser,
 }
-
 impl MusicApp {
   pub fn get_name(&self) -> String {
     match self {
@@ -23,7 +21,6 @@ impl MusicApp {
       MusicApp::WebBrowser => "Web Browser".to_string(),
     }
   }
-
   pub fn get_search_url(&self, query: &str) -> String {
     if query.starts_with("http") || query.starts_with("spotify:") {
       return query.to_string();
@@ -42,7 +39,6 @@ impl MusicApp {
       MusicApp::WebBrowser => format!("https://www.google.com/search?q=music+{}", encoded_query),
     }
   }
-
   pub fn get_executable_names(&self) -> Vec<String> {
     match self {
       MusicApp::Spotify => vec![
@@ -95,7 +91,6 @@ impl MusicApp {
     }
   }
 }
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MusicPlayerInfo {
   pub app: MusicApp,

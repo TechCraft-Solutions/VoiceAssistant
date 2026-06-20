@@ -1,3 +1,5 @@
+use crate::constants::{BUFFER_SIZE, SAMPLES_PER_READ, SAMPLE_RATE};
+use crate::utils::debug_logger::Logger;
 use cpal::traits::StreamTrait;
 use libpulse_binding::sample::{Format, Spec};
 use libpulse_binding::stream::Direction;
@@ -10,22 +12,16 @@ use std::sync::{
 use std::time::Duration;
 use tokio::sync::mpsc;
 use tokio::time::sleep as async_sleep;
-
 #[cfg(target_os = "windows")]
 use windows::{
   core::*,
   Win32::{Media::Audio::*, System::Com::*},
 };
-
-use crate::constants::{BUFFER_SIZE, SAMPLES_PER_READ, SAMPLE_RATE};
-use crate::utils::debug_logger::Logger;
-
 pub struct AudioLoopbackCapture {
   streams: Vec<cpal::Stream>,
   listening: Option<Arc<AtomicBool>>,
   logger: Logger,
 }
-
 impl AudioLoopbackCapture {
   pub fn new(logger: Logger) -> Result<Self, String> {
     logger.debug("AudioLoopbackCapture: Initializing");
@@ -35,11 +31,9 @@ impl AudioLoopbackCapture {
       logger,
     })
   }
-
   pub fn set_listening_flag(&mut self, listening: Arc<AtomicBool>) {
     self.listening = Some(listening);
   }
-
   pub fn start_capture_with_host(
     &mut self,
     host: &cpal::Host,
@@ -52,17 +46,14 @@ impl AudioLoopbackCapture {
     {
       self.start_windows_loopback(host, app_audio_tx)
     }
-
     #[cfg(target_os = "macos")]
     {
       self.start_macos_loopback(host, app_audio_tx)
     }
-
     #[cfg(target_os = "linux")]
     {
       self.start_linux_loopback(host, app_audio_tx)
     }
-
     #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
     {
       self
@@ -71,7 +62,6 @@ impl AudioLoopbackCapture {
       Ok(())
     }
   }
-
   #[cfg(target_os = "windows")]
   fn start_windows_loopback(
     &mut self,
@@ -82,7 +72,6 @@ impl AudioLoopbackCapture {
       .input_devices()
       .map_err(|e| format!("Error accessing input devices: {}", e))?
       .collect::<Vec<_>>();
-
     let mut loopback_device = None;
     for device in input_devices {
       if let Ok(name) = device.name() {
@@ -92,7 +81,6 @@ impl AudioLoopbackCapture {
         }
       }
     }
-
     let device = if let Some(dev) = loopback_device {
       dev
     } else {
@@ -100,19 +88,15 @@ impl AudioLoopbackCapture {
         .default_input_device()
         .ok_or("No default input device found")?
     };
-
     let device_name = device
       .name()
       .unwrap_or_else(|_| "Unknown Device".to_string());
-
     self.logger.debug(&format!(
       "AudioLoopbackCapture: Using device '{}'",
       device_name
     ));
-
     let (supported_config, actual_sample_rate) = {
       let preferred_rates = [SAMPLE_RATE, 44100, 48000];
-
       let audio_config = audio_utils::select_preferred_audio_config(
         device
           .supported_input_configs()
@@ -128,28 +112,23 @@ impl AudioLoopbackCapture {
         &self.logger,
       )
       .ok_or("No compatible audio configuration found")?;
-
       (audio_config.config, audio_config.sample_rate)
     };
-
     self.logger.debug(&format!(
       "AudioLoopbackCapture: Selected config {}Hz",
       actual_sample_rate
     ));
-
     let audio_config = StreamConfig {
       channels: supported_config.channels(),
       sample_rate: actual_sample_rate,
       buffer_size: BufferSize::Default,
     };
-
     let listening = self
       .listening
       .as_ref()
       .ok_or("Listening flag not set")?
       .clone();
     let app_audio_tx = app_audio_tx.clone();
-
     let logger = self.logger.clone();
     let stream = match supported_config.sample_format() {
       SampleFormat::I16 => device.build_input_stream(
@@ -203,15 +182,12 @@ impl AudioLoopbackCapture {
       _ => return Err("Unsupported sample format".to_string()),
     }
     .map_err(|e| format!("Failed to build stream: {}", e))?;
-
     stream
       .play()
       .map_err(|e| format!("Failed to start loopback stream: {}", e))?;
-
     self.streams.push(stream);
     Ok(())
   }
-
   #[cfg(target_os = "macos")]
   fn start_macos_loopback(
     &mut self,
@@ -220,7 +196,6 @@ impl AudioLoopbackCapture {
   ) -> Result<(), String> {
     Ok(())
   }
-
   #[cfg(target_os = "linux")]
   fn find_default_monitor_device(logger: &Logger) -> Result<String, String> {
     logger.debug("AudioLoopbackCapture: Finding default monitor device");
@@ -228,15 +203,12 @@ impl AudioLoopbackCapture {
       .args(["info"])
       .output()
       .map_err(|e| format!("Failed to run pactl: {}", e))?;
-
     if !output.status.success() {
       logger.error("AudioLoopbackCapture: pactl command failed");
       return Err("pactl command failed".to_string());
     }
-
     let stdout = String::from_utf8_lossy(&output.stdout);
     let mut default_sink = None;
-
     for line in stdout.lines() {
       if line.contains("Default Sink:") {
         if let Some(sink) = line.split(':').nth(1) {
@@ -245,7 +217,6 @@ impl AudioLoopbackCapture {
         }
       }
     }
-
     if let Some(sink) = default_sink {
       let monitor_device = format!("{}.monitor", sink);
       logger.debug(&format!(
@@ -261,14 +232,12 @@ impl AudioLoopbackCapture {
         "alsa_output.usb.monitor",
         "combined.monitor",
       ];
-
       for monitor in common_monitors {
         let spec = Spec {
           format: Format::S16le,
           channels: 1,
           rate: SAMPLE_RATE,
         };
-
         match Simple::new(
           None,
           "test_monitor",
@@ -289,12 +258,10 @@ impl AudioLoopbackCapture {
           Err(_) => continue,
         }
       }
-
       logger.error("AudioLoopbackCapture: Could not find a working monitor device");
       Err("Could not find a working monitor device".to_string())
     }
   }
-
   #[cfg(target_os = "linux")]
   fn start_linux_loopback(
     &mut self,
@@ -309,14 +276,11 @@ impl AudioLoopbackCapture {
       channels: 1,
       rate: SAMPLE_RATE,
     };
-
     let monitor_device = Self::find_default_monitor_device(&self.logger)?;
-
     self.logger.debug(&format!(
       "AudioLoopbackCapture: Using monitor device '{}'",
       monitor_device
     ));
-
     let simple: Simple = match Simple::new(
       None,
       "voice_assistant_monitor",
@@ -339,23 +303,19 @@ impl AudioLoopbackCapture {
         ));
       }
     };
-
     let listening = self.listening.as_ref().unwrap().clone();
     let tx = app_audio_tx.clone();
     let logger = self.logger.clone();
-
     tokio::spawn(async move {
       loop {
         if !listening.load(Ordering::SeqCst) {
           break;
         }
-
         let mut buf = [0u8; BUFFER_SIZE];
         match simple.read(&mut buf) {
           Ok(_) => {
             let samples =
               unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const i16, SAMPLES_PER_READ) };
-
             if samples.iter().any(|&x| x.abs() > 10) && tx.send(samples.to_vec()).is_err() {
               break;
             }
@@ -365,17 +325,14 @@ impl AudioLoopbackCapture {
             async_sleep(Duration::from_millis(100)).await;
           }
         }
-
         async_sleep(Duration::from_millis(10)).await;
       }
     });
-
     self
       .logger
       .debug("AudioLoopbackCapture: Linux loopback started successfully");
     Ok(())
   }
-
   pub fn stop_listening(&self) {
     self
       .logger
@@ -388,7 +345,6 @@ impl AudioLoopbackCapture {
     }
     self.logger.debug("AudioLoopbackCapture: Listening stopped");
   }
-
   pub fn cleanup_modules(&self) {
     #[cfg(target_os = "linux")]
     {
@@ -397,7 +353,6 @@ impl AudioLoopbackCapture {
         .debug("AudioLoopbackCapture: Cleaning up modules");
     }
   }
-
   pub fn is_listening(&self) -> bool {
     self
       .listening

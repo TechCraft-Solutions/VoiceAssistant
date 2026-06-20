@@ -1,15 +1,13 @@
 /* imports */
+pub mod commands;
 pub mod constants;
 pub mod entities;
 pub mod errors;
-pub mod repositories;
-pub mod utils;
-
-pub mod commands;
 pub mod models;
+pub mod repositories;
 pub mod services;
 pub mod traits;
-
+pub mod utils;
 /* sys lib */
 use std::collections::HashSet;
 use std::env;
@@ -17,10 +15,8 @@ use std::sync::Arc;
 use tauri::AppHandle;
 use tauri::Manager;
 use tokio::sync::Mutex as TokioMutex;
-
 /* error handling */
 use crate::errors::AppError;
-
 /* routes */
 use commands::{
   character_window::set_character_emotion,
@@ -38,60 +34,48 @@ use commands::{
     stop_voice_recognition,
   },
 };
-
 /* helpers */
 use crate::utils::{common::CommonHelper, debug_logger::Logger};
-
 /* models */
 use crate::models::{
   ai_config::AiConfig, settings::SettingsModel, stt_config::SttConfig, tts_config::TtsConfig,
   vlm_config::VlmConfig, voice_config::VoiceConfig,
 };
-
 /* services */
 use crate::services::{
   ai::AiService, base_crud_service::BaseCrudService, character_window::CharacterWindowService,
-  command::CommandService, debug_window::DebugWindowService, music::MusicService,
-  search::SearchService, settings::SettingsService, stt::SttService, tts::TtsService,
-  vlm::VlmService, vlm_command::VlmCommandService, voice::VoiceService,
+  command::CommandService, crud_service::CrudService, debug_window::DebugWindowService,
+  music::MusicService, search::SearchService, settings::SettingsService, stt::SttService,
+  tts::TtsService, vlm::VlmService, vlm_command::VlmCommandService, voice::VoiceService,
 };
-
 /* nosql_orm */
 use crate::repositories::providers::json_provider::JsonProvider;
-
 /* domain state structs */
 pub struct VoiceState {
   pub service: Arc<TokioMutex<VoiceService>>,
   pub stt_service: Arc<TokioMutex<SttService>>,
   pub tts_service: Arc<TokioMutex<TtsService>>,
 }
-
 pub struct CommandState {
   pub service: Arc<TokioMutex<CommandService>>,
 }
-
 pub struct SettingsState {
   pub service: Arc<SettingsService>,
 }
-
 pub struct VlmState {
   pub service: Arc<TokioMutex<VlmService>>,
   pub vlm_voice_service: Arc<TokioMutex<crate::services::vlm_voice::VlmVoiceService>>,
 }
-
 pub struct AiState {
   pub service: Arc<TokioMutex<AiService>>,
 }
-
 pub struct MusicState {
   pub service: Arc<TokioMutex<MusicService>>,
 }
-
 pub struct DebugState {
   pub window_service: Arc<TokioMutex<DebugWindowService>>,
   pub character_service: Arc<TokioMutex<CharacterWindowService>>,
 }
-
 /* main app state */
 pub struct AppState {
   pub voice_state: VoiceState,
@@ -110,7 +94,6 @@ pub struct AppState {
   pub music_service: Arc<TokioMutex<MusicService>>,
   pub debug_window_service: Arc<TokioMutex<DebugWindowService>>,
 }
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   #[cfg(target_os = "linux")]
@@ -122,7 +105,6 @@ pub fn run() {
     std::env::set_var("WEBKIT_DISABLE_COMPOSITING", "1");
     std::env::set_var("WEBKIT_FORCE_SANDBOX", "0");
   }
-
   let _ = tauri::Builder::default()
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
@@ -136,29 +118,23 @@ pub fn run() {
       } else {
         dotenv::dotenv().ok();
       }
-
       let app_handle = app.handle().clone();
-
       let logger = Logger::new();
-
       let app_data_dir = app
         .path()
         .app_data_dir()
         .map_err(|e| AppError::Unknown(format!("Failed to get app data directory: {}", e)))?;
       let json_db_path = app_data_dir.join("voice_assistant_db");
       std::fs::create_dir_all(&json_db_path).ok();
-
       let json_provider = tauri::async_runtime::block_on(JsonProvider::new(&json_db_path))
         .map_err(|e| AppError::Unknown(format!("Failed to create JSON provider: {}", e)))?;
-
-      let base_crud_service = Arc::new(BaseCrudService::new(json_provider, logger.clone()));
-
+      let base_crud_service = Arc::new(BaseCrudService::new(json_provider.clone(), logger.clone()));
+      let crud_service = Arc::new(CrudService::new(json_provider));
       let command_service = Arc::new(TokioMutex::new(CommandService::new(
         app_handle.clone(),
         logger.clone(),
         base_crud_service.clone(),
       )));
-
       {
         let command_service_clone = command_service.clone();
         let app_handle_clone = app_handle.clone();
@@ -175,7 +151,6 @@ pub fn run() {
           }
         });
       }
-
       let initial_settings = match tauri::async_runtime::block_on(base_crud_service.get_settings())
       {
         Ok(Some(settings)) => settings.into(),
@@ -195,7 +170,6 @@ pub fn run() {
       voice_config.set_from_settings(&initial_settings_clone);
       let voice_config_clone = voice_config.clone();
       let settings = Arc::new(TokioMutex::new(initial_settings));
-
       let tts_service = Arc::new(TokioMutex::new({
         TtsService::new(
           TtsConfig::default(),
@@ -203,15 +177,12 @@ pub fn run() {
           Some(app_handle.clone()),
         )
       }));
-
       let ai_service = Arc::new(TokioMutex::new({
         AiService::new(AiConfig::default(), logger.clone())
       }));
-
       let vlm_service = Arc::new(TokioMutex::new({
         VlmService::new(VlmConfig::default(), logger.clone())
       }));
-
       let music_service = Arc::new(TokioMutex::new(MusicService::new(logger.clone())));
       {
         let music_service_clone = music_service.clone();
@@ -220,7 +191,6 @@ pub fn run() {
           service.initialize();
         });
       }
-
       let stt_service = Arc::new(TokioMutex::new({
         SttService::new(
           app_handle.clone(),
@@ -229,9 +199,7 @@ pub fn run() {
           logger.clone(),
         )
       }));
-
       let search_service = Arc::new(TokioMutex::new(SearchService::new(logger.clone())));
-
       let mut voice_service = VoiceService::new(
         voice_config,
         command_service.clone(),
@@ -246,21 +214,17 @@ pub fn run() {
         search_service.clone(),
       );
       let voice_service_arc = Arc::new(TokioMutex::new(voice_service));
-
       let debug_window_service = Arc::new(TokioMutex::new(DebugWindowService::new(
         app_handle.clone(),
         logger.clone(),
       )));
-
       let character_window_service = Arc::new(TokioMutex::new(CharacterWindowService::new(
         app_handle.clone(),
         logger.clone(),
       )));
-
       let vlm_command_service = Arc::new(TokioMutex::new({
         VlmCommandService::new(Some(app_handle.clone()), logger.clone())
       }));
-
       let mut vlm_voice_service = crate::services::vlm_voice::VlmVoiceService::new(
         voice_config_clone,
         command_service.clone(),
@@ -274,7 +238,6 @@ pub fn run() {
         vlm_command_service.clone(),
       );
       let vlm_voice_service_arc = Arc::new(TokioMutex::new(vlm_voice_service));
-
       let settings_service = Arc::new(SettingsService::new(
         app_handle.clone(),
         voice_service_arc.clone(),
@@ -287,7 +250,6 @@ pub fn run() {
         base_crud_service.clone(),
         logger.clone(),
       ));
-
       {
         let settings_service = settings_service.clone();
         let initial_settings_clone = initial_settings_clone.clone();
@@ -295,12 +257,10 @@ pub fn run() {
           settings_service.update_services(&initial_settings_clone, &SettingsModel::default());
         });
       }
-
       let debug_window = Arc::new(TokioMutex::new(HashSet::new()));
       let character_window = Arc::new(TokioMutex::new(HashSet::new()));
       #[cfg(desktop)]
       let app_handle_clone = app_handle.clone();
-
       let app_state = AppState {
         voice_state: VoiceState {
           service: voice_service_arc,
@@ -336,20 +296,17 @@ pub fn run() {
         music_service: music_service.clone(),
         debug_window_service: debug_window_service.clone(),
       };
-
+      app.manage(crud_service.clone());
       app.manage(app_state);
-
       #[cfg(desktop)]
       if let Some(main_window) = app.get_webview_window("main") {
         let debug_window_clone = debug_window.clone();
         let character_window_clone = character_window.clone();
-
         main_window.on_window_event(move |event| {
           if let tauri::WindowEvent::CloseRequested { .. } = event {
             let debug_window_clone = debug_window_clone.clone();
             let character_window_clone = character_window_clone.clone();
             let app_handle_clone = app_handle_clone.clone();
-
             tauri::async_runtime::spawn(async move {
               let debug_window = debug_window_clone.lock().await;
               let character_window = character_window_clone.lock().await;
@@ -367,7 +324,6 @@ pub fn run() {
           }
         });
       }
-
       Ok(())
     })
     .invoke_handler(tauri::generate_handler![
@@ -400,6 +356,7 @@ pub fn run() {
       stop_vlm_recognition,
       log_message,
       set_character_emotion,
+      commands::crud_command::crud_execute,
     ])
     .run(tauri::generate_context!())
     .map_err(|e| AppError::Unknown(format!("error while running tauri application: {}", e)));

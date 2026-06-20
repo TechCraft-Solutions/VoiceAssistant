@@ -1,21 +1,18 @@
-use std::sync::atomic::Ordering;
-use std::sync::Arc;
-use tauri::{AppHandle, Emitter};
-use tokio::sync::Mutex as TokioMutex;
-
+use super::{CaptureMode, VlmVoiceState, VLM_VOICE_ENABLED};
 use crate::models::response::Status;
 use crate::models::voice_config::VoiceConfig;
 use crate::services::command::CommandService;
 use crate::services::tts::TtsService;
 use crate::services::vlm::VlmService;
 use crate::services::vlm_command::VlmCommandService;
+use crate::services::voice_common::VoiceCommon;
 use crate::utils::common::CommonHelper;
 use crate::utils::debug_logger::Logger;
 use crate::utils::screenshot::ScreenshotHelper;
-
-use super::{CaptureMode, VlmVoiceState, VLM_VOICE_ENABLED};
-use crate::services::voice_common::VoiceCommon;
-
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter};
+use tokio::sync::Mutex as TokioMutex;
 async fn execute_vlm_programmatic_command(
   command_id: &str,
   state: &mut VlmVoiceState,
@@ -65,7 +62,6 @@ async fn execute_vlm_programmatic_command(
     _ => false,
   }
 }
-
 pub async fn process_vlm_chat_mode(
   text: &str,
   config: &VoiceConfig,
@@ -79,9 +75,7 @@ pub async fn process_vlm_chat_mode(
   logger: &Logger,
 ) -> Result<(), String> {
   let text_lower = VoiceCommon::normalize_text(text);
-
   let commands = command_service.lock().await.get_commands();
-
   for command in commands {
     if command.is_programmatic {
       for phrase in &command.trigger_phrases {
@@ -104,7 +98,6 @@ pub async fn process_vlm_chat_mode(
       }
     }
   }
-
   process_vlm_chat_query(
     text,
     vlm_service,
@@ -115,7 +108,6 @@ pub async fn process_vlm_chat_mode(
   )
   .await
 }
-
 pub async fn process_vlm_chat_query(
   text: &str,
   vlm_service: &Arc<TokioMutex<VlmService>>,
@@ -133,20 +125,16 @@ pub async fn process_vlm_chat_query(
     }
     CaptureMode::EntireScreen => screenshot_helper.capture_screen().await?,
   };
-
   logger.debug(&format!("Processing VLM chat query: '{}'", text));
-
   let vlm_service_clone = vlm_service.clone();
   let vlm_command_service_clone = vlm_command_service.clone();
   let tts_service_clone = tts_service.clone();
   let logger_clone = logger.clone();
   let user_query = text.to_string();
   let image_data = image_data.clone();
-
   tokio::spawn(async move {
     let mut vlm_lock = vlm_service_clone.lock().await;
     let response = vlm_lock.generate_with_image(&user_query, &image_data).await;
-
     match response.status {
       Status::Success => {
         let text_response = response.data;
@@ -154,7 +142,6 @@ pub async fn process_vlm_chat_query(
         let _ = vlm_command_service_lock
           .execute_command(&text_response)
           .await;
-
         if VLM_VOICE_ENABLED.load(Ordering::SeqCst) {
           let common_helper = CommonHelper::new(logger_clone.clone());
           let cleaned_text = common_helper.clean_markdown_for_tts(&text_response);
@@ -168,6 +155,5 @@ pub async fn process_vlm_chat_query(
       _ => {}
     }
   });
-
   Ok(())
 }

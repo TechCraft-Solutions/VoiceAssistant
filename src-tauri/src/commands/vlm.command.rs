@@ -1,22 +1,17 @@
 /* sys lib */
 use crate::AppState;
 use tauri::State;
-
 /* models */
 use crate::models::response::{Response, Status};
-
 /* helpers */
 use crate::utils::debug_logger::Logger;
 use crate::utils::window::{WindowHelper, WindowInfo};
-
 /* services */
 use crate::services::vlm_voice::CaptureMode;
-
 #[tauri::command]
 pub async fn list_windows(state: State<'_, AppState>) -> Result<Response<Vec<WindowInfo>>, String> {
   let logger = Logger::new();
   logger.debug("Route: Starting to list windows");
-
   match WindowHelper::list_windows().await {
     Ok(windows) => {
       logger.success(&format!(
@@ -37,7 +32,6 @@ pub async fn list_windows(state: State<'_, AppState>) -> Result<Response<Vec<Win
     }
   }
 }
-
 #[tauri::command]
 pub async fn process_vlm_request(
   state: State<'_, AppState>,
@@ -49,19 +43,15 @@ pub async fn process_vlm_request(
     "Route: Processing VLM request with prompt length: {} characters",
     prompt.len()
   ));
-
   let mut vlm_service = state.vlm_state.service.lock().await;
   let result = vlm_service.generate_with_image(&prompt, &image_data).await;
-
   if result.status == Status::Success {
     logger.success("Route: VLM request processed successfully");
   } else {
     logger.error(&format!("Route: VLM request failed - {}", result.message));
   }
-
   Ok(result)
 }
-
 #[tauri::command]
 pub async fn start_vlm_recognition(
   state: State<'_, AppState>,
@@ -73,22 +63,18 @@ pub async fn start_vlm_recognition(
     "Route: Starting VLM voice recognition with window_id: {:?}, capture_mode: {:?}",
     window_id, capture_mode
   ));
-
   let capture_mode_result = match capture_mode.as_deref() {
     Some("window") => CaptureMode::SpecificWindow,
     _ => CaptureMode::EntireScreen,
   };
-
   {
     let vlm_voice_service = state.vlm_state.vlm_voice_service.lock().await;
     vlm_voice_service
       .set_vlm_capture_state(window_id, capture_mode_result)
       .await;
   }
-
   let mut vlm_voice_service = state.vlm_state.vlm_voice_service.lock().await;
   let result = vlm_voice_service.start_recognition().await;
-
   match result.status {
     Status::Success => {
       logger.success("Route: VLM voice recognition started successfully");
@@ -100,20 +86,16 @@ pub async fn start_vlm_recognition(
       ));
     }
   }
-
   Ok(result)
 }
-
 #[tauri::command]
 pub async fn stop_vlm_recognition(
   state: State<'_, AppState>,
 ) -> Result<Response<serde_json::Value>, String> {
   let logger = Logger::new();
   logger.debug("Route: Stopping VLM voice recognition");
-
   let mut vlm_voice_service = state.vlm_state.vlm_voice_service.lock().await;
   let result = vlm_voice_service.stop_recognition().await;
-
   match result.status {
     Status::Success => {
       logger.success("Route: VLM voice recognition stopped successfully");
@@ -125,6 +107,5 @@ pub async fn stop_vlm_recognition(
       ));
     }
   }
-
   Ok(result)
 }

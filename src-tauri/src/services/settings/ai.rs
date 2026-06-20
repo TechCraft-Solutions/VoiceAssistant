@@ -1,13 +1,10 @@
+use crate::models::settings::SettingsModel;
+use crate::services::ai::AiService;
+use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
+use crate::utils::debug_logger::Logger;
 use std::sync::Arc;
 use tauri::async_runtime;
 use tokio::sync::Mutex as TokioMutex;
-
-use crate::models::settings::SettingsModel;
-use crate::services::ai::AiService;
-use crate::utils::debug_logger::Logger;
-
-use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
-
 fn determine_api_key_status_change(has_old_value: bool, has_new_value: bool) -> &'static str {
   if !has_old_value && has_new_value {
     "added"
@@ -17,7 +14,6 @@ fn determine_api_key_status_change(has_old_value: bool, has_new_value: bool) -> 
     "updated"
   }
 }
-
 async fn update_ai_service_from_settings(
   ai_service: Arc<TokioMutex<AiService>>,
   settings: SettingsModel,
@@ -28,7 +24,6 @@ async fn update_ai_service_from_settings(
   let mut ai_service_lock = ai_service.lock().await;
   ai_service_lock.set_from_settings(&settings);
 }
-
 pub fn register_ai_handlers(
   mut registry: SettingsHandlerRegistry,
   ai_service: Arc<TokioMutex<AiService>>,
@@ -53,7 +48,6 @@ pub fn register_ai_handlers(
       },
     ));
   }
-
   {
     let ai_svc = ai_service.clone();
     registry.register(SettingHandler::new("open_ai_api_key").on_change(
@@ -71,7 +65,6 @@ pub fn register_ai_handlers(
       },
     ));
   }
-
   {
     let ai_svc = ai_service.clone();
     registry.register(SettingHandler::new("anthropic_api_key").on_change(
@@ -89,7 +82,6 @@ pub fn register_ai_handlers(
       },
     ));
   }
-
   {
     let ai_svc = ai_service.clone();
     registry.register(SettingHandler::new("grok_api_key").on_change(
@@ -107,7 +99,6 @@ pub fn register_ai_handlers(
       },
     ));
   }
-
   {
     let ai_svc = ai_service.clone();
     registry.register(SettingHandler::new("deepseek_api_key").on_change(
@@ -125,7 +116,6 @@ pub fn register_ai_handlers(
       },
     ));
   }
-
   {
     let ai_svc = ai_service.clone();
     registry.register(SettingHandler::new("qwen_api_key").on_change(
@@ -143,7 +133,6 @@ pub fn register_ai_handlers(
       },
     ));
   }
-
   {
     let ai_svc = ai_service.clone();
     registry.register(SettingHandler::new("lm_studio_address").on_change(
@@ -164,7 +153,6 @@ pub fn register_ai_handlers(
       },
     ));
   }
-
   {
     let ai_svc = ai_service.clone();
     registry.register(SettingHandler::new("ollama_address").on_change(
@@ -185,6 +173,5 @@ pub fn register_ai_handlers(
       },
     ));
   }
-
   registry
 }

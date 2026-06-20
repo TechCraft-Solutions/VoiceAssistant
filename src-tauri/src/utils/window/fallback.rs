@@ -1,10 +1,8 @@
-use std::collections::HashMap;
-use std::process::Command;
-
 use crate::utils::window::filter::is_gui_application_window;
 use crate::utils::window::x11::{get_app_class_linux, get_window_title};
 use crate::utils::window::{select_best_window, WindowInfo};
-
+use std::collections::HashMap;
+use std::process::Command;
 pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
   let which_xdotool = Command::new("which").arg("xdotool").output();
   if which_xdotool.is_err() || !which_xdotool.as_ref().unwrap().status.success() {
@@ -12,18 +10,14 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
       "xdotool is not installed. Please install it with: sudo apt install xdotool".to_string(),
     );
   }
-
   let mut window_ids: Vec<u32> = Vec::new();
-
   let output = Command::new("xdotool")
     .args(["search", "--onlyvisible", "--name", ".*"])
     .output();
-
   if let Ok(output) = output {
     if output.status.success() {
       let output_str = String::from_utf8(output.stdout)
         .map_err(|e| format!("Failed to parse xdotool output: {}", e))?;
-
       window_ids = output_str
         .trim()
         .lines()
@@ -32,17 +26,14 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
         .collect();
     }
   }
-
   if window_ids.is_empty() {
     let output = Command::new("xdotool")
       .args(["search", "--onlyvisible", "--class", ".*"])
       .output();
-
     if let Ok(output) = output {
       if output.status.success() {
         let output_str = String::from_utf8(output.stdout)
           .map_err(|e| format!("Failed to parse xdotool class output: {}", e))?;
-
         window_ids = output_str
           .trim()
           .lines()
@@ -53,17 +44,14 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
       }
     }
   }
-
   if window_ids.is_empty() {
     let output = Command::new("xdotool")
       .args(["search", "--onlyvisible", "--all"])
       .output();
-
     if let Ok(output) = output {
       if output.status.success() {
         let output_str = String::from_utf8(output.stdout)
           .map_err(|e| format!("Failed to parse xdotool all output: {}", e))?;
-
         window_ids = output_str
           .trim()
           .lines()
@@ -74,23 +62,19 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
       }
     }
   }
-
   let mut windows = vec![WindowInfo {
     id: 0,
     pid: None,
     title: "Entire Screen".to_string(),
     app_name: "System".to_string(),
   }];
-
   let mut valid_windows = Vec::new();
   for &id in &window_ids {
     if is_gui_application_window(id).await {
       valid_windows.push(id);
     }
   }
-
   let mut app_windows: HashMap<String, Vec<WindowInfo>> = HashMap::new();
-
   for id in valid_windows {
     let title = get_window_title(id)
       .await
@@ -98,7 +82,6 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
     let app_name = get_app_class_linux(id)
       .await
       .unwrap_or_else(|_| "Application".to_string());
-
     app_windows
       .entry(app_name.clone())
       .or_default()
@@ -109,14 +92,12 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
         app_name,
       });
   }
-
   let mut final_windows = Vec::new();
   for (_app, windows) in app_windows {
     if let Some(best) = select_best_window(windows) {
       final_windows.push(best);
     }
   }
-
   for best in final_windows {
     let pid = crate::utils::window::x11::get_window_pid(best.id).await;
     windows.push(WindowInfo {
@@ -126,6 +107,5 @@ pub async fn list_windows_fallback() -> Result<Vec<WindowInfo>, String> {
       app_name: best.app_name,
     });
   }
-
   Ok(windows)
 }

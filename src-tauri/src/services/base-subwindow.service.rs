@@ -2,11 +2,9 @@ use crate::models::response::{Response, Status};
 use crate::utils::debug_logger::Logger;
 use crate::AppState;
 use tauri::WebviewWindow;
-use tauri::{AppHandle, Emitter, Manager};
-
 #[cfg(desktop)]
 use tauri::WebviewWindowBuilder;
-
+use tauri::{AppHandle, Emitter, Manager};
 pub struct SubwindowService {
   app_handle: AppHandle,
   logger: Logger,
@@ -15,7 +13,6 @@ pub struct SubwindowService {
   settings_key: &'static str,
   state_key: &'static str,
 }
-
 impl SubwindowService {
   pub fn new(
     app_handle: AppHandle,
@@ -34,7 +31,6 @@ impl SubwindowService {
       state_key,
     }
   }
-
   #[cfg(desktop)]
   pub async fn create_window(&self) -> Response {
     self
@@ -44,7 +40,6 @@ impl SubwindowService {
       "Service: Attempting to create {} window",
       self.window_label
     ));
-
     self.logger.debug(&format!(
       "Checking if {} window already exists...",
       self.window_label
@@ -67,7 +62,6 @@ impl SubwindowService {
       "No existing {} window, proceeding to build",
       self.window_label
     ));
-
     self.logger.debug("Calling build_window()...");
     match self.build_window().await {
       Ok(_) => {
@@ -96,22 +90,18 @@ impl SubwindowService {
       }
     }
   }
-
   #[cfg(mobile)]
   pub async fn create_window(&self) -> Response {
     self.logger.debug(&format!(
       "Service: {} window enabled on mobile - emitting state change",
       self.window_label
     ));
-
     let _ = self.app_handle.emit(self.state_key, true);
-
     Response::success(
       format!("{} window state updated on mobile", self.window_title),
       serde_json::Value::Null,
     )
   }
-
   #[cfg(desktop)]
   async fn build_window(&self) -> Result<(), Box<dyn std::error::Error>> {
     self.logger.info("build_window: Starting...");
@@ -127,7 +117,6 @@ impl SubwindowService {
     self
       .logger
       .info("build_window: WebviewWindowBuilder created, about to call build()...");
-
     self
       .logger
       .debug("build_window: build() succeeded, setting title...");
@@ -136,7 +125,6 @@ impl SubwindowService {
       "build_window: Title set to '{}'",
       self.window_title
     ));
-
     self
       .logger
       .debug("build_window: Getting AppState to update subwindows...");
@@ -151,12 +139,10 @@ impl SubwindowService {
       "build_window: Added '{}' to subwindows set",
       self.window_label
     ));
-
     self.setup_close_handler(window.clone());
     self
       .logger
       .info("build_window: Close handler setup complete");
-
     self
       .logger
       .debug("build_window: Loading settings for theme...");
@@ -171,11 +157,9 @@ impl SubwindowService {
     } else {
       self.logger.warn("build_window: Failed to load settings");
     }
-
     self.logger.info("build_window: Complete, returning Ok(())");
     Ok(())
   }
-
   #[cfg(desktop)]
   fn setup_close_handler(&self, window: WebviewWindow) {
     let app_handle_clone = self.app_handle.clone();
@@ -183,11 +167,9 @@ impl SubwindowService {
     let state_key_str = self.state_key.to_string();
     let settings_key_str = self.settings_key.to_string();
     let window_label_str = self.window_label.to_string();
-
     let state_key = state_key_str.clone();
     let settings_key = settings_key_str.clone();
     let window_label = window_label_str.clone();
-
     window.on_window_event(move |event| {
       if let tauri::WindowEvent::CloseRequested { .. } = event {
         let app_handle_clone = app_handle_clone.clone();
@@ -195,7 +177,6 @@ impl SubwindowService {
         let state_key = state_key.clone();
         let settings_key = settings_key.clone();
         let window_label = window_label.clone();
-
         tauri::async_runtime::spawn(async move {
           let app_state: tauri::State<'_, AppState> = app_handle_clone.state();
           let mut subwindows = match state_key.as_str() {
@@ -204,10 +185,8 @@ impl SubwindowService {
             _ => return,
           };
           subwindows.remove(&window_label);
-
           let settings_service = app_state.settings_state.service.clone();
           let settings_response = settings_service.load_settings().await;
-
           if settings_response.status == Status::Success {
             let mut settings = settings_response.data;
             match settings_key.as_str() {
@@ -215,9 +194,7 @@ impl SubwindowService {
               "debug_window_enabled" => settings.debug_window_enabled = false,
               _ => return,
             }
-
             let save_result = settings_service.save_settings(settings.clone()).await;
-
             if save_result.status == Status::Success {
               logger_clone.info(&format!(
                 "Service: {} window closed - settings updated",
@@ -235,14 +212,12 @@ impl SubwindowService {
       }
     });
   }
-
   #[cfg(desktop)]
   pub async fn close_window(&self) -> Response {
     self.logger.debug(&format!(
       "Service: Attempting to close {} window",
       self.window_label
     ));
-
     if let Some(window) = self.app_handle.get_webview_window(self.window_label) {
       match window.destroy() {
         Ok(_) => {
@@ -277,29 +252,24 @@ impl SubwindowService {
       )
     }
   }
-
   #[cfg(mobile)]
   pub async fn close_window(&self) -> Response {
     self.logger.debug(&format!(
       "Service: {} window disabled on mobile - emitting state change",
       self.window_label
     ));
-
     let _ = self.app_handle.emit(self.state_key, false);
-
     Response::success(
       format!("{} window state updated on mobile", self.window_title),
       serde_json::Value::Null,
     )
   }
-
   #[cfg(desktop)]
   pub async fn evaluate_script(&self, script: &str) -> Response {
     self.logger.debug(&format!(
       "Service: Evaluating script in {} window",
       self.window_label
     ));
-
     if let Some(window) = self.app_handle.get_webview_window(self.window_label) {
       match window.eval(script) {
         Ok(_) => {

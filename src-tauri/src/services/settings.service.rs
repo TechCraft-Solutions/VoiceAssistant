@@ -4,26 +4,21 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Mutex as TokioMutex;
-
 /* models */
 use crate::models::{
   response::{Response, Status},
   settings::SettingsModel,
 };
-
 /* services */
 use crate::services::{
   ai::AiService, base_crud_service::BaseCrudService, character_window::CharacterWindowService,
   debug_window::DebugWindowService, tts::TtsService, vlm::VlmService, voice::VoiceService,
 };
-
 /* handlers */
 use crate::services::settings_change_detector::build_change_registry;
 use crate::services::settings_handler::{build_settings_registry, HandlerServices};
-
 /* helpers */
 use crate::utils::debug_logger::Logger;
-
 pub struct SettingsService {
   app_handle: AppHandle,
   voice_service: Arc<tokio::sync::Mutex<VoiceService>>,
@@ -36,7 +31,6 @@ pub struct SettingsService {
   base_crud_service: Arc<BaseCrudService>,
   logger: Logger,
 }
-
 impl SettingsService {
   pub fn new(
     app_handle: AppHandle,
@@ -63,12 +57,10 @@ impl SettingsService {
       logger,
     }
   }
-
   pub async fn load_settings(&self) -> Response<SettingsModel> {
     self
       .logger
       .debug("Service: Starting to load settings from database");
-
     let settings = self
       .base_crud_service
       .get_settings()
@@ -94,28 +86,23 @@ impl SettingsService {
           .debug("Service: No settings found in database, using defaults");
         SettingsModel::default()
       });
-
     let mut shared_settings_lock = self.shared_settings.lock().await;
     *shared_settings_lock = settings.clone();
-
     self.logger.success(&format!(
       "Service: Settings loaded successfully and stored in shared memory with theme: {}",
       settings.current_theme
     ));
-
     let response = Response::success("Settings loaded successfully".to_string(), settings);
     let _ = self
       .app_handle
       .emit("ResponseNotification", response.clone());
     response
   }
-
   pub async fn save_settings(&self, settings: SettingsModel) -> Response<()> {
     self.logger.info(&format!(
       "[SETTINGS_SERVICE] save_settings called. theme={}, debug_window_enabled={}, character_window_enabled={}",
       settings.current_theme, settings.debug_window_enabled, settings.character_window_enabled
     ));
-
     let current_settings = {
       let guard = self.shared_settings.lock().await;
       guard.clone()
@@ -124,7 +111,6 @@ impl SettingsService {
       "[SETTINGS_SERVICE] current_settings debug_window_enabled={}, character_window_enabled={}",
       current_settings.debug_window_enabled, current_settings.character_window_enabled
     ));
-
     let entity: crate::entities::settings_entity::SettingsEntity = settings.clone().into();
     if let Err(e) = self.base_crud_service.save_settings(entity).await {
       self.logger.error(&format!(
@@ -137,28 +123,21 @@ impl SettingsService {
         .emit("ResponseNotification", response.clone());
       return response;
     }
-
     self
       .logger
       .debug("Service: Settings saved to database successfully");
-
     let mut shared_settings_lock = self.shared_settings.lock().await;
     *shared_settings_lock = settings.clone();
     drop(shared_settings_lock);
-
     self
       .logger
       .debug("Service: Updating services with new settings");
-
     self.update_services(&settings, &current_settings);
-
     self.logger.success(&format!(
       "Service: Settings saved successfully with theme: {} and all services updated",
       settings.current_theme
     ));
-
     let _ = self.app_handle.emit("settings-changed", settings.clone());
-
     let response = Response::success("Settings saved successfully".to_string(), ());
     let _ = self
       .app_handle
@@ -168,7 +147,6 @@ impl SettingsService {
       .info("[SETTINGS_SERVICE] save_settings complete");
     response
   }
-
   pub fn update_services(&self, settings: &SettingsModel, current_settings: &SettingsModel) {
     self
       .logger
@@ -188,7 +166,6 @@ impl SettingsService {
       "[SETTINGS_SERVICE] Processing {} keys",
       keys.len()
     ));
-
     for key in &keys {
       let value_changed = self.detect_change(key, settings, current_settings);
       if value_changed {
@@ -206,7 +183,6 @@ impl SettingsService {
       .logger
       .info("[SETTINGS_SERVICE] update_services complete");
   }
-
   fn detect_change(
     &self,
     key: &str,
@@ -222,12 +198,9 @@ impl SettingsService {
     }
     changed
   }
-
   pub async fn get_vosk_model_status(&self) -> std::collections::HashMap<String, String> {
     let mut status = std::collections::HashMap::new();
-
     let settings = self.shared_settings.lock().await;
-
     let check_model_exists = |path: &str| -> bool {
       if path.is_empty() {
         return false;
@@ -235,7 +208,6 @@ impl SettingsService {
       let model_path = std::path::Path::new(path);
       model_path.exists() && model_path.is_dir()
     };
-
     for model in &settings.local_stt_models {
       let model_status = if check_model_exists(&model.path) {
         "ready"
@@ -244,17 +216,14 @@ impl SettingsService {
       };
       status.insert(model.language.to_lowercase(), model_status.to_string());
     }
-
     if !status.contains_key("english") {
       status.insert("english".to_string(), "not_found".to_string());
     }
     if !status.contains_key("russian") {
       status.insert("russian".to_string(), "not_found".to_string());
     }
-
     status
   }
-
   pub async fn download_vosk_model(
     &self,
     language: String,
@@ -265,30 +234,23 @@ impl SettingsService {
       "russian" => "https://alphacephei.com/vosk/models/vosk-model-ru-0.5.zip",
       _ => return Err(format!("Unsupported language: {}", language)),
     };
-
     let target_dir = std::path::Path::new(&target_path);
     if !target_dir.exists() {
       std::fs::create_dir_all(target_dir)
         .map_err(|e| format!("Failed to create target directory: {}", e))?;
     }
-
     let zip_path = target_dir.join(format!("vosk-model-{}.zip", language.to_lowercase()));
-
     self.logger.debug(&format!(
       "Downloading Vosk model from {} to {:?}",
       model_url, zip_path
     ));
-
     let response = reqwest::get(model_url)
       .await
       .map_err(|e| format!("Failed to download model: {}", e))?;
-
     let mut stream = response.bytes_stream();
-
     let mut file = tokio::fs::File::create(&zip_path)
       .await
       .map_err(|e| format!("Failed to create zip file: {}", e))?;
-
     while let Some(chunk) = stream.next().await {
       let chunk = chunk.map_err(|e| format!("Download error: {}", e))?;
       file
@@ -296,31 +258,24 @@ impl SettingsService {
         .await
         .map_err(|e| format!("Failed to write to zip file: {}", e))?;
     }
-
     self.logger.debug("Download complete, extracting model...");
-
     let zip_file =
       std::fs::File::open(&zip_path).map_err(|e| format!("Failed to open zip file: {}", e))?;
     let mut archive =
       zip::ZipArchive::new(zip_file).map_err(|e| format!("Failed to read zip archive: {}", e))?;
-
     archive
       .extract(target_dir)
       .map_err(|e| format!("Failed to extract model: {}", e))?;
-
     std::fs::remove_file(&zip_path).map_err(|e| format!("Failed to remove zip file: {}", e))?;
-
     self.logger.success(&format!(
       "Vosk model for {} downloaded and extracted to {}",
       language, target_path
     ));
-
     let model_folder_name = match language.to_lowercase().as_str() {
       "english" => "vosk-model-en-us-0.5",
       "russian" => "vosk-model-ru-0.5",
       _ => return Err(format!("Unsupported language: {}", language)),
     };
-
     let new_model_path = target_dir.join(model_folder_name);
     if new_model_path.exists() {
       let mut settings = self.shared_settings.lock().await;
@@ -328,7 +283,6 @@ impl SettingsService {
         .local_stt_models
         .iter()
         .position(|m| m.language.to_lowercase() == language.to_lowercase());
-
       if let Some(idx) = existing_idx {
         settings.local_stt_models[idx].path = new_model_path.to_string_lossy().to_string();
       } else {
@@ -340,29 +294,23 @@ impl SettingsService {
           });
       }
     }
-
     Ok(())
   }
-
   pub async fn validate_model_path(&self, language: String, path: String) -> bool {
     let model_path = std::path::Path::new(&path);
-
     if !model_path.exists() || !model_path.is_dir() {
       return false;
     }
-
     let required_files = match language.to_lowercase().as_str() {
       "english" | "russian" => vec!["am", "conf", "graph"],
       _ => return false,
     };
-
     for required in required_files {
       let required_path = model_path.join(required);
       if !required_path.exists() {
         return false;
       }
     }
-
     true
   }
 }

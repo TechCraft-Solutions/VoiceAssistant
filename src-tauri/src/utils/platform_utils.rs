@@ -1,8 +1,6 @@
+use crate::utils::debug_logger::Logger;
 use std::io::Error;
 use std::process::Command as OsCommand;
-
-use crate::utils::debug_logger::Logger;
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Platform {
   Windows,
@@ -11,7 +9,6 @@ pub enum Platform {
   Android,
   IOS,
 }
-
 impl Platform {
   pub fn current() -> Self {
     match std::env::consts::OS {
@@ -23,19 +20,16 @@ impl Platform {
       _ => Platform::Linux,
     }
   }
-
   pub fn is_mobile(&self) -> bool {
     matches!(self, Platform::Android | Platform::IOS)
   }
 }
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DisplayServer {
   X11,
   Wayland,
   Unknown,
 }
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum DesktopEnvironment {
   Gnome,
@@ -45,7 +39,6 @@ pub enum DesktopEnvironment {
   Hyprland,
   Unknown,
 }
-
 pub fn open_url(url: &str) -> Result<std::process::Child, Error> {
   match Platform::current() {
     Platform::Windows => OsCommand::new("cmd").args(["/C", "start", "", url]).spawn(),
@@ -58,7 +51,6 @@ pub fn open_url(url: &str) -> Result<std::process::Child, Error> {
     Platform::IOS => OsCommand::new("open").arg(url).spawn(),
   }
 }
-
 pub fn kill_process(name: &str) -> Result<std::process::Child, Error> {
   match Platform::current() {
     Platform::Windows => OsCommand::new("taskkill").args(["/IM", name, "/F"]).spawn(),
@@ -70,7 +62,6 @@ pub fn kill_process(name: &str) -> Result<std::process::Child, Error> {
     )),
   }
 }
-
 pub fn spawn_shell(command: &str) -> Result<std::process::Child, Error> {
   match Platform::current() {
     Platform::Windows => OsCommand::new("cmd").arg("/C").arg(command).spawn(),
@@ -79,7 +70,6 @@ pub fn spawn_shell(command: &str) -> Result<std::process::Child, Error> {
     }
   }
 }
-
 pub fn play_audio_file(path: &str) -> Result<std::process::Child, Error> {
   match Platform::current() {
     Platform::Windows => OsCommand::new("powershell")
@@ -99,16 +89,13 @@ pub fn play_audio_file(path: &str) -> Result<std::process::Child, Error> {
     )),
   }
 }
-
 pub fn kill_audio_processes() {
   if Platform::current() == Platform::Linux {
     let _ = OsCommand::new("pkill").arg("-f").arg("paplay").spawn();
   }
 }
-
 pub fn detect_display_server(logger: &Logger) -> DisplayServer {
   logger.debug("PlatformDetection: Detecting display server");
-
   if std::env::var("WAYLAND_DISPLAY").is_ok() {
     logger.debug("PlatformDetection: Detected Wayland via WAYLAND_DISPLAY");
     return DisplayServer::Wayland;
@@ -126,10 +113,8 @@ pub fn detect_display_server(logger: &Logger) -> DisplayServer {
   logger.debug("PlatformDetection: Display server unknown");
   DisplayServer::Unknown
 }
-
 pub fn detect_desktop_environment(logger: &Logger) -> DesktopEnvironment {
   logger.debug("PlatformDetection: Detecting desktop environment");
-
   if let Ok(desktop) = std::env::var("XDG_CURRENT_DESKTOP") {
     let desktop = desktop.to_lowercase();
     if desktop.contains("gnome") {
@@ -156,7 +141,6 @@ pub fn detect_desktop_environment(logger: &Logger) -> DesktopEnvironment {
   logger.debug("PlatformDetection: Desktop environment unknown");
   DesktopEnvironment::Unknown
 }
-
 pub fn detect_platform(logger: &Logger) -> (DisplayServer, DesktopEnvironment) {
   logger.debug("PlatformDetection: Detecting full platform");
   let result = (

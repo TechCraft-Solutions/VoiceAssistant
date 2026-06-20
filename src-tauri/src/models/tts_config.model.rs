@@ -1,36 +1,28 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
-
 /* helpers */
 use crate::utils::debug_logger::Logger;
-
 /* models */
 use crate::models::settings::SettingsModel;
-
 /* services */
 use crate::services::{google_tts::GoogleTtsService, local_tts::LocalTtsService};
-
 /* traits */
 use crate::traits::tts::{TtsServiceFactory, TtsServiceTrait};
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct GoogleTtsConfig {
   pub api_key: String,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct LocalTtsConfig {
   pub model_path: String,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum TtsProvider {
   Google,
   Local,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct TtsConfig {
@@ -38,7 +30,6 @@ pub struct TtsConfig {
   pub google_config: Option<GoogleTtsConfig>,
   pub local_config: Option<LocalTtsConfig>,
 }
-
 impl Default for TtsConfig {
   fn default() -> Self {
     TtsConfig {
@@ -54,7 +45,6 @@ impl Default for TtsConfig {
     }
   }
 }
-
 impl TtsConfig {
   pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     let (selected_provider, google_config, local_config) = match settings.selected_tts.as_str() {
@@ -92,24 +82,20 @@ impl TtsConfig {
         self.local_config.clone(),
       ),
     };
-
     self.selected_provider = selected_provider;
     self.google_config = google_config;
     self.local_config = local_config;
   }
-
   pub fn get_google_tts_service_box(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     self.google_config.as_ref().map(|config| {
       Box::new(GoogleTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
     })
   }
-
   pub fn get_local_tts_service_box(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     self.local_config.as_ref().map(|config| {
       Box::new(LocalTtsService::new(config.clone(), logger)) as Box<dyn TtsServiceTrait>
     })
   }
-
   pub fn get_current_service(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     match self.selected_provider {
       TtsProvider::Google => self.get_google_tts_service_box(logger),
@@ -117,7 +103,6 @@ impl TtsConfig {
     }
   }
 }
-
 impl TtsServiceFactory for TtsConfig {
   fn create_service(&self, logger: Logger) -> Option<Box<dyn TtsServiceTrait>> {
     self.get_current_service(logger)

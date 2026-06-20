@@ -7,11 +7,9 @@ use std::sync::{
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::time::Instant;
-
 lazy_static! {
   pub static ref VoiceEnabled: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
 }
-
 use crate::constants::SAMPLE_RATE;
 use crate::models::{
   response::{Response, Status},
@@ -28,7 +26,6 @@ use crate::services::{
   voice_helpers::{AudioProcessor, ContinuousSpeechProcessor},
 };
 use crate::utils::{common::CommonHelper, debug_logger::Logger};
-
 const READY_AUDIO_FILES: [&str; 5] = [
   "ready_commands.wav",
   "can_help.wav",
@@ -36,14 +33,12 @@ const READY_AUDIO_FILES: [&str; 5] = [
   "yes_sir.wav",
   "affirmative.wav",
 ];
-
 #[derive(Debug, Clone)]
 pub enum VoiceState {
   Standby,
   WaitingCommand(Instant),
   Chat,
 }
-
 pub struct VoiceService {
   config: VoiceConfig,
   state: VoiceState,
@@ -57,7 +52,6 @@ pub struct VoiceService {
   audio_processor: ContinuousSpeechProcessor,
   logger: Logger,
 }
-
 impl VoiceService {
   pub fn new(
     config: VoiceConfig,
@@ -85,7 +79,6 @@ impl VoiceService {
       logger,
     }
   }
-
   pub fn set_services(
     &mut self,
     app_handle: AppHandle,
@@ -98,25 +91,20 @@ impl VoiceService {
     self.ai_service = Some(ai_service);
     self.search_service = Some(search_service);
   }
-
   pub fn get_random_audio_file(audio_files: &[&str]) -> String {
     let mut rng = rand::rng();
     let index = rng.random_range(0..audio_files.len());
     format!("audio/{}", audio_files[index])
   }
-
   pub fn is_listening(&self) -> bool {
     self.listening.load(Ordering::SeqCst)
   }
-
   pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "Voice Service: Updating configuration from settings, selected language: {}, wake word: {}",
       settings.selected_voice_language, settings.wake_word
     ));
-
     self.config.set_from_settings(settings);
-
     if let Some(ref stt) = self.stt_service {
       if let Ok(mut stt_lock) = stt.try_lock() {
         stt_lock.set_from_settings(settings);
@@ -129,13 +117,11 @@ impl VoiceService {
         });
       }
     }
-
     self.logger.success(&format!(
       "Voice Service: Configuration updated successfully, new language: {}",
       settings.selected_voice_language
     ));
   }
-
   pub async fn start_recognition(
     &mut self,
     listen_to_app_audio: bool,
@@ -150,20 +136,16 @@ impl VoiceService {
     } else {
       "no audio sources"
     };
-
     self.logger.debug(&format!(
       "Starting voice recognition with audio mode: {}",
       audio_mode
     ));
-
     if self.listening.load(Ordering::SeqCst) {
       self
         .logger
         .warn("Failed to start voice recognition - already listening");
-
       return Response::error(Status::Error, "Already listening".to_string());
     }
-
     if self.app_handle.is_none()
       || self.tts_service.is_none()
       || self.stt_service.is_none()
@@ -173,25 +155,20 @@ impl VoiceService {
       self
         .logger
         .error("Voice recognition failed to start - services not initialized");
-
       return Response::error(Status::Error, "Services not initialized".to_string());
     }
-
     self.listening.store(true, Ordering::SeqCst);
     self.audio_processor.reset();
-
     if let Some(tts_service) = &self.tts_service {
       let tts = tts_service.lock().await;
       tts.set_app_audio_capture_active(listen_to_app_audio);
       tts.set_microphone_active(microphone_enabled);
     }
-
     let _ = self
       .app_handle
       .as_ref()
       .unwrap()
       .emit("VoskStateChanged", serde_json::json!({"isListening": true}));
-
     let listening = self.listening.clone();
     let app_handle = self.app_handle.as_ref().unwrap().clone();
     let config = self.config.clone();
@@ -201,12 +178,9 @@ impl VoiceService {
     let command_service = self.command_service.as_ref().unwrap().clone();
     let search_service = self.search_service.as_ref().unwrap().clone();
     let audio_processor = self.audio_processor.clone();
-
     let logger_clone = self.logger.clone();
-
     let initial_state = self.state.clone();
     let target_device = self.config.tauri_stt_use_device.clone();
-
     tauri::async_runtime::spawn(async move {
       if let Err(e) = super::audio_processor::process_audio_stream(
         listening,
@@ -234,46 +208,37 @@ impl VoiceService {
         );
       }
     });
-
     self
       .logger
       .success(&format!("Voice recognition started ({} mode)", audio_mode));
-
     Response::success(
       format!("Voice recognition started ({} mode)", audio_mode),
       serde_json::Value::Null,
     )
   }
-
   pub async fn stop_recognition(&mut self) -> Response {
     self.logger.debug("Stopping voice recognition");
-
     self.listening.store(false, Ordering::SeqCst);
     self.state = VoiceState::Standby;
     self.audio_processor.reset();
-
     if let Some(tts_service) = &self.tts_service {
       let tts = tts_service.lock().await;
       tts.stop_speech().await;
       tts.set_app_audio_capture_active(false);
       tts.set_microphone_active(false);
     }
-
     if let Some(app_handle) = &self.app_handle {
       let _ = app_handle.emit(
         "VoskStateChanged",
         serde_json::json!({"isListening": false}),
       );
     }
-
     self.logger.success("Voice recognition stopped");
-
     Response::success(
       "Voice recognition stopped".to_string(),
       serde_json::Value::Null,
     )
   }
-
   pub async fn handle_recognized_text(
     text: &str,
     config: &VoiceConfig,
@@ -296,7 +261,6 @@ impl VoiceService {
             .await
             .play_audio_file(&random_audio)
             .await?;
-
           let command_part = VoiceCommon::extract_command_after_wake_word(text, config);
           if !command_part.is_empty() {
             super::command_handler::process_command_mode(
@@ -344,7 +308,6 @@ impl VoiceService {
         .await?;
       }
     }
-
     Ok(())
   }
 }

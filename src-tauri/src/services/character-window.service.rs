@@ -1,17 +1,13 @@
 /* sys lib */
 use tauri::AppHandle;
-
 /* helpers */
 use crate::services::base_subwindow::SubwindowService;
 use crate::utils::debug_logger::Logger;
-
 /* models */
 use crate::models::response::Response;
-
 pub struct CharacterWindowService {
   inner: SubwindowService,
 }
-
 impl CharacterWindowService {
   pub fn new(app_handle: AppHandle, logger: Logger) -> Self {
     Self {
@@ -25,15 +21,12 @@ impl CharacterWindowService {
       ),
     }
   }
-
   pub async fn create_character_window(&self) -> Response {
     self.inner.create_window().await
   }
-
   pub async fn close_character_window(&self) -> Response {
     self.inner.close_window().await
   }
-
   pub async fn set_character_emotion(&self, emotion: String) -> Response {
     self
       .inner

@@ -1,17 +1,14 @@
-use std::collections::HashMap;
-use std::process::Command;
-
 pub use detection::{
   detect_desktop_environment, detect_display_server, detect_platform, DesktopEnvironment,
   DisplayServer, Platform,
 };
-
+use std::collections::HashMap;
+use std::process::Command;
 pub mod detection;
 pub mod fallback;
 pub mod filter;
 pub mod wayland;
 pub mod x11;
-
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct WindowInfo {
   pub id: u32,
@@ -19,7 +16,6 @@ pub struct WindowInfo {
   pub title: String,
   pub app_name: String,
 }
-
 fn window_score(title: &str) -> i32 {
   if title.len() > 3 && !title.to_lowercase().starts_with("window ") {
     title.len() as i32 + 10
@@ -27,12 +23,10 @@ fn window_score(title: &str) -> i32 {
     title.len() as i32
   }
 }
-
 pub fn select_best_window(windows: Vec<WindowInfo>) -> Option<WindowInfo> {
   if windows.is_empty() {
     return None;
   }
-
   windows
     .into_iter()
     .map(|window| {
@@ -42,7 +36,6 @@ pub fn select_best_window(windows: Vec<WindowInfo>) -> Option<WindowInfo> {
     .max_by_key(|&(_, score)| score)
     .map(|(window, _)| window)
 }
-
 pub fn screen_capture_option() -> WindowInfo {
   WindowInfo {
     id: 0,
@@ -51,29 +44,23 @@ pub fn screen_capture_option() -> WindowInfo {
     app_name: "System".to_string(),
   }
 }
-
 pub fn deduplicate_windows(windows: Vec<WindowInfo>) -> Result<Vec<WindowInfo>, String> {
   let mut app_windows: HashMap<String, Vec<WindowInfo>> = HashMap::new();
-
   for window in windows {
     app_windows
       .entry(window.app_name.clone())
       .or_default()
       .push(window);
   }
-
   let mut result = Vec::new();
   for (_app, app_wins) in app_windows {
     if let Some(best) = select_best_window(app_wins) {
       result.push(best);
     }
   }
-
   Ok(result)
 }
-
 pub struct WindowHelper {}
-
 impl WindowHelper {
   pub async fn list_windows() -> Result<Vec<WindowInfo>, String> {
     let windows = if cfg!(target_os = "windows") {
@@ -83,14 +70,11 @@ impl WindowHelper {
     } else {
       Self::list_windows_linux().await
     };
-
     windows
   }
-
   async fn list_windows_windows() -> Result<Vec<WindowInfo>, String> {
     Ok(vec![screen_capture_option()])
   }
-
   async fn list_windows_macos() -> Result<Vec<WindowInfo>, String> {
     let script = r#"
       tell application "System Events"
@@ -109,24 +93,19 @@ impl WindowHelper {
         return windowList
       end tell
     "#;
-
     let output = Command::new("osascript")
       .args(["-e", script])
       .output()
       .map_err(|e| format!("Failed to execute osascript: {}", e))?;
-
     if !output.status.success() {
       return Err(format!(
         "AppleScript command failed: {}",
         String::from_utf8_lossy(&output.stderr)
       ));
     }
-
     let output_str = String::from_utf8(output.stdout)
       .map_err(|e| format!("Failed to parse AppleScript output: {}", e))?;
-
     let mut windows = vec![screen_capture_option()];
-
     let mut id_counter = 1;
     for line in output_str.trim().split('\n') {
       if !line.trim().is_empty() {
@@ -134,7 +113,6 @@ impl WindowHelper {
         if parts.len() >= 2 {
           let app_name = parts[0].trim().to_string();
           let window_title = parts[1].trim().to_string();
-
           if !window_title.is_empty() {
             windows.push(WindowInfo {
               id: id_counter,
@@ -147,14 +125,11 @@ impl WindowHelper {
         }
       }
     }
-
     Ok(windows)
   }
-
   async fn list_windows_linux() -> Result<Vec<WindowInfo>, String> {
     let display_server = detect_display_server();
     let desktop_env = detect_desktop_environment();
-
     match (display_server, desktop_env) {
       (DisplayServer::X11, DesktopEnvironment::Gnome) => x11::list_windows_x11_with_wmctrl().await,
       (DisplayServer::X11, DesktopEnvironment::Kde) => x11::list_windows_x11_with_wmctrl().await,

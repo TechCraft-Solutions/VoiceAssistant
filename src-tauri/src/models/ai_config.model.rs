@@ -1,28 +1,22 @@
 use serde::{Deserialize, Serialize};
-
 /* helpers */
 use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
 use crate::utils::debug_logger::Logger;
-
 /* models */
 use crate::models::settings::SettingsModel;
-
 /* services */
 use crate::services::ai::generic_provider::{
   AnthropicSettings, DeepseekSettings, GenericAiProvider, GoogleGeminiSettings, GrokSettings,
   LmStudioSettings, OllamaSettings, OpenAiSettings, QwenSettings,
 };
-
 /* traits */
 use crate::traits::ai::{AiServiceFactory, AiServiceTrait};
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct ApiKeyConfig {
   pub api_key: String,
   pub provider_name: String,
 }
-
 macro_rules! generate_api_key_config {
   ($name:ident, $provider:expr) => {
     #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -30,7 +24,6 @@ macro_rules! generate_api_key_config {
     pub struct $name {
       pub api_key: String,
     }
-
     impl ApiKeyConfigTrait for $name {
       fn to_api_key_config(&self) -> ApiKeyConfig {
         ApiKeyConfig {
@@ -41,32 +34,27 @@ macro_rules! generate_api_key_config {
     }
   };
 }
-
 #[allow(dead_code)]
 trait ApiKeyConfigTrait {
   fn to_api_key_config(&self) -> ApiKeyConfig;
 }
-
 generate_api_key_config!(GoogleGeminiConfig, "Google Gemini");
 generate_api_key_config!(OpenAiConfig, "OpenAI");
 generate_api_key_config!(AnthropicConfig, "Anthropic");
 generate_api_key_config!(GrokConfig, "Grok");
 generate_api_key_config!(DeepseekConfig, "Deepseek");
 generate_api_key_config!(QwenConfig, "Qwen");
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct LmStudioConfig {
   pub address: String,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct OllamaConfig {
   pub address: String,
   pub model: String,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum AiProvider {
   GoogleGemini,
@@ -78,7 +66,6 @@ pub enum AiProvider {
   LmStudio,
   Ollama,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct AiConfig {
@@ -92,7 +79,6 @@ pub struct AiConfig {
   pub lm_studio_config: Option<LmStudioConfig>,
   pub ollama_config: Option<OllamaConfig>,
 }
-
 impl Default for AiConfig {
   fn default() -> Self {
     AiConfig {
@@ -125,7 +111,6 @@ impl Default for AiConfig {
     }
   }
 }
-
 impl AiConfig {
   pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     let (
@@ -294,7 +279,6 @@ impl AiConfig {
         self.ollama_config.clone(),
       ),
     };
-
     self.selected_provider = selected_provider;
     self.google_gemini_config = google_gemini_config;
     self.open_ai_config = open_ai_config;
@@ -305,7 +289,6 @@ impl AiConfig {
     self.lm_studio_config = lm_studio_config;
     self.ollama_config = ollama_config;
   }
-
   pub fn get_google_gemini_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.google_gemini_config.as_ref().map(|config| {
       Box::new(GenericAiProvider::new(
@@ -316,7 +299,6 @@ impl AiConfig {
       )) as Box<dyn AiServiceTrait>
     })
   }
-
   pub fn get_open_ai_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.open_ai_config.as_ref().map(|config| {
       Box::new(GenericAiProvider::new(
@@ -327,7 +309,6 @@ impl AiConfig {
       )) as Box<dyn AiServiceTrait>
     })
   }
-
   pub fn get_anthropic_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.anthropic_config.as_ref().map(|config| {
       Box::new(GenericAiProvider::new(
@@ -338,7 +319,6 @@ impl AiConfig {
       )) as Box<dyn AiServiceTrait>
     })
   }
-
   pub fn get_grok_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.grok_config.as_ref().map(|config| {
       Box::new(GenericAiProvider::new(
@@ -349,7 +329,6 @@ impl AiConfig {
       )) as Box<dyn AiServiceTrait>
     })
   }
-
   pub fn get_deepseek_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.deepseek_config.as_ref().map(|config| {
       Box::new(GenericAiProvider::new(
@@ -360,7 +339,6 @@ impl AiConfig {
       )) as Box<dyn AiServiceTrait>
     })
   }
-
   pub fn get_qwen_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.qwen_config.as_ref().map(|config| {
       Box::new(GenericAiProvider::new(
@@ -371,7 +349,6 @@ impl AiConfig {
       )) as Box<dyn AiServiceTrait>
     })
   }
-
   pub fn get_lm_studio_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.lm_studio_config.as_ref().map(|config| {
       Box::new(GenericAiProvider::new(
@@ -382,7 +359,6 @@ impl AiConfig {
       )) as Box<dyn AiServiceTrait>
     })
   }
-
   pub fn get_ollama_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.ollama_config.as_ref().map(|config| {
       Box::new(GenericAiProvider::new(
@@ -394,7 +370,6 @@ impl AiConfig {
       )) as Box<dyn AiServiceTrait>
     })
   }
-
   pub fn get_current_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     match self.selected_provider {
       AiProvider::GoogleGemini => self.get_google_gemini_service(logger),
@@ -408,7 +383,6 @@ impl AiConfig {
     }
   }
 }
-
 impl AiServiceFactory for AiConfig {
   fn create_service(&self, logger: Logger) -> Option<Box<dyn AiServiceTrait>> {
     self.get_current_service(logger)

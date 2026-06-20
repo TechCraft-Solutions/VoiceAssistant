@@ -1,14 +1,11 @@
 /* sys lib */
+use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
+use crate::utils::debug_logger::Logger;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use ts_rs::TS;
-
-use crate::constants::{DEFAULT_API_PORT, OLLAMA_API_PORT};
-use crate::utils::debug_logger::Logger;
-
 pub const DEFAULT_STT_MODEL_PATH: &str = "~/.vosk/models";
 pub const DEFAULT_TTS_MODEL_PATH: &str = "~/.piper/models";
-
 pub fn expand_path(path: &str, logger: &Logger) -> PathBuf {
   logger.debug(&format!("SettingsModel: Expanding path '{}'", path));
   let expanded = if path.starts_with("~/") {
@@ -27,14 +24,12 @@ pub fn expand_path(path: &str, logger: &Logger) -> PathBuf {
   logger.debug(&format!("SettingsModel: Expanded path is '{:?}'", result));
   result
 }
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct SettingsLocalModel {
   pub language: String,
   pub path: String,
 }
-
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, TS)]
 #[ts(rename_all = "snake_case")]
 pub struct SettingsModel {
@@ -65,7 +60,6 @@ pub struct SettingsModel {
   pub debug_window_enabled: bool,
   pub tauri_stt_use_device: String,
 }
-
 impl Default for SettingsModel {
   fn default() -> Self {
     Self {
@@ -98,7 +92,6 @@ impl Default for SettingsModel {
     }
   }
 }
-
 impl SettingsModel {
   pub fn get_keys(&self) -> [&'static str; 26] {
     [

@@ -1,11 +1,8 @@
+use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
+use crate::services::voice::VoiceService;
 use std::sync::Arc;
 use tauri::async_runtime;
 use tokio::sync::Mutex as TokioMutex;
-
-use crate::services::voice::VoiceService;
-
-use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
-
 pub fn register_voice_handlers(
   mut registry: SettingsHandlerRegistry,
   voice_service: Arc<TokioMutex<VoiceService>>,
@@ -27,7 +24,6 @@ pub fn register_voice_handlers(
       },
     ));
   }
-
   {
     let vs = voice_service.clone();
     registry.register(SettingHandler::new("selected_stt").on_change(
@@ -45,7 +41,6 @@ pub fn register_voice_handlers(
       },
     ));
   }
-
   {
     let vs = voice_service.clone();
     registry.register(SettingHandler::new("local_stt_models").on_change(
@@ -63,7 +58,6 @@ pub fn register_voice_handlers(
       },
     ));
   }
-
   {
     let vs = voice_service.clone();
     registry.register(SettingHandler::new("wake_word").on_change(
@@ -81,7 +75,6 @@ pub fn register_voice_handlers(
       },
     ));
   }
-
   {
     let vs = voice_service.clone();
     registry.register(SettingHandler::new("listening_timeout_seconds").on_change(
@@ -99,6 +92,5 @@ pub fn register_voice_handlers(
       },
     ));
   }
-
   registry
 }

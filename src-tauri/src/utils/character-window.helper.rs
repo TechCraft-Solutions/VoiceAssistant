@@ -1,22 +1,18 @@
 /* sys lib */
 use tauri::{AppHandle, Manager};
-
 /* models */
 use crate::models::response::{Response, Status};
 use crate::utils::debug_logger::Logger;
-
 #[derive(Clone)]
 pub struct CharacterAnimationHelper {
   app_handle: AppHandle,
   logger: Logger,
 }
-
 impl CharacterAnimationHelper {
   pub fn new(app_handle: AppHandle, logger: Logger) -> Self {
     logger.debug("CharacterAnimationHelper: Initializing");
     Self { app_handle, logger }
   }
-
   pub async fn set_character_emotion(&self, emotion: &str) -> Response {
     self.logger.debug(&format!(
       "CharacterAnimationHelper: Setting emotion '{}'",
@@ -29,7 +25,6 @@ impl CharacterAnimationHelper {
         }}"#,
         emotion
       );
-
       match window.eval(&script) {
         Ok(_) => {
           self.logger.success(&format!(
@@ -62,7 +57,6 @@ impl CharacterAnimationHelper {
       )
     }
   }
-
   pub async fn play_animation(&self, animation_name: &str) -> Response {
     self.logger.debug(&format!(
       "CharacterAnimationHelper: Playing animation '{}'",
@@ -77,7 +71,6 @@ impl CharacterAnimationHelper {
         }}"#,
         animation_name, animation_name
       );
-
       match window.eval(&script) {
         Ok(_) => {
           self.logger.success(&format!(
@@ -107,7 +100,6 @@ impl CharacterAnimationHelper {
       Response::error(Status::Error, "Character window does not exist".to_string())
     }
   }
-
   pub async fn reset_to_idle_animation(&self) -> Response {
     self
       .logger
@@ -116,7 +108,6 @@ impl CharacterAnimationHelper {
       let script = r#"if (window.setCharacterEmotion) {
           window.setCharacterEmotion("idle");
         }"#;
-
       match window.eval(script) {
         Ok(_) => {
           self
@@ -145,7 +136,6 @@ impl CharacterAnimationHelper {
       Response::error(Status::Error, "Character window does not exist".to_string())
     }
   }
-
   pub async fn send_custom_animation_signal(&self, signal: &str, data: Option<&str>) -> Response {
     self.logger.debug(&format!(
       "CharacterAnimationHelper: Sending custom animation signal '{}'",
@@ -156,7 +146,6 @@ impl CharacterAnimationHelper {
         Some(d) => format!("\"{}\"", d),
         None => "null".to_string(),
       };
-
       let script = format!(
         r#"if (window.handleAnimationSignal) {{
           window.handleAnimationSignal("{}", {});
@@ -165,7 +154,6 @@ impl CharacterAnimationHelper {
         }}"#,
         signal, data_str, signal, data_str
       );
-
       match window.eval(&script) {
         Ok(_) => {
           self.logger.success(&format!(

@@ -1,12 +1,10 @@
-use async_trait::async_trait;
-use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
-
 use crate::models::{
   command::{Command, TriggerPhrase},
   voice_config::Language,
 };
-
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use tauri::AppHandle;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CommandExecutionResult {
   pub success: bool,
@@ -14,7 +12,6 @@ pub struct CommandExecutionResult {
   pub command_id: String,
   pub execution_time_ms: u64,
 }
-
 #[async_trait]
 pub trait CommandExecutor: Send + Sync {
   async fn execute(
@@ -23,19 +20,16 @@ pub trait CommandExecutor: Send + Sync {
     app_handle: &AppHandle,
   ) -> Result<CommandExecutionResult, String>;
 }
-
 #[async_trait]
 pub trait CommandRepository: Send + Sync {
   async fn load_commands(&self) -> Result<Vec<Command>, String>;
   async fn save_commands(&self, commands: &[Command]) -> Result<(), String>;
 }
-
 #[async_trait]
 pub trait CommandValidator: Send + Sync {
   async fn validate_command(&self, command: &Command) -> Result<(), Vec<String>>;
   async fn validate_trigger_phrase(&self, phrase: &TriggerPhrase) -> Result<(), String>;
 }
-
 pub struct CommandExecutionContext {
   pub app_handle: AppHandle,
   pub language: Language,

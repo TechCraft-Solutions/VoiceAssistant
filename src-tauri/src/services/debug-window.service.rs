@@ -1,17 +1,13 @@
 /* sys lib */
 use tauri::AppHandle;
-
 /* helpers */
 use crate::services::base_subwindow::SubwindowService;
 use crate::utils::debug_logger::Logger;
-
 /* models */
 use crate::models::response::Response;
-
 pub struct DebugWindowService {
   inner: SubwindowService,
 }
-
 impl DebugWindowService {
   pub fn new(app_handle: AppHandle, logger: Logger) -> Self {
     Self {
@@ -25,11 +21,9 @@ impl DebugWindowService {
       ),
     }
   }
-
   pub async fn create_debug_window(&self) -> Response {
     self.inner.create_window().await
   }
-
   pub async fn close_debug_window(&self) -> Response {
     self.inner.close_window().await
   }

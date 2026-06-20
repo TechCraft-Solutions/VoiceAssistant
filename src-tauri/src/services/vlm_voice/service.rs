@@ -6,11 +6,9 @@ use std::sync::{
 };
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex as TokioMutex;
-
 lazy_static! {
   pub static ref VLM_VOICE_ENABLED: Arc<AtomicBool> = Arc::new(AtomicBool::new(true));
 }
-
 /* models */
 use crate::constants::SAMPLE_RATE;
 use crate::models::{
@@ -18,7 +16,6 @@ use crate::models::{
   settings::SettingsModel,
   voice_config::VoiceConfig,
 };
-
 /* services */
 use crate::services::{
   command::CommandService,
@@ -29,28 +26,23 @@ use crate::services::{
   voice_common::VoiceCommon,
   voice_helpers::{AudioProcessor, ContinuousSpeechProcessor},
 };
-
 /* helpers */
 use crate::utils::{common::CommonHelper, debug_logger::Logger};
-
 #[derive(Debug, Clone)]
 pub struct VlmCaptureState {
   pub window_id: Option<u32>,
   pub capture_mode: CaptureMode,
 }
-
 #[derive(Debug, Clone)]
 pub enum CaptureMode {
   EntireScreen,
   SpecificWindow,
 }
-
 #[derive(Debug, Clone)]
 pub enum VlmVoiceState {
   VlmStandby,
   VlmChat,
 }
-
 pub struct VlmVoiceService {
   config: VoiceConfig,
   state: VlmVoiceState,
@@ -65,7 +57,6 @@ pub struct VlmVoiceService {
   audio_processor: ContinuousSpeechProcessor,
   logger: Logger,
 }
-
 impl VlmVoiceService {
   pub fn new(
     config: VoiceConfig,
@@ -96,7 +87,6 @@ impl VlmVoiceService {
       logger,
     }
   }
-
   pub fn set_services(
     &mut self,
     app_handle: AppHandle,
@@ -109,52 +99,41 @@ impl VlmVoiceService {
     self.vlm_service = Some(vlm_service);
     self.vlm_command_service = Some(vlm_command_service);
   }
-
   pub async fn set_vlm_capture_state(&self, window_id: Option<u32>, capture_mode: CaptureMode) {
     self.logger.debug(&format!(
       "VLM Voice Service: Setting VLM capture state, window_id: {:?}, capture_mode: {:?}",
       window_id, capture_mode
     ));
-
     let mut state = self.vlm_capture_state.lock().await;
     state.window_id = window_id;
     state.capture_mode = capture_mode;
-
     self.logger.success(&format!(
       "VLM Voice Service: VLM capture state set successfully, window_id: {:?}, mode: {:?}",
       state.window_id, state.capture_mode
     ));
   }
-
   pub async fn get_vlm_capture_state(&self) -> VlmCaptureState {
     self.vlm_capture_state.lock().await.clone()
   }
-
   pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "VLM Voice Service: Updating configuration from settings, selected language: {}, wake word: {}",
       settings.selected_voice_language, settings.wake_word
     ));
-
     self.config.set_from_settings(settings);
-
     self.logger.success(&format!(
       "VLM Voice Service: Configuration updated successfully, new language: {}",
       settings.selected_voice_language
     ));
   }
-
   pub async fn start_recognition(&mut self) -> Response {
     self.logger.debug("Starting VLM voice recognition");
-
     if self.listening.load(Ordering::SeqCst) {
       self
         .logger
         .warn("Failed to start VLM voice recognition - already listening");
-
       return Response::error(Status::Error, "Already listening".to_string());
     }
-
     if self.app_handle.is_none()
       || self.tts_service.is_none()
       || self.stt_service.is_none()
@@ -165,28 +144,21 @@ impl VlmVoiceService {
       self
         .logger
         .error("VLM voice recognition failed to start - services not initialized");
-
       return Response::error(Status::Error, "Services not initialized".to_string());
     }
-
     self.listening.store(true, Ordering::SeqCst);
     self.audio_processor.reset();
-
     VLM_VOICE_ENABLED.store(true, Ordering::SeqCst);
-
     if let Some(tts_service) = &self.tts_service {
       let tts = tts_service.lock().await;
       tts.set_app_audio_capture_active(false);
       tts.set_microphone_active(true);
-
       let _ = tts.play_audio_file("audio/ready_vlm_commands.wav").await;
     }
-
     let _ = self.app_handle.as_ref().unwrap().emit(
       "VlmVoskStateChanged",
       serde_json::json!({"isListening": true}),
     );
-
     let listening = self.listening.clone();
     let app_handle = self.app_handle.as_ref().unwrap().clone();
     let config = self.config.clone();
@@ -195,12 +167,9 @@ impl VlmVoiceService {
     let vlm_service = self.vlm_service.as_ref().unwrap().clone();
     let vlm_command_service = self.vlm_command_service.as_ref().unwrap().clone();
     let command_service = self.command_service.as_ref().unwrap().clone();
-
     let logger_clone = self.logger.clone();
-
     let initial_state = self.state.clone();
     let initial_capture_state = self.vlm_capture_state.lock().await.clone();
-
     tauri::async_runtime::spawn(async move {
       if let Err(e) = super::audio_processor::process_audio_stream(
         listening,
@@ -225,43 +194,34 @@ impl VlmVoiceService {
         );
       }
     });
-
     self.logger.success("VLM voice recognition started");
-
     Response::success(
       "VLM voice recognition started".to_string(),
       serde_json::Value::Null,
     )
   }
-
   pub async fn stop_recognition(&mut self) -> Response {
     self.logger.debug("Stopping VLM voice recognition");
-
     self.listening.store(false, Ordering::SeqCst);
     self.state = VlmVoiceState::VlmStandby;
-
     if let Some(tts_service) = &self.tts_service {
       let tts = tts_service.lock().await;
       tts.stop_speech().await;
       tts.set_app_audio_capture_active(false);
       tts.set_microphone_active(false);
     }
-
     if let Some(app_handle) = &self.app_handle {
       let _ = app_handle.emit(
         "VlmVoskStateChanged",
         serde_json::json!({"isListening": false}),
       );
     }
-
     self.logger.success("VLM voice recognition stopped");
-
     Response::success(
       "VLM voice recognition stopped".to_string(),
       serde_json::Value::Null,
     )
   }
-
   pub async fn handle_recognized_text(
     text: &str,
     config: &VoiceConfig,
@@ -304,7 +264,6 @@ impl VlmVoiceService {
         .await?;
       }
     }
-
     Ok(())
   }
 }

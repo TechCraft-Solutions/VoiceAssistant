@@ -1,11 +1,8 @@
+use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
+use crate::services::vlm::VlmService;
 use std::sync::Arc;
 use tauri::async_runtime;
 use tokio::sync::Mutex as TokioMutex;
-
-use crate::services::vlm::VlmService;
-
-use crate::services::settings_handler::{SettingHandler, SettingsHandlerRegistry};
-
 pub fn register_vlm_handlers(
   mut registry: SettingsHandlerRegistry,
   vlm_service: Arc<TokioMutex<VlmService>>,
@@ -30,7 +27,6 @@ pub fn register_vlm_handlers(
       },
     ));
   }
-
   {
     let vlm_svc = vlm_service.clone();
     registry.register(SettingHandler::new("vlm_lm_studio_address").on_change(
@@ -51,6 +47,5 @@ pub fn register_vlm_handlers(
       },
     ));
   }
-
   registry
 }

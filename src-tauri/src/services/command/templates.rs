@@ -6,7 +6,6 @@ use crate::models::{
   voice_config::Language,
 };
 use crate::utils::platform_utils::Platform;
-
 pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
   vec![
     create_programmatic_template(
@@ -261,7 +260,6 @@ pub fn get_all_command_templates() -> Vec<CommandTemplateExtended> {
     create_run_command_template(),
   ]
 }
-
 fn create_programmatic_template(
   id: &str,
   name: &str,
@@ -289,7 +287,6 @@ fn create_programmatic_template(
     is_programmatic: true,
   }
 }
-
 fn create_template_with_placeholder(
   id: &str,
   name: &str,
@@ -318,7 +315,6 @@ fn create_template_with_placeholder(
     is_programmatic: true,
   }
 }
-
 fn create_open_application_template() -> CommandTemplateExtended {
   CommandTemplateExtended {
     template: CommandTemplate {
@@ -352,7 +348,6 @@ fn create_open_application_template() -> CommandTemplateExtended {
     is_programmatic: false,
   }
 }
-
 fn create_close_application_template() -> CommandTemplateExtended {
   CommandTemplateExtended {
     template: CommandTemplate {
@@ -394,7 +389,6 @@ fn create_close_application_template() -> CommandTemplateExtended {
     is_programmatic: false,
   }
 }
-
 fn create_run_command_template() -> CommandTemplateExtended {
   CommandTemplateExtended {
     template: CommandTemplate {
@@ -436,7 +430,6 @@ fn create_run_command_template() -> CommandTemplateExtended {
     is_programmatic: false,
   }
 }
-
 pub fn get_platform_info() -> PlatformInfo {
   let platform = Platform::current();
   let os = match platform {
@@ -447,7 +440,6 @@ pub fn get_platform_info() -> PlatformInfo {
     Platform::IOS => "ios",
   };
   let is_mobile = platform.is_mobile();
-
   PlatformInfo {
     os: os.to_string(),
     is_mobile,

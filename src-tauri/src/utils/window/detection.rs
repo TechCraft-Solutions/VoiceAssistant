@@ -1,11 +1,9 @@
 use std::env;
-
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum DisplayServer {
   X11,
   Wayland,
 }
-
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum DesktopEnvironment {
   Gnome,
@@ -14,14 +12,12 @@ pub enum DesktopEnvironment {
   Sway,
   Other,
 }
-
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum Platform {
   Windows,
   MacOS,
   Linux,
 }
-
 pub fn detect_display_server() -> DisplayServer {
   if env::var("WAYLAND_DISPLAY").is_ok()
     || env::var("XDG_SESSION_TYPE").unwrap_or_default() == "wayland"
@@ -31,7 +27,6 @@ pub fn detect_display_server() -> DisplayServer {
     DisplayServer::X11
   }
 }
-
 pub fn detect_desktop_environment() -> DesktopEnvironment {
   let desktop = env::var("XDG_CURRENT_DESKTOP")
     .unwrap_or_default()
@@ -48,7 +43,6 @@ pub fn detect_desktop_environment() -> DesktopEnvironment {
     DesktopEnvironment::Other
   }
 }
-
 pub fn detect_platform() -> Platform {
   if cfg!(target_os = "windows") {
     Platform::Windows

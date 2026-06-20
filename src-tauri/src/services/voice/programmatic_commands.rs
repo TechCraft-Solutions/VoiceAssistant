@@ -1,16 +1,13 @@
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-use tauri::{AppHandle, Emitter};
-use tokio::sync::Mutex as TokioMutex;
-
 use crate::models::command::Command;
 use crate::services::command::{CommandExecutionContext, CommandService};
 use crate::services::tts::TtsService;
 use crate::services::voice_common::VoiceModeState;
 use crate::utils::debug_logger::Logger;
-
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use tauri::{AppHandle, Emitter};
+use tokio::sync::Mutex as TokioMutex;
 pub struct ProgrammaticCommands;
-
 impl ProgrammaticCommands {
   pub async fn execute_voice_command(
     command: &Command,

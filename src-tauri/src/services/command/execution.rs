@@ -1,12 +1,9 @@
-use tauri::Emitter;
-
+use super::service::CommandService;
 use crate::errors::MutexResult;
 use crate::models::command::Command;
 use crate::services::command::types::{CommandExecutionContext, CommandExecutionResult};
 use crate::utils::common::CommonHelper;
-
-use super::service::CommandService;
-
+use tauri::Emitter;
 impl CommandService {
   async fn execute_command_internal(
     &self,
@@ -68,7 +65,6 @@ impl CommandService {
       })
     }
   }
-
   pub async fn execute_specific_command(
     &self,
     command: &Command,
@@ -78,14 +74,12 @@ impl CommandService {
       .execute_command_internal(command, &context, "specific command ")
       .await
   }
-
   pub async fn execute_multiple_commands(
     &self,
     commands: &[Command],
     context: &CommandExecutionContext,
   ) -> Vec<CommandExecutionResult> {
     let mut results = Vec::with_capacity(commands.len());
-
     for command in commands {
       if let Some(result) = self
         .execute_command_internal(command, context, "command ")
@@ -94,28 +88,22 @@ impl CommandService {
         results.push(result);
       }
     }
-
     results
   }
-
   pub async fn add_command(&self, mut command: Command) -> Result<Command, Vec<String>> {
     self.logger.debug(&format!(
       "Command Service: Adding new command '{}'",
       command.name
     ));
     self.validator.validate_command(&command).await?;
-
     command.name = command.name.trim().to_string();
     command.target = command.target.trim().to_string();
     command.command_type = command.command_type.trim().to_string();
-
     for phrase in &mut command.trigger_phrases {
       phrase.phrase = phrase.phrase.trim().to_lowercase();
     }
-
     let mut commands = self.commands_cache.lock_result()?.clone();
     commands.push(command.clone());
-
     if let Err(e) = self.repository.save_commands(&commands).await {
       self.logger.error(&format!(
         "Command Service: Failed to save commands after adding '{}': {}",
@@ -124,12 +112,10 @@ impl CommandService {
       return Err(vec![e]);
     }
     *self.commands_cache.lock_result()? = commands;
-
     self.logger.success(&format!(
       "Command Service: Successfully added command '{}' with ID {}",
       command.name, command.id
     ));
-
     let _ = self.app_handle.emit(
       "CommandAdded",
       serde_json::json!({
@@ -137,19 +123,15 @@ impl CommandService {
         "command_name": command.name
       }),
     );
-
     Ok(command)
   }
-
   pub async fn update_command(&self, updated_command: Command) -> Result<(), Vec<String>> {
     self.logger.debug(&format!(
       "Command Service: Updating command '{}' with ID {}",
       updated_command.name, updated_command.id
     ));
     self.validator.validate_command(&updated_command).await?;
-
     let mut commands = self.commands_cache.lock_result()?.clone();
-
     if let Some(index) = commands.iter().position(|c| c.id == updated_command.id) {
       if commands[index].is_programmatic {
         self.logger.warn(&format!(
@@ -158,7 +140,6 @@ impl CommandService {
         ));
         return Err(vec!["Cannot modify programmatic commands".to_string()]);
       }
-
       commands[index] = updated_command.clone();
       if let Err(e) = self.repository.save_commands(&commands).await {
         self.logger.error(&format!(
@@ -168,19 +149,16 @@ impl CommandService {
         return Err(vec![e]);
       }
       *self.commands_cache.lock_result()? = commands;
-
       self.logger.success(&format!(
         "Command Service: Successfully updated command '{}' with ID {}",
         updated_command.name, updated_command.id
       ));
-
       let _ = self.app_handle.emit(
         "CommandUpdated",
         serde_json::json!({
           "command_id": updated_command.id
         }),
       );
-
       Ok(())
     } else {
       self.logger.error(&format!(
@@ -190,14 +168,12 @@ impl CommandService {
       Err(vec!["Command not found".to_string()])
     }
   }
-
   pub async fn delete_command(&self, command_id: &str) -> Result<(), String> {
     self.logger.debug(&format!(
       "Command Service: Deleting command with ID {}",
       command_id
     ));
     let mut commands = self.commands_cache.lock_result()?.clone();
-
     if let Some(index) = commands.iter().position(|c| c.id == command_id) {
       let command_name = commands[index].name.clone();
       if commands[index].is_programmatic {
@@ -207,7 +183,6 @@ impl CommandService {
         ));
         return Err("Cannot delete programmatic commands".to_string());
       }
-
       commands.remove(index);
       if let Err(e) = self.repository.save_commands(&commands).await {
         self.logger.error(&format!(
@@ -217,19 +192,16 @@ impl CommandService {
         return Err(e);
       }
       *self.commands_cache.lock_result()? = commands;
-
       self.logger.success(&format!(
         "Command Service: Successfully deleted command '{}'",
         command_name
       ));
-
       let _ = self.app_handle.emit(
         "CommandDeleted",
         serde_json::json!({
           "command_id": command_id
         }),
       );
-
       Ok(())
     } else {
       self.logger.error(&format!(

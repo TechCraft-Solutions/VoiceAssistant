@@ -1,6 +1,5 @@
 use crate::AppState;
 use tauri::Manager;
-
 #[tauri::command]
 pub async fn set_character_emotion(
   app_handle: tauri::AppHandle,

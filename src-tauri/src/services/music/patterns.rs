@@ -1,6 +1,5 @@
 use lazy_static::lazy_static;
 use regex::Regex;
-
 const MUSIC_PATTERNS_EN_STR: &[(&str, &str)] = &[
   (r"(?i)^play (.+)", "play"),
   (r"(?i)^start playing (.+)", "play"),
@@ -11,7 +10,6 @@ const MUSIC_PATTERNS_EN_STR: &[(&str, &str)] = &[
   (r"(?i)^find (.+)", "search"),
   (r"(?i)^search for (.+)", "search"),
 ];
-
 const MUSIC_PATTERNS_RU_STR: &[(&str, &str)] = &[
   (r"(?i)^включи (.+)", "play"),
   (r"(?i)^играй (.+)", "play"),
@@ -24,11 +22,9 @@ const MUSIC_PATTERNS_RU_STR: &[(&str, &str)] = &[
   (r"(?i)^поиск (.+)", "search"),
   (r"(?i)^найти (.+)", "search"),
 ];
-
 const SONG_ARTIST_PATTERN_STR: &str = r"(?i)(.+?)\s+by\s+(.+)";
 const SONG_ARTIST_PATTERN_RU_STR: &str = r"(?i)(.+?)\s+от\s+(.+)";
 const SONG_ARTIST_PATTERN_RU_2_STR: &str = r"(?i)(.+?)\s+исполнителя\s+(.+)";
-
 lazy_static! {
   pub static ref MUSIC_PATTERNS_EN: Vec<(Regex, String)> = {
     MUSIC_PATTERNS_EN_STR

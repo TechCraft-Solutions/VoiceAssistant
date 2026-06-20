@@ -1,10 +1,8 @@
+use super::service::CommandService;
 use crate::errors::MutexResult;
 use crate::models::command::Command;
 use crate::services::command::types::CommandExecutionContext;
 use crate::utils::phrase_matching::PhraseMatcher;
-
-use super::service::CommandService;
-
 impl CommandService {
   pub fn find_commands_by_phrases(
     &self,
@@ -18,12 +16,10 @@ impl CommandService {
     let mut programmatic_commands = Vec::new();
     let mut regular_commands = Vec::new();
     let voice_lower = voice_input.to_lowercase();
-
     for command in commands.iter() {
       if !command.enabled {
         continue;
       }
-
       for phrase in &command.trigger_phrases {
         if phrase.language == context.language
           && PhraseMatcher::matches_phrase_optimized(&phrase.phrase, &voice_lower, &self.logger)
@@ -34,7 +30,6 @@ impl CommandService {
           {
             command_clone.target = command_clone.target.replace("${message}", &message);
           }
-
           if command.is_programmatic {
             programmatic_commands.push(command_clone);
           } else {
@@ -44,7 +39,6 @@ impl CommandService {
         }
       }
     }
-
     (programmatic_commands, regular_commands)
   }
 }

@@ -1,17 +1,15 @@
-use crate::services::tts::audio;
-use serde_json::Value;
-use tauri::Manager;
-
 use crate::errors::MutexResult;
 use crate::models::{
   response::{Response, Status},
   settings::SettingsModel,
   tts_config::TtsConfig,
 };
+use crate::services::tts::audio;
 use crate::traits::tts::TtsServiceFactory;
 use crate::utils::debug_logger::Logger;
 use crate::utils::platform_utils::{kill_audio_processes, Platform};
-
+use serde_json::Value;
+use tauri::Manager;
 pub struct TtsService {
   config: TtsConfig,
   logger: Logger,
@@ -21,7 +19,6 @@ pub struct TtsService {
   current_playback: std::sync::Arc<std::sync::Mutex<Option<tokio::process::Child>>>,
   app_handle: Option<tauri::AppHandle>,
 }
-
 impl TtsService {
   pub fn new(config: TtsConfig, logger: Logger, app_handle: Option<tauri::AppHandle>) -> Self {
     Self {
@@ -34,31 +31,26 @@ impl TtsService {
       app_handle,
     }
   }
-
   pub fn set_app_audio_capture_active(&self, active: bool) {
     self
       .audio_capture_active
       .store(active, std::sync::atomic::Ordering::SeqCst);
   }
-
   pub fn is_app_audio_capture_active(&self) -> bool {
     self
       .audio_capture_active
       .load(std::sync::atomic::Ordering::SeqCst)
   }
-
   pub fn set_microphone_active(&self, active: bool) {
     self
       .microphone_active
       .store(active, std::sync::atomic::Ordering::SeqCst);
   }
-
   pub fn is_microphone_active(&self) -> bool {
     self
       .microphone_active
       .load(std::sync::atomic::Ordering::SeqCst)
   }
-
   pub fn should_ignore_microphone_input(&self) -> bool {
     if let Ok(last_time) = self.last_playback_time.lock() {
       if let Some(time) = *last_time {
@@ -68,16 +60,13 @@ impl TtsService {
     }
     false
   }
-
   pub async fn speak(&mut self, data: &str, type_speak: &str) -> Response {
     self.logger.debug(&format!(
       "TTS Service: Starting to speak, type: {}, data length: {} characters",
       type_speak,
       data.len()
     ));
-
     self.stop_speech().await;
-
     match type_speak {
       "file" => match self.play_audio_file(data).await {
         Ok(()) => {
@@ -100,7 +89,6 @@ impl TtsService {
           if !temp_dir.exists() {
             std::fs::create_dir_all(&temp_dir).unwrap();
           }
-
           let temp_file = temp_dir
             .join(format!(
               "chat_{}.wav",
@@ -111,7 +99,6 @@ impl TtsService {
             ))
             .to_string_lossy()
             .to_string();
-
           match service.text_to_speech_file(data, &temp_file).await {
             Ok(()) => match self.play_audio_file(&temp_file).await {
               Ok(()) => {
@@ -180,7 +167,6 @@ impl TtsService {
       }
     }
   }
-
   pub async fn stop_speech(&self) {
     self.logger.debug("TTS Service: Stopping speech");
     let playback = self.current_playback.clone();
@@ -210,33 +196,26 @@ impl TtsService {
         .logger
         .debug("TTS Service: No ongoing audio playback to stop");
     }
-
     kill_audio_processes();
   }
-
   pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     self.logger.debug(&format!(
       "TTS Service: Updating configuration from settings, selected TTS: {}",
       settings.selected_tts
     ));
-
     self.config.set_from_settings(settings);
-
     self.logger.success(&format!(
       "TTS Service: Configuration updated successfully, new provider: {}",
       settings.selected_tts
     ));
   }
-
   pub async fn play_audio_file(&self, path: &str) -> Result<(), String> {
     self
       .logger
       .debug(&format!("TTS Service: Playing audio file: {}", path));
-
     if let Ok(mut last_time) = self.last_playback_time.lock() {
       *last_time = Some(std::time::Instant::now());
     }
-
     match Platform::current() {
       Platform::Windows => match tokio::process::Command::new("powershell")
         .arg("-c")
@@ -335,7 +314,6 @@ impl TtsService {
             }
           }
         }
-
         let commands = vec![
           ("paplay", vec![] as Vec<&str>),
           ("aplay", vec![]),
@@ -344,7 +322,6 @@ impl TtsService {
           ("mpg123", vec![]),
           ("mplayer", vec![]),
         ];
-
         let mut last_error = String::new();
         for (cmd, args) in commands {
           let mut cmd_builder = tokio::process::Command::new(cmd);

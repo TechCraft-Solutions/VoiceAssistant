@@ -1,8 +1,6 @@
-use serde::{Deserialize, Serialize};
-
 use crate::models::response::{Response, Status};
 use crate::utils::debug_logger::Logger;
-
+use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize, Debug)]
 struct DuckDuckGoResponse {
   #[serde(rename = "AbstractText")]
@@ -32,31 +30,25 @@ struct DuckDuckGoResponse {
   #[serde(rename = "Type")]
   result_type: String,
 }
-
 pub struct SearchService {
   logger: Logger,
 }
-
 impl SearchService {
   pub fn new(logger: Logger) -> Self {
     SearchService { logger }
   }
-
   pub async fn search(&self, query: &str) -> Response {
     self
       .logger
       .debug(&format!("Search Service: Searching for '{}'", query));
-
     let client = reqwest::Client::new();
     let url = "https://api.duckduckgo.com/";
-
     let params = [
       ("q", query),
       ("format", "json"),
       ("no_html", "1"),
       ("skip_disambig", "1"),
     ];
-
     match client.get(url).query(&params).send().await {
       Ok(response) => match response.json::<DuckDuckGoResponse>().await {
         Ok(data) => {
@@ -87,19 +79,16 @@ impl SearchService {
       }
     }
   }
-
   pub async fn find_youtube_link(&self, query: &str) -> Option<String> {
     self.logger.debug(&format!(
       "Search Service: Looking for YouTube link for '{}'",
       query
     ));
-
     let client = reqwest::Client::new();
     let url = format!(
       "https://duckduckgo.com/html/?q=site:music.youtube.com+{}",
       urlencoding::encode(query)
     );
-
     match client
       .get(url)
       .header("User-Agent", "Mozilla/5.0")
@@ -138,7 +127,6 @@ impl SearchService {
     }
     None
   }
-
   fn extract_concise_answer(&self, data: &DuckDuckGoResponse) -> String {
     if !data.answer.is_empty() {
       return data.answer.clone();

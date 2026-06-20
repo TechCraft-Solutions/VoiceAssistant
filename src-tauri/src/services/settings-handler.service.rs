@@ -1,13 +1,11 @@
-use std::collections::HashMap;
-use std::sync::Arc;
-use tauri::async_runtime;
-use tokio::sync::Mutex as TokioMutex;
-
 use crate::models::settings::SettingsModel;
 use crate::services::{ai::AiService, tts::TtsService, vlm::VlmService, voice::VoiceService};
 use crate::services::{character_window::CharacterWindowService, debug_window::DebugWindowService};
 use crate::utils::debug_logger::Logger;
-
+use std::collections::HashMap;
+use std::sync::Arc;
+use tauri::async_runtime;
+use tokio::sync::Mutex as TokioMutex;
 #[derive(Clone)]
 pub struct HandlerServices {
   pub voice_service: Arc<TokioMutex<VoiceService>>,
@@ -18,12 +16,10 @@ pub struct HandlerServices {
   pub debug_window_service: Arc<TokioMutex<DebugWindowService>>,
   pub app_handle: tauri::AppHandle,
 }
-
 pub struct SettingHandler {
   key: &'static str,
   handler: Box<dyn Fn(&str, &SettingsModel, &SettingsModel, Logger) + Send + 'static>,
 }
-
 impl SettingHandler {
   pub fn new(key: &'static str) -> Self {
     Self {
@@ -31,7 +27,6 @@ impl SettingHandler {
       handler: Box::new(|_, _, _, _| {}),
     }
   }
-
   pub fn on_change<F>(mut self, handler: F) -> Self
   where
     F: Fn(&str, &SettingsModel, &SettingsModel, Logger) + Send + 'static,
@@ -39,7 +34,6 @@ impl SettingHandler {
     self.handler = Box::new(handler);
     self
   }
-
   pub fn execute(
     &self,
     key: &str,
@@ -50,29 +44,24 @@ impl SettingHandler {
     (self.handler)(key, new_settings, old_settings, logger);
   }
 }
-
 pub struct SettingsHandlerRegistry {
   handlers: HashMap<&'static str, SettingHandler>,
 }
-
 impl Default for SettingsHandlerRegistry {
   fn default() -> Self {
     Self::new()
   }
 }
-
 impl SettingsHandlerRegistry {
   pub fn new() -> Self {
     Self {
       handlers: HashMap::new(),
     }
   }
-
   pub fn register(&mut self, handler: SettingHandler) -> &mut Self {
     self.handlers.insert(handler.key, handler);
     self
   }
-
   pub fn handle(
     &self,
     key: &str,
@@ -85,13 +74,11 @@ impl SettingsHandlerRegistry {
     }
   }
 }
-
 pub fn build_settings_registry(
   services: HandlerServices,
   _logger: Logger,
 ) -> SettingsHandlerRegistry {
   let mut registry = SettingsHandlerRegistry::new();
-
   registry.register(SettingHandler::new("current_theme").on_change(
     |_key, settings, current_settings, l| {
       let l_clone = l.clone();
@@ -105,7 +92,6 @@ pub fn build_settings_registry(
       });
     },
   ));
-
   registry =
     crate::services::settings::ai::register_ai_handlers(registry, services.ai_service.clone());
   registry = crate::services::settings::voice::register_voice_handlers(
@@ -118,6 +104,5 @@ pub fn build_settings_registry(
     crate::services::settings::vlm::register_vlm_handlers(registry, services.vlm_service.clone());
   registry =
     crate::services::settings::ui::register_ui_handlers(registry, services.app_handle.clone());
-
   registry
 }

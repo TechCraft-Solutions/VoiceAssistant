@@ -1,29 +1,22 @@
 /* sys lib */
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
-
 /* helpers */
 use crate::utils::debug_logger::Logger;
-
 /* services */
-use crate::services::{google_stt::GoogleSTTService, tauri_stt::TauriSttService};
-
 #[cfg(feature = "vosk")]
 use crate::services::local_stt::LocalSTTService;
-
+use crate::services::{google_stt::GoogleSTTService, tauri_stt::TauriSttService};
 /* traits */
 use crate::traits::stt::{SttServiceFactory, SttServiceTrait};
-
 /* models */
 use crate::models::{settings::SettingsModel, voice_config::VoiceConfig};
-
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
 pub enum SttProvider {
   Google,
   Local,
   TauriStt,
 }
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct SttConfig {
@@ -31,7 +24,6 @@ pub struct SttConfig {
   pub google_api_key: Option<String>,
   pub tauri_stt_use_device: Option<String>,
 }
-
 impl Default for SttConfig {
   fn default() -> Self {
     SttConfig {
@@ -41,7 +33,6 @@ impl Default for SttConfig {
     }
   }
 }
-
 impl SttConfig {
   pub fn set_from_settings(&mut self, settings: &SettingsModel) {
     self.selected_provider = match settings.selected_stt.as_str() {
@@ -49,27 +40,23 @@ impl SttConfig {
       "Tauri STT" => SttProvider::TauriStt,
       _ => SttProvider::Local,
     };
-
     self.google_api_key = if settings.google_gemini_api_key.is_empty() {
       None
     } else {
       Some(settings.google_gemini_api_key.clone())
     };
-
     self.tauri_stt_use_device = if settings.tauri_stt_use_device.is_empty() {
       None
     } else {
       Some(settings.tauri_stt_use_device.clone())
     };
   }
-
   pub fn get_google_stt_service(&self, logger: Logger) -> Option<GoogleSTTService> {
     self
       .google_api_key
       .as_ref()
       .map(|key| GoogleSTTService::new(key.clone(), logger))
   }
-
   pub fn get_local_stt_service(
     &self,
     voice_config: &VoiceConfig,
@@ -80,7 +67,6 @@ impl SttConfig {
       let _ = (voice_config, logger);
       None
     }
-
     #[cfg(feature = "vosk")]
     {
       LocalSTTService::new(voice_config.clone(), logger)
@@ -88,7 +74,6 @@ impl SttConfig {
         .map(|s| Box::new(s) as Box<dyn SttServiceTrait>)
     }
   }
-
   pub fn get_tauri_stt_service(
     &self,
     app_handle: AppHandle,
@@ -100,7 +85,6 @@ impl SttConfig {
       self.tauri_stt_use_device.clone(),
     ))
   }
-
   pub fn get_current_service(
     &self,
     app_handle: AppHandle,
@@ -118,7 +102,6 @@ impl SttConfig {
     }
   }
 }
-
 impl SttServiceFactory for SttConfig {
   fn create_service(&self, logger: Logger) -> Option<Box<dyn SttServiceTrait>> {
     self
