@@ -72,12 +72,11 @@ nosql_orm = { git = "https://github.com/rusnakdima/nosql_orm", branch = "main", 
 # Error handling
 thiserror = "1.0"
 
-# Logging
 dirs = "5"
-log = "0.4"
 
 # TypeScript bindings
 ts-rs = "12.0.1"
+paste = "1.0"
 
 # Windows-specific audio
 winapi = { version = "0.3", features = ["winuser"] }
