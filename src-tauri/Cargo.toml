@@ -28,6 +28,7 @@ tauri-plugin-dialog = "2.7"
 tauri-plugin-fs = "2.5"
 tauri-plugin-stt = "0.1"
 tauri-plugin-mcp-bridge = "0.11"
+tauri-plugin-log = "2"
 
 # Serialization and data handling
 serde = { version = "1", features = ["derive"] }
@@ -90,3 +91,7 @@ coreaudio-sys = "0.2"
 
 [features]
 default = ["vosk", "tts"]
+
+[[test]]
+name = "strangler"
+path = "tests/strangler/schema_compare.rs"
