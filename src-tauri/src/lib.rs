@@ -106,6 +106,11 @@ pub fn run() {
     std::env::set_var("WEBKIT_FORCE_SANDBOX", "0");
   }
   let _ = tauri::Builder::default()
+    .plugin(
+      tauri_plugin_log::Builder::new()
+        .format_format("[{timestamp}] [{level}] [{app}] [{handler}] {message}")
+        .build(),
+    )
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_fs::init())
