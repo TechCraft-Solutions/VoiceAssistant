@@ -1,0 +1,86 @@
+{
+  "app": {
+    "name": "VoiceAssistant",
+    "id": "com.tcs.voiceassistant"
+  },
+  "entities": [
+    {
+      "name": "Command",
+      "fields": [
+        { "name": "id", "type": "string", "required": true },
+        { "name": "text", "type": "string", "required": true },
+        { "name": "recognized_text", "type": "string", "required": false, "default": null },
+        { "name": "response_text", "type": "string", "required": false, "default": null },
+        { "name": "timestamp", "type": "date", "required": true },
+        { "name": "success", "type": "bool", "required": true, "default": false }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "route": "/home",
+      "title": "Home",
+      "components": [
+        { "type": "text", "content": "VoiceAssistant Home" },
+        { "type": "button", "label": "Start Listening", "action": "start_stt" },
+        { "type": "button", "label": "Speak", "action": "speak_tts" }
+      ]
+    },
+    {
+      "route": "/vlm",
+      "title": "Vision-Language Model",
+      "components": [
+        { "type": "text", "content": "VLM — image + prompt to multimodal model" },
+        { "type": "button", "label": "Capture Window", "action": "vlm_capture" },
+        { "type": "button", "label": "Process Request", "action": "vlm_process" }
+      ]
+    },
+    {
+      "route": "/command",
+      "title": "Command Manager",
+      "components": [
+        { "type": "list", "entity": "Command", "action": "list_commands" },
+        { "type": "button", "label": "Save Commands", "action": "save_commands" },
+        { "type": "button", "label": "Load Commands", "action": "load_commands" }
+      ]
+    },
+    {
+      "route": "/character",
+      "title": "Character Window",
+      "components": [
+        { "type": "text", "content": "Character overlay" },
+        { "type": "button", "label": "Open Character Window", "action": "open_character_window" }
+      ]
+    },
+    {
+      "route": "/settings",
+      "title": "Settings",
+      "components": [
+        { "type": "form", "entity": "Command" },
+        { "type": "button", "label": "Save Settings", "action": "save_settings" }
+      ]
+    },
+    {
+      "route": "/history",
+      "title": "Command History",
+      "components": [
+        { "type": "list", "entity": "Command", "action": "list_commands" },
+        { "type": "button", "label": "Clear History", "action": "clear_history" }
+      ]
+    }
+  ],
+  "actions": [
+    { "name": "start_stt", "blueprint": "speech-to-text.start" },
+    { "name": "stop_stt", "blueprint": "speech-to-text.stop" },
+    { "name": "speak_tts", "blueprint": "text-to-speech.speak" },
+    { "name": "vlm_capture", "blueprint": "vlm.capture_window" },
+    { "name": "vlm_process", "blueprint": "vlm.generate_with_image" },
+    { "name": "list_commands", "blueprint": "command.list" },
+    { "name": "save_commands", "blueprint": "command.save_all" },
+    { "name": "load_commands", "blueprint": "command.load" },
+    { "name": "save_settings", "blueprint": "settings.save" },
+    { "name": "open_character_window", "blueprint": "window.open_character" },
+    { "name": "clear_history", "blueprint": "command.clear" },
+    { "name": "noop", "blueprint": null }
+  ]
+}

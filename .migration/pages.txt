@@ -1,0 +1,6 @@
+home
+vlm
+command
+character
+settings
+history

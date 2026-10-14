@@ -1,0 +1,2 @@
+CommandEntity (src-tauri/src/entities/command.entity.rs) — id, name, trigger_phrases, target, command_type, is_programmatic, enabled
+SettingsEntity (src-tauri/src/entities/settings.entity.rs) — id, current_theme, selected_ai, selected_vlm, selected_tts, selected_stt, selected_voice_language, api keys, model addresses, wake_word, listening_timeout_seconds, listen_to_app_audio, listening_mode, app_audio_whitelist, character_window_enabled, debug_window_enabled, tauri_stt_use_device
