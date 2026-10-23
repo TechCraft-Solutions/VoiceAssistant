@@ -1,5 +1,3 @@
-[workspace]
-
 [package]
 name = "voiceassistant"
 version = "0.1.0"
