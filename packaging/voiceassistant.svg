@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Voice Assistant">
+  <title>Voice Assistant</title>
+  <rect width="512" height="512" rx="116" fill="#241A14"/>
+  <g class="mark" transform="translate(64 64) scale(16)" fill="#FB923C">
+    <rect x="2.8" y="9" width="2.4" height="6" rx="1.2"/>
+    <rect x="6.8" y="6.5" width="2.4" height="11" rx="1.2"/>
+    <rect x="10.8" y="4" width="2.4" height="16" rx="1.2"/>
+    <rect x="14.8" y="7.5" width="2.4" height="9" rx="1.2"/>
+    <rect x="18.8" y="9.5" width="2.4" height="5" rx="1.2"/>
+  </g>
+</svg>
