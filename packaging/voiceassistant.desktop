@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Voice Assistant
+Comment=A local voice assistant with real text-to-speech, speech-to-text and vision-model chat
+Exec=voiceassistant
+Icon=voiceassistant
+Terminal=false
+Categories=AudioVideo;Audio;Utility;
