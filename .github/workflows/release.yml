@@ -36,8 +36,9 @@ concurrency:
 
 jobs:
   release:
+    if: github.repository == 'TechCraft-Solutions/VoiceAssistant'
     name: Release
-    uses: TechCraft-Solutions/forge-ci/.github/workflows/app-release.yml@v1.19
+    uses: TechCraft-Solutions/forge-ci/.github/workflows/app-release.yml@5561e205a2505fc65cac1fad8e49ac8b2ee8d5ef
     with:
       app_name: VoiceAssistant
       app_slug: voiceassistant
@@ -49,7 +50,7 @@ jobs:
     secrets:
       FORGE_CHECKOUT_TOKEN: ${{ secrets.FORGE_CHECKOUT_TOKEN }}
       # The hub address shipped in the package (setup page skipped when valid).
-      FORGE_HUB_URI: ${{ secrets.FORGE_HUB_URI }}
+      FORGE_PUBLIC_HUB_URI: ${{ secrets.FORGE_PUBLIC_HUB_URI }}
       FORGE_HUB_DATABASE: ${{ secrets.FORGE_HUB_DATABASE }}
       ANDROID_KEY_BASE64: ${{ secrets.ANDROID_KEY_BASE64 }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
