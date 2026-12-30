@@ -7,8 +7,8 @@ name: Release
 #   git tag v0.1.0 && git push techcraft v0.1.0
 #
 # A manual run (workflow_dispatch) rebuilds and republishes an existing tag.
-# The engine commits to build against are pinned in ci/pinned-refs.env; the
-# shared workflow reads that file from this checkout.
+# Preview and new tags use the tested engine pair below. Existing tags
+# retain their workflow overrides or the app defaults in ci/pinned-refs.env.
 #
 # content_mode: hub ships content-free packages: the program pulls its whole
 # tree (and the shared forge catalogue) from the Forge hub at first run, so
@@ -46,6 +46,12 @@ jobs:
       app_description: A local voice assistant with real text-to-speech, speech-to-text and vision-model chat
       platforms: ${{ inputs.platforms || 'linux,windows,android' }}
       content_mode: hub
+      forge_ref: >-
+        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && '97e644fab310a8847dafac64c612271a03cd3965' ||
+        '' }}
+      nosql_ref: >-
+        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && '666f6d4e228585a80517dfc17b4eff64212e52d7' ||
+        '' }}
       tag: ${{ inputs.tag || '' }}
     secrets:
       FORGE_CHECKOUT_TOKEN: ${{ secrets.FORGE_CHECKOUT_TOKEN }}
