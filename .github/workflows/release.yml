@@ -4,9 +4,9 @@ name: Release
 # TechCraft-Solutions/forge-ci: app-release.yml builds every platform and
 # attaches the artifacts to one GitHub Release.
 #
-#   git tag v0.1.0 && git push techcraft v0.1.0
+#   git tag v0.1.1 && git push techcraft v0.1.1
 #
-# A manual run (workflow_dispatch) rebuilds and republishes an existing tag.
+# A manual run without a tag builds artifacts only.
 # Preview and new tags use the tested engine pair below. Existing tags
 # retain their workflow overrides or the app defaults in ci/pinned-refs.env.
 #
@@ -20,10 +20,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to (re)build and publish
-        required: true
+        description: Existing tag to publish (leave empty for build only)
+        required: false
+        default: ""
       platforms:
-        description: "Comma list to build (linux,windows,macos,android); empty = all"
+        description: "Comma list to build (linux,windows,macos,android); empty = Linux, Windows and Android"
         required: false
         default: ""
 
@@ -38,7 +39,7 @@ jobs:
   release:
     if: github.repository == 'TechCraft-Solutions/VoiceAssistant'
     name: Release
-    uses: TechCraft-Solutions/forge-ci/.github/workflows/app-release.yml@5561e205a2505fc65cac1fad8e49ac8b2ee8d5ef
+    uses: TechCraft-Solutions/forge-ci/.github/workflows/app-release.yml@1f8466b97fba8f24724f26bdb12688b72d7f6f54
     with:
       app_name: VoiceAssistant
       app_slug: voiceassistant
@@ -47,12 +48,13 @@ jobs:
       platforms: ${{ inputs.platforms || 'linux,windows,android' }}
       content_mode: hub
       forge_ref: >-
-        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && '97e644fab310a8847dafac64c612271a03cd3965' ||
+        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && 'c553ac2d0e82fa798b3cecfff6671061621c6a8f' ||
         '' }}
       nosql_ref: >-
-        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && '666f6d4e228585a80517dfc17b4eff64212e52d7' ||
+        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && 'f34a14dd9be90bbb816cb3a032bdae0bcc623f32' ||
         '' }}
       tag: ${{ inputs.tag || '' }}
+      publish: ${{ github.event_name == 'push' || inputs.tag != '' }}
     secrets:
       FORGE_CHECKOUT_TOKEN: ${{ secrets.FORGE_CHECKOUT_TOKEN }}
       # The hub address shipped in the package (setup page skipped when valid).
