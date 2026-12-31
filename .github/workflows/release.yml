@@ -48,10 +48,10 @@ jobs:
       platforms: ${{ inputs.platforms || 'linux,windows,android' }}
       content_mode: hub
       forge_ref: >-
-        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && 'c553ac2d0e82fa798b3cecfff6671061621c6a8f' ||
+        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && 'cfaad00ecce6f46ae73bfe574c7d99d390b31221' ||
         '' }}
       nosql_ref: >-
-        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && 'f34a14dd9be90bbb816cb3a032bdae0bcc623f32' ||
+        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && 'ee17e1e169dbb97fcb0af48d2f06d3370c18b02e' ||
         '' }}
       tag: ${{ inputs.tag || '' }}
       publish: ${{ github.event_name == 'push' || inputs.tag != '' }}
