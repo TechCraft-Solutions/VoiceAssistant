@@ -49,7 +49,7 @@ jobs:
       content_mode: hub
       forge_ref: >-
         ${{ (inputs.tag || github.ref_name) == 'v0.1.1' && '4da9b340753a832bb4cd8901d2f8b9314eafcf6f' ||
-        (inputs.tag || github.ref_name) != 'v0.1.0' && '1613778f894658b14a0e82181de1904fc18e76a1' ||
+        (inputs.tag || github.ref_name) != 'v0.1.0' && '9a0c764eb51e6667791053e074f3da2b112f4bd9' ||
         '' }}
       nosql_ref: >-
         ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && 'ee17e1e169dbb97fcb0af48d2f06d3370c18b02e' ||
