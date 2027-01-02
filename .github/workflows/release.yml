@@ -39,7 +39,7 @@ jobs:
   release:
     if: github.repository == 'TechCraft-Solutions/VoiceAssistant'
     name: Release
-    uses: TechCraft-Solutions/forge-ci/.github/workflows/app-release.yml@687e5b6e3a6bb418103bf1ec664087de88bc6df1
+    uses: TechCraft-Solutions/forge-ci/.github/workflows/app-release.yml@d6cb4d16cb4fc16b3af8d4cecffa60bb829bca45
     with:
       app_name: VoiceAssistant
       app_slug: voiceassistant
