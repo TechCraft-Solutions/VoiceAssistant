@@ -39,7 +39,7 @@ jobs:
   release:
     if: github.repository == 'TechCraft-Solutions/VoiceAssistant'
     name: Release
-    uses: TechCraft-Solutions/forge-ci/.github/workflows/app-release.yml@5d0315eeaf3c8666ffd55033cf624ad239750bc9
+    uses: TechCraft-Solutions/forge-ci/.github/workflows/app-release.yml@40cf37b492059b38abed8bb3fc19cc6c26893e3c
     with:
       app_name: VoiceAssistant
       app_slug: voiceassistant
@@ -48,11 +48,13 @@ jobs:
       platforms: ${{ inputs.platforms || 'linux,windows,android' }}
       content_mode: hub
       forge_ref: >-
-        ${{ (inputs.tag || github.ref_name) == 'v0.1.1' && '4da9b340753a832bb4cd8901d2f8b9314eafcf6f' ||
+        ${{ contains(fromJSON('["master","v0.1.3"]'), inputs.tag || github.ref_name) && 'ff8f61193bce1b0dbafa3fa8c1d9682187572c7c' ||
+        (inputs.tag || github.ref_name) == 'v0.1.1' && '4da9b340753a832bb4cd8901d2f8b9314eafcf6f' ||
         (inputs.tag || github.ref_name) != 'v0.1.0' && '507665f10f55186b72f9b690655039250f629c2b' ||
         '' }}
       nosql_ref: >-
-        ${{ (inputs.tag || github.ref_name) != 'v0.1.0' && 'ee17e1e169dbb97fcb0af48d2f06d3370c18b02e' ||
+        ${{ contains(fromJSON('["master","v0.1.3"]'), inputs.tag || github.ref_name) && '7135d3061d9b6247b5912e8558f8dbb9ccb908fe' ||
+        (inputs.tag || github.ref_name) != 'v0.1.0' && 'ee17e1e169dbb97fcb0af48d2f06d3370c18b02e' ||
         '' }}
       tag: ${{ inputs.tag || '' }}
       publish: ${{ github.event_name == 'push' || inputs.tag != '' }}
