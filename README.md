@@ -2,7 +2,7 @@
 
 A local voice assistant with real text-to-speech, speech-to-text and vision-model chat.
 
-Bundle id: `com.tcs.voiceassistant` · Platforms: Linux, Windows, macOS
+Bundle id: `com.tcs.voiceassistant` · Default platforms: Linux, Windows, Android (macOS opt-in) · **0.1.3 candidate** (`forge@d3094dc2`, `forge-ci@28e9b4c`)
 
 ## Features
 
